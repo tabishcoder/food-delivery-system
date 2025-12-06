@@ -11,11 +11,13 @@ import Verify from "./pages/Verify/Verify";
 import MyOrders from "./pages/MyOrders/MyOrders";
 import AuthPopup from "./components/auth/AuthPopup.jsx";
 import Profile from "./pages/Profile/Profile.jsx";
+import AppLoader from "./components/AppLoader.jsx";
 
 const App = () => {
   const [showLogin, setShowLogin] = useState(false);
   return (
     <>
+    <AppLoader/>
       {showLogin ? <AuthPopup setShowLogin={setShowLogin} /> : <></>}
       <div className="app">
         <ToastContainer />

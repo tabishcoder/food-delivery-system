@@ -3,18 +3,27 @@ import "./Header.css";
 
 const Header = () => {
   return (
-    <div className="header">
-      <div className="header-contents">
-        <h2>Order your favourite food here</h2>
-        <p>
-          Choose from a diverse menu featuring a detectable array of dishes
-          crafted with the finest ingredients and culinary expertise. Our
-          mission is to satisfy your cravings and elevate your dining
-          experience, one delicious meal at a time.
+    <section className="hero-section">
+      <div className="hero-content">
+        <h1 className="hero-title">
+          Homemade Food Delivered
+          <span className="highlight"> to Your Hostel</span>
+        </h1>
+
+        <p className="hero-subtitle">
+          Fresh, delicious meals with <b>Cash on Delivery</b>.
         </p>
-        <button>View Menu</button>
+
+        <div className="hero-buttons">
+          <a href="#explore-menu" className="explore-btn">
+            Explore Menu
+          </a>
+        </div>
       </div>
-    </div>
+
+      <div className="hero-decor-circle"></div>
+      <div className="hero-decor-circle2"></div>
+    </section>
   );
 };
 

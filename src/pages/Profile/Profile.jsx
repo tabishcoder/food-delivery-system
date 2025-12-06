@@ -1,41 +1,36 @@
-// Profile.jsx
-import { useEffect, useState, useContext } from "react";
+import { useEffect, useState } from "react";
 import axios from "axios";
-import { StoreContext } from "../../context/StoreContext";
 import { toast } from "react-toastify";
+import { useSelector } from "react-redux";
 import UpdateNameModal from "./UpdateNameModal";
 import UpdatePhoneModal from "./UpdatePhoneModal";
 import UpdatePasswordModal from "./UpdatePasswordModal";
-import "./profile.css"; // relative path to your profile.css
+import "./profile.css";
 
 const Profile = () => {
-  const { url, token } = useContext(StoreContext);
+  const { token, backendUrl: url } = useSelector((state) => state.auth);
 
   const [user, setUser] = useState(null);
-
-  // Pop-up modal states
   const [showNameModal, setShowNameModal] = useState(false);
   const [showPhoneModal, setShowPhoneModal] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
 
   // Load profile
- useEffect(() => {
-   const tokenFromStorage = localStorage.getItem("token");
-   if (!tokenFromStorage) return;
+  useEffect(() => {
+    if (!token) return;
 
-   const loadUser = async () => {
-     try {
-       const res = await axios.get(`${url}/api/user/me`, {
-         headers: { token: tokenFromStorage },
-       });
-       if (res.data.success) setUser(res.data.data);
-     } catch (err) {
-       toast.error("Error loading profile");
-     }
-   };
-   loadUser();
- }, []);
-
+    const loadUser = async () => {
+      try {
+        const res = await axios.get(`${url}/api/user/me`, {
+          headers: { token },
+        });
+        if (res.data.success) setUser(res.data.data);
+      } catch (err) {
+        toast.error("Error loading profile");
+      }
+    };
+    loadUser();
+  }, [token, url]);
 
   if (!user) return <p>Loading...</p>;
 
@@ -83,7 +78,6 @@ const Profile = () => {
           refresh={setUser}
         />
       )}
-
       {showPhoneModal && (
         <UpdatePhoneModal
           user={user}
@@ -91,7 +85,6 @@ const Profile = () => {
           refresh={setUser}
         />
       )}
-
       {showPasswordModal && (
         <UpdatePasswordModal close={() => setShowPasswordModal(false)} />
       )}

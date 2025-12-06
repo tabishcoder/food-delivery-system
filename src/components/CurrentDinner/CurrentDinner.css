@@ -1,86 +1,159 @@
+/* MAIN CONTAINER */
 .current-dinner-container {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 16px;
+    padding: 40px 20px;
+    text-align: center;
+    background: var(--background-light);
 }
 
+/* TITLE */
 .current-dinner-title {
-    font-size: 1.8rem;
+    font-size: 2rem;
     font-weight: bold;
-    margin-bottom: 16px;
-    text-align: center;
+    margin-bottom: 25px;
+    color: var(--primary);
+    animation: fadeInUp 0.8s ease forwards;
 }
 
-.loading,
-.no-dinner {
-    text-align: center;
-    font-size: 1.2rem;
-    margin-top: 20px;
-}
-
+/* GRID */
 .dinner-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 16px;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 20px;
+    justify-items: center;
 }
 
+/* CARD */
 .dinner-item-card {
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    padding: 12px;
+    background-color: var(--white);
+    border-radius: 16px;
+    padding: 20px;
+    width: 100%;
+    max-width: 250px;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.10);
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    transition: transform 0.3s, box-shadow 0.3s;
+    animation: fadeInUp 0.5s ease forwards;
+    opacity: 0;
 }
 
+.dinner-item-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18);
+}
+
+/* ITEM INFO */
 .dinner-item-info {
-    margin-bottom: 10px;
+    margin-bottom: 15px;
 }
 
 .dinner-item-name {
-    font-weight: 600;
-    margin-bottom: 4px;
+    font-size: 1.15rem;
+    font-weight: bold;
+    color: var(--text-dark);
 }
 
 .dinner-item-desc {
     font-size: 0.9rem;
-    color: #555;
-    margin-bottom: 6px;
+    color: var(--text-medium);
+    margin: 5px 0;
 }
 
 .dinner-item-price {
-    font-weight: 500;
+    font-size: 1rem;
+    font-weight: bold;
+    color: var(--primary);
+    margin-top: 5px;
 }
 
+/* ADD BUTTON */
 .add-btn {
-    background-color: #007bff;
-    color: white;
-    padding: 6px 12px;
+    background: var(--primary);
+    color: var(--white);
+    padding: 8px 15px;
     border: none;
-    border-radius: 4px;
+    border-radius: 10px;
     cursor: pointer;
+    font-weight: bold;
+    transition: background 0.3s, transform 0.2s;
+    box-shadow: 0 3px 10px rgba(252, 119, 2, 0.25);
 }
 
 .add-btn:hover {
-    background-color: #0056b3;
+    background: var(--primary-light);
+    transform: scale(1.05);
 }
 
+/* COUNTER */
 .cart-counter {
     display: flex;
+    justify-content: center;
     align-items: center;
-    justify-content: space-between;
     gap: 8px;
 }
 
 .cart-counter button {
-    background-color: #eee;
+    background: var(--primary);
+    color: var(--white);
     border: none;
-    padding: 4px 8px;
-    border-radius: 4px;
+    border-radius: 10px;
+    width: 32px;
+    height: 32px;
     cursor: pointer;
+    font-weight: bold;
+    transition: background 0.3s, transform 0.2s;
+    box-shadow: 0 3px 10px rgba(252, 119, 2, 0.25);
+}
+
+.cart-counter button:hover {
+    background: var(--primary-light);
+    transform: scale(1.05);
 }
 
 .cart-counter span {
-    min-width: 20px;
+    font-weight: bold;
+    min-width: 22px;
     text-align: center;
+    color: var(--text-dark);
+}
+
+/* ANIMATIONS */
+@keyframes fadeInUp {
+    0% {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+    .current-dinner-title {
+        font-size: 1.7rem;
+    }
+
+    .dinner-item-card {
+        max-width: 210px;
+        padding: 15px;
+    }
+
+    .add-btn {
+        padding: 7px 12px;
+    }
+
+    .cart-counter button {
+        width: 28px;
+        height: 28px;
+    }
+}
+
+@media (max-width: 480px) {
+    .dinner-grid {
+        grid-template-columns: 1fr 1fr;
+    }
 }

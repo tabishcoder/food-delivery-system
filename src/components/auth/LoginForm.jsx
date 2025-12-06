@@ -2,11 +2,14 @@ import { useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
 import ForgotPassword from "./ForgotPassword";
+import { useDispatch } from "react-redux";
+import { setToken } from "../../redux/slices/authSlice";
 
-const LoginForm = ({ url, setShowLogin, setToken, setCurrentView }) => {
+
+const LoginForm = ({ url, setShowLogin, setCurrentView }) => {
   const [data, setData] = useState({ email: "", password: "" });
   const [forgot, setForgot] = useState(false);
-
+  const dispatch = useDispatch();
   const onChangeHandler = (e) =>
     setData({ ...data, [e.target.name]: e.target.value });
 
@@ -16,8 +19,7 @@ const LoginForm = ({ url, setShowLogin, setToken, setCurrentView }) => {
       
       const res = await axios.post(`${url}/api/user/login`, data);
       if (res.data.success) {
-        setToken(res.data.token);
-        localStorage.setItem("token", res.data.token);
+        dispatch(setToken(res.data.token)); // <-- Use dispatch from Redux
         toast.success("Login Successful");
         setShowLogin(false);
       } else toast.error(res.data.message);

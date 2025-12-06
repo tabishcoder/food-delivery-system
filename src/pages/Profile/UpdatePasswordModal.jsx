@@ -1,12 +1,10 @@
-// UpdatePasswordModal.jsx
 import axios from "axios";
-import { useState, useContext } from "react";
-import { StoreContext } from "../../context/StoreContext";
+import { useState } from "react";
+import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 
 const UpdatePasswordModal = ({ close }) => {
-  const { url, token } = useContext(StoreContext);
-
+  const { token, backendUrl: url } = useSelector((state) => state.auth);
   const [oldPassword, setOld] = useState("");
   const [newPassword, setNew] = useState("");
   const [confirmPassword, setConfirm] = useState("");
@@ -14,14 +12,12 @@ const UpdatePasswordModal = ({ close }) => {
   const submit = async () => {
     if (newPassword !== confirmPassword)
       return toast.error("Passwords do not match");
-
     try {
       const res = await axios.patch(
         `${url}/api/user/update`,
         { oldPassword, newPassword },
         { headers: { token } }
       );
-
       if (res.data.success) {
         toast.success("Password updated successfully");
         close();
@@ -35,7 +31,6 @@ const UpdatePasswordModal = ({ close }) => {
     <div className="modal">
       <div className="modal-box">
         <h3>Change Password</h3>
-
         <input
           type="password"
           placeholder="Old Password"
@@ -54,7 +49,6 @@ const UpdatePasswordModal = ({ close }) => {
           value={confirmPassword}
           onChange={(e) => setConfirm(e.target.value)}
         />
-
         <div className="modal-actions">
           <button onClick={submit}>Update</button>
           <button onClick={close}>Cancel</button>

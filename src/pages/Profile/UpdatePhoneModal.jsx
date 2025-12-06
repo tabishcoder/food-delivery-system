@@ -1,11 +1,10 @@
-// UpdatePhoneModal.jsx
 import axios from "axios";
-import { useState, useContext } from "react";
-import { StoreContext } from "../../context/StoreContext";
+import { useState } from "react";
+import { useSelector } from "react-redux";
 import { toast } from "react-toastify";
 
 const UpdatePhoneModal = ({ user, close, refresh }) => {
-  const { url, token } = useContext(StoreContext);
+  const { token, backendUrl: url } = useSelector((state) => state.auth);
   const [phone, setPhone] = useState(user.phone);
 
   const submit = async () => {
@@ -15,7 +14,6 @@ const UpdatePhoneModal = ({ user, close, refresh }) => {
         { phone },
         { headers: { token } }
       );
-
       if (res.data.success) {
         toast.success("Phone updated");
         refresh((prev) => ({ ...prev, phone }));

@@ -1,21 +1,31 @@
-import React, { useContext } from "react";
+
 import "./Cart.css";
-import { StoreContext } from "../../context/StoreContext";
+import { useSelector, useDispatch } from "react-redux";
+import { addToCart, removeFromCart } from "../../redux/slices/cartSlice";
 import { useNavigate } from "react-router-dom";
 
 const Cart = () => {
-  const {
-    food_list,
-    currentDinner,
-    cartItems,
-    removeFromCart,
-    getTotalCartAmount,
-    url,
-  } = useContext(StoreContext);
-
+  const dispatch = useDispatch();
   const navigate = useNavigate();
 
+  // Redux state
+  const cartItems = useSelector((state) => state.cart.cartItems);
+  const food_list = useSelector((state) => state.food.food_list);
+  const currentDinner = useSelector((state) => state.food.currentDinner);
+  console.log(cartItems, food_list, currentDinner)
   const allItems = [...food_list, ...currentDinner];
+
+  // Total calculation
+  const getTotalCartAmount = () => {
+    let total = 0;
+    for (const id in cartItems) {
+      const item =
+        food_list.find((f) => f._id === id) ||
+        currentDinner.find((f) => f._id === id);
+      if (item) total += item.price * cartItems[id];
+    }
+    return total;
+  };
 
   return (
     <div className="cart">
@@ -36,13 +46,23 @@ const Cart = () => {
           .map((item) => (
             <div key={item._id}>
               <div className="cart-items-title cart-items-item">
-                <img src={`${url}/images/${item.image}`} alt="" />
+                <img src={`/images/${item.image}`} alt={item.name} />
                 <p>{item.name}</p>
                 <p>Rs {item.price}</p>
-                <p>{cartItems[item._id]}</p>
+                <div className="cart-counter">
+                  <button onClick={() => dispatch(removeFromCart(item._id))}>
+                    -
+                  </button>
+                  <span>{cartItems[item._id]}</span>
+                  <button onClick={() => dispatch(addToCart(item._id))}>
+                    +
+                  </button>
+                </div>
                 <p>Rs {item.price * cartItems[item._id]}</p>
-
-                <p onClick={() => removeFromCart(item._id)} className="cross">
+                <p
+                  onClick={() => dispatch(removeFromCart(item._id))}
+                  className="cross"
+                >
                   x
                 </p>
               </div>
@@ -65,7 +85,7 @@ const Cart = () => {
 
             <div className="cart-total-details">
               <p>Delivery Fee</p>
-              <p>Rs {getTotalCartAmount() === 0 ? 0 : 100}</p>
+              <p>Rs {getTotalCartAmount() === 0 ? 0 : 50}</p>
             </div>
 
             <hr />
@@ -73,7 +93,7 @@ const Cart = () => {
             <div className="cart-total-details">
               <b>Total</b>
               <b>
-                Rs {getTotalCartAmount() === 0 ? 0 : getTotalCartAmount() + 100}
+                Rs {getTotalCartAmount() === 0 ? 0 : getTotalCartAmount() + 50}
               </b>
             </div>
           </div>
@@ -83,14 +103,7 @@ const Cart = () => {
           </button>
         </div>
 
-        <div className="cart-promocode">
-          <p>If you have a promocode, enter it here</p>
-
-          <div className="cart-promocode-input">
-            <input type="text" placeholder="Promo code" />
-            <button>Submit</button>
-          </div>
-        </div>
+        
       </div>
     </div>
   );

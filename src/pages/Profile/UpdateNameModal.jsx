@@ -1,11 +1,10 @@
-// UpdateNameModal.jsx
 import axios from "axios";
 import { toast } from "react-toastify";
-import { useContext, useState } from "react";
-import { StoreContext } from "../../context/StoreContext";
+import { useState } from "react";
+import { useSelector } from "react-redux";
 
 const UpdateNameModal = ({ user, close, refresh }) => {
-  const { url, token } = useContext(StoreContext);
+  const { token, backendUrl: url } = useSelector((state) => state.auth);
   const [name, setName] = useState(user.name);
 
   const submit = async () => {
@@ -15,14 +14,11 @@ const UpdateNameModal = ({ user, close, refresh }) => {
         { name },
         { headers: { token } }
       );
-
       if (res.data.success) {
         toast.success("Name updated");
         refresh((prev) => ({ ...prev, name }));
         close();
-      } else {
-        toast.error(res.data.message);
-      }
+      } else toast.error(res.data.message);
     } catch {
       toast.error("Failed to update name");
     }

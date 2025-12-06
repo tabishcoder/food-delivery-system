@@ -2,12 +2,13 @@ import { useState, useContext } from "react";
 import LoginForm from "./LoginForm";
 import SignupForm from "./SignupForm";
 import "./AuthPopup.css";
-import { StoreContext } from "../../context/StoreContext";
+import { useDispatch } from "react-redux";
+import { setToken } from "../../redux/slices/authSlice";
 
 const AuthPopup = ({ setShowLogin }) => {
-  const { url, setToken } = useContext(StoreContext); // get setToken from context
+  const dispatch = useDispatch();
   const [currentView, setCurrentView] = useState("login"); // "login" | "signup"
-
+  const url = import.meta.env.VITE_API_URL || "http://localhost:4000";
   return (
     <div className="auth-popup">
       <div className="auth-popup-container">
@@ -19,7 +20,6 @@ const AuthPopup = ({ setShowLogin }) => {
           <LoginForm
             url={url}
             setShowLogin={setShowLogin}
-            setToken={setToken} // now defined
             setCurrentView={setCurrentView}
           />
         )}
