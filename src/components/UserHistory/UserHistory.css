@@ -1,0 +1,147 @@
+/* Container styling */
+.user-history {
+    padding: 30px;
+    color: #49557e;
+    width: 100%;
+}
+
+.history-header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 25px;
+}
+
+.history-header button {
+    padding: 8px 15px;
+    background-color: #f1f1f1;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: 0.3s;
+}
+
+.history-header button:hover {
+    background-color: #e2e2e2;
+}
+
+/* User Info Banner */
+.user-info-banner {
+    background-color: #fff;
+    border: 1px solid #ededed;
+    border-radius: 8px;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.05);
+    margin-bottom: 30px;
+}
+
+.user-info-banner p {
+    margin: 5px 0;
+    font-size: 16px;
+}
+
+/* Block/Unblock Buttons */
+.block-btn,
+.unblock-btn {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.3s;
+    color: white;
+}
+
+.block-btn {
+    background-color: #ff4c24;
+    /* Red for danger */
+}
+
+.block-btn:hover {
+    background-color: #d43f1d;
+}
+
+.unblock-btn {
+    background-color: #28a745;
+    /* Green for safe */
+}
+
+.unblock-btn:hover {
+    background-color: #218838;
+}
+
+/* Order History List */
+.history-table {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+    margin-top: 15px;
+}
+
+.history-card {
+    background-color: #fff;
+    border: 1px solid #ededed;
+    padding: 15px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: 0.2s;
+}
+
+.history-card:hover {
+    box-shadow: 0px 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+.history-card p {
+    font-size: 14px;
+    margin: 0;
+}
+
+/* Status Badges */
+.status {
+    font-weight: 700;
+    font-size: 12px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    width: fit-content;
+    text-align: center;
+}
+
+/* Specific Status Colors */
+.status.Food.Processing {
+    background: #fff0e6;
+    color: #ff8c00;
+}
+
+.status.Delivered {
+    background: #e6ffed;
+    color: #28a745;
+}
+
+.status.Cancelled {
+    background: #ffebee;
+    color: #d32f2f;
+}
+
+.status.Out.for.delivery {
+    background: #eef2ff;
+    color: #3f51b5;
+}
+
+/* Responsive adjustments */
+@media (max-width: 600px) {
+    .user-info-banner {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+    .user-info-banner button {
+        width: 100%;
+    }
+}

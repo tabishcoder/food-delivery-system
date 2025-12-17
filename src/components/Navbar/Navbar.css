@@ -1,0 +1,75 @@
+.navbar {
+    width: 100%;
+    height: 60px;
+    /* Slim height */
+    display: flex;
+    align-items: center;
+    background-color: #fff;
+    /* Or your preferred color */
+    border-bottom: 1px solid #ededed;
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+}
+
+.navbar-container {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 4%;
+    /* Responsive horizontal spacing */
+}
+
+.navbar .logo {
+    height: 35px;
+    /* Fixed height makes it look consistent and small */
+    width: auto;
+    cursor: pointer;
+    object-fit: contain;
+}
+
+.navbar-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    /* Space between login text and profile image */
+}
+
+.login-condition {
+    font-size: 15px;
+    /* Smaller, cleaner font */
+    font-weight: 500;
+    color: #495057;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.login-condition:hover {
+    color: #ff6347;
+    /* Optional hover effect */
+}
+
+.navbar .profile {
+    width: 32px;
+    /* Slightly smaller profile icon */
+    height: 32px;
+    border-radius: 50%;
+    cursor: pointer;
+    object-fit: cover;
+}
+
+/* Responsive adjustments for mobile */
+@media (max-width: 600px) {
+    .navbar {
+        height: 55px;
+    }
+
+    .navbar .logo {
+        height: 28px;
+    }
+
+    .login-condition {
+        font-size: 14px;
+    }
+}

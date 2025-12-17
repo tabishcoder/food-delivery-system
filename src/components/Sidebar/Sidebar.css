@@ -1,0 +1,141 @@
+/* ================= SIDEBAR BASE ================= */
+.sidebar {
+    width: 20%;
+    min-height: 100vh;
+    background-color: #ffffff;
+    border-right: 1px solid #e2e8f0;
+    padding-top: 20px;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar-options {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-left: 15%;
+    /* Spacing from left edge */
+}
+
+/* ================= NAV ITEM LINK ================= */
+.sidebar-option {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 12px 20px;
+    text-decoration: none;
+    color: #4a5568;
+    /* Soft grey-dark text */
+    font-weight: 500;
+    border-radius: 12px 0 0 12px;
+    /* Rounded inner corners */
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+    border-right: none;
+}
+
+.sidebar-option img {
+    width: 22px;
+    filter: grayscale(1);
+    /* Desaturate icons by default */
+    transition: filter 0.2s ease;
+}
+
+.sidebar-option p {
+    margin: 0;
+    font-size: 1rem;
+}
+
+/* ================= HOVER & ACTIVE STATES ================= */
+.sidebar-option:hover {
+    background-color: #f7fafc;
+    color: #fc7702;
+    /* Your primary orange */
+}
+
+.sidebar-option.active {
+    background-color: #fff7f0;
+    /* Very light primary tint */
+    color: #fc7702;
+    border: 1px solid #fc7702;
+    border-right: none;
+    font-weight: 700;
+}
+
+.sidebar-option.active img {
+    filter: grayscale(0);
+    /* Brighten icons when active */
+}
+
+/* ================= RESPONSIVE DESIGN ================= */
+
+/* Tablet View: Hide Text */
+@media (max-width: 1024px) {
+    .sidebar {
+        width: 80px;
+    }
+
+    .sidebar-options {
+        padding-left: 0;
+        align-items: center;
+    }
+
+    .sidebar-option {
+        padding: 15px;
+        border-radius: 12px;
+        /* Circular icons on tablet */
+        justify-content: center;
+        border-right: 1px solid transparent;
+    }
+
+    .sidebar-option.active {
+        border-right: 1px solid #fc7702;
+    }
+
+    .sidebar-option p {
+        display: none;
+    }
+}
+
+/* Mobile View: Bottom Navigation (Optional but recommended) */
+@media (max-width: 600px) {
+    .sidebar {
+        position: fixed;
+        bottom: 0;
+        width: 100%;
+        min-height: auto;
+        height: 70px;
+        border-right: none;
+        border-top: 1px solid #e2e8f0;
+        z-index: 1000;
+        padding-top: 0;
+    }
+
+    .sidebar-options {
+        flex-direction: row;
+        justify-content: space-around;
+        padding-left: 0;
+        height: 100%;
+        gap: 0;
+    }
+
+    .sidebar-option {
+        border-radius: 0;
+        border: none;
+        flex-direction: column;
+        gap: 4px;
+        padding: 10px;
+        flex: 1;
+        justify-content: center;
+    }
+
+    .sidebar-option.active {
+        background-color: transparent;
+        border: none;
+        border-top: 3px solid #fc7702;
+        /* Top highlight for bottom nav */
+    }
+
+    .sidebar-option img {
+        width: 20px;
+    }
+}
