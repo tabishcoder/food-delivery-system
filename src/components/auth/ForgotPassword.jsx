@@ -1,13 +1,14 @@
 import { useState } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
-import OTPVerification from "./OTPVerification";
 
 const ForgotPassword = ({ url, onClose }) => {
   const [email, setEmail] = useState("");
   const [otpSent, setOtpSent] = useState(false);
-  const [otpData, setOtpData] = useState({ email, otp: "" });
+  const [otp, setOtp] = useState("");
+  const [newPassword, setNewPassword] = useState("");
 
+  // Send OTP
   const sendOtp = async () => {
     if (!email) {
       toast.error("Email is required");
@@ -19,7 +20,6 @@ const ForgotPassword = ({ url, onClose }) => {
       });
       if (res.data.success) {
         toast.success("OTP sent to your email");
-        setOtpData({ email, otp: "" });
         setOtpSent(true);
       } else toast.error(res.data.message);
     } catch {
@@ -27,9 +27,31 @@ const ForgotPassword = ({ url, onClose }) => {
     }
   };
 
-  const handleOtpVerified = () => {
-    toast.success("OTP verified! Now reset your password.");
-    onClose();
+  // Verify OTP and reset password
+  const verifyOtpAndReset = async () => {
+    if (!otp || !newPassword) {
+      toast.error("OTP and New Password are required");
+      return;
+    }
+
+    try {
+      const res = await axios.post(
+        `${url}/api/user/forgot-password/verify-otp`,
+        {
+          email,
+          otp,
+          newPassword,
+        }
+      );
+
+      if (res.data.success) {
+        toast.success("Password reset successfully!");
+        onClose();
+      } else toast.error(res.data.message);
+    } catch (err) {
+      toast.error("Failed to reset password");
+      console.error(err);
+    }
   };
 
   return !otpSent ? (
@@ -47,11 +69,26 @@ const ForgotPassword = ({ url, onClose }) => {
       </button>
     </div>
   ) : (
-    <OTPVerification
-      otpData={otpData}
-      url={url}
-      onVerified={handleOtpVerified}
-    />
+    <div className="auth-form">
+      <h2>Reset Password</h2>
+      <input
+        placeholder="Enter OTP"
+        value={otp}
+        onChange={(e) => setOtp(e.target.value)}
+        required
+      />
+      <input
+        type="password"
+        placeholder="Enter New Password"
+        value={newPassword}
+        onChange={(e) => setNewPassword(e.target.value)}
+        required
+      />
+      <button onClick={verifyOtpAndReset}>Reset Password</button>
+      <button className="secondary" onClick={onClose}>
+        Cancel
+      </button>
+    </div>
   );
 };
 

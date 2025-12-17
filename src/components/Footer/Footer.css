@@ -1,60 +1,130 @@
+/* ================= FOOTER MAIN ================= */
 .footer {
-  color: #d9d9d9;
-  background-color: #323232;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
-  padding: 20px 8vw;
-  padding-top: 80px;
-  margin-top: 100px;
+  background-color: #2B2B2B;
+  /* --text-dark */
+  color: #FFFFFF;
+  padding: 80px 5% 30px;
+  margin-top: 50px;
+  font-family: 'Inter', sans-serif;
 }
-.footer-content {
-  width: 100%;
+
+.footer-container {
+  max-width: 1200px;
+  margin: 0 auto;
   display: grid;
   grid-template-columns: 2fr 1fr 1fr;
-  gap: 80px;
+  /* Emphasis on the description */
+  gap: 60px;
 }
-.footer-content-left,
-.footer-content-center,
-.footer-content-right {
+
+/* ================= LEFT SECTION ================= */
+.footer-left {
   display: flex;
   flex-direction: column;
-  align-items: start;
   gap: 20px;
 }
-.footer-content-left li,
-.footer-content-center li,
-.footer-content-right li {
+
+.footer-description {
+  font-size: 1.1rem;
+  line-height: 1.8;
+  color: #BBBBBB;
+  /* Softer white for readability */
+  max-width: 400px;
+}
+
+/* ================= HEADINGS ================= */
+.footer-center h2,
+.footer-right h2 {
+  color: #FC7702;
+  /* --primary */
+  font-size: 1.3rem;
+  font-weight: 800;
+  margin-bottom: 25px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* ================= LINKS & LISTS ================= */
+.footer ul {
   list-style: none;
-  margin-bottom: 10px;
-  cursor: pointer;
+  padding: 0;
+  margin: 0;
 }
 
-.footer-content-center h2,
-.footer-content-right h2 {
-  color: white;
+.footer ul li {
+  margin-bottom: 12px;
+  transition: transform 0.3s ease;
 }
 
-.footer-social-icons img{
-    width: 40px;
-    margin-right: 15px;
+.footer-center ul li:hover {
+  transform: translateX(8px);
+  /* Subtle slide effect */
 }
 
-.footer hr{
-    width: 100%;
-    height: 2px;
-    margin: 20px 0px;
-    background-color: gray;
-    border: none;
+.footer a {
+  text-decoration: none;
+  color: #BBBBBB;
+  font-weight: 500;
+  transition: color 0.3s;
 }
-@media (max-width:750px) {
-  .footer-content{
-    display: flex;
-    flex-direction: column;
-    gap: 35px;
+
+.footer a:hover {
+  color: #FFB85F;
+  /* --primary-light */
+}
+
+/* ================= CONTACT INFO ================= */
+.footer-right ul li {
+  color: #BBBBBB;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.95rem;
+}
+
+/* ================= SEPARATOR & BOTTOM ================= */
+.footer-separator {
+  border: none;
+  height: 1px;
+  background: linear-gradient(to right, transparent, #5f5f5f, transparent);
+  margin: 40px 0 20px;
+}
+
+.footer-copy {
+  text-align: center;
+  color: #888888;
+  font-size: 0.85rem;
+  letter-spacing: 0.5px;
+}
+
+/* ================= MOBILE OPTIMIZATION ================= */
+@media (max-width: 900px) {
+  .footer-container {
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
   }
-  .footer-copyright{
+}
+
+@media (max-width: 600px) {
+  .footer {
+    padding: 50px 8% 20px;
     text-align: center;
+  }
+
+  .footer-container {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+
+  .footer-description {
+    max-width: 100%;
+  }
+
+  .footer-right ul li {
+    justify-content: center;
+  }
+
+  .footer-center ul li:hover {
+    transform: translateY(-3px);
   }
 }

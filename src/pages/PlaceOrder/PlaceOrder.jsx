@@ -2,20 +2,31 @@ import { useEffect, useState } from "react";
 import "./PlaceOrder.css";
 import axios from "axios";
 import { toast } from "react-toastify";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { clearCart, selectTotalCartAmount } from "../../redux/slices/cartSlice";
 import UpdateAddressModal from "./UpdateAddressModal";
 import { FaShoppingCart } from "react-icons/fa";
+import { setActiveOrder } from "../../redux/slices/orderSlice";
 
 const PlaceOrder = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const location = useLocation();
+  const bill = location.state?.bill;
+
+  useEffect(() => {
+    if (!bill) {
+      toast.error("Please review cart first");
+      navigate("/cart");
+    }
+  }, [bill, navigate]);
 
   const totalAmount = useSelector(selectTotalCartAmount);
   const cartItems = useSelector((state) => state.cart.cartItems);
   const food_list = useSelector((state) => state.food.food_list || []);
   const currentDinner = useSelector((state) => state.food.currentDinner || []);
+  const dinnerDate = useSelector((state) => state.food.dinnerDate || "");
   const token = useSelector((state) => state.auth.token);
   const url = useSelector((state) => state.auth.backendUrl);
 
@@ -45,35 +56,36 @@ const PlaceOrder = () => {
       toast.error("Cart is empty!");
       return;
     }
+    if (!user?.address) {
+      toast.info("Please Add Your Address First!");
+      return;
+    }
 
-    // Merge food sources (same as Cart)
+    // Merge food sources
     const allFoods = [...food_list, ...currentDinner];
 
     // Build final items
     const orderItems = Object.entries(cartItems)
-      .filter(([id, qty]) => qty > 0)
-      .map(([productId, qty]) => {
-        const product = allFoods.find((f) => String(f._id) === productId);
-
+      .filter(([_, qty]) => qty > 0)
+      .map(([_id, qty]) => {
+        const product = allFoods.find((f) => String(f._id) === _id);
         return {
-          productId,
+          _id,
           name: product?.name || "Unknown Item",
           quantity: qty,
           price: product?.price || 0,
         };
       });
 
-    console.log("Cart Items:", cartItems);
-    console.log("Selected Order Items:", orderItems);
-
     if (orderItems.length === 0) {
-      toast.error("Cart items not found in product list!");
+      toast.error("Cart items not found!");
       return;
     }
 
     const orderData = {
       items: orderItems,
-      totalAmount: totalAmount + 50,
+      totalAmount: bill.total, // ✅ backend-calculated total
+      deliveryDate: dinnerDate,
     };
 
     try {
@@ -84,7 +96,18 @@ const PlaceOrder = () => {
       if (response.data.success) {
         toast.success("Order placed successfully!");
         dispatch(clearCart());
-        navigate("/orders");
+
+        if (dinnerDate) {
+          dispatch(
+            setActiveOrder({
+              orderId: response.data.data._id,
+              items: orderItems,
+              dinnerDate,
+            })
+          );
+        }
+
+        navigate("/myorders");
       } else {
         toast.error(response.data.message || "Failed to place order");
       }
@@ -96,9 +119,10 @@ const PlaceOrder = () => {
 
   return (
     <div className="app place-order-container">
-      {/* Left */}
+      {/* LEFT */}
       <div className="user-info">
         <h2 className="title">Delivery Information</h2>
+
         <div className="info-item">
           <label>Deliver To</label>
           <p>{user?.address || "No address saved"}</p>
@@ -111,32 +135,54 @@ const PlaceOrder = () => {
         </div>
       </div>
 
-      {/* Right */}
+      {/* RIGHT */}
       <div className="order-summary">
         <div className="payment-card">
           <h3>Payment Method</h3>
           <p>Cash on Delivery</p>
         </div>
 
+        {/* ✅ MINIMAL BILL SUMMARY */}
         <div className="bill-summary">
-          <h3>Bill Summary</h3>
-          <div className="summary-item">
-            <span>Subtotal</span>
-            <span>PKR {totalAmount}</span>
+          <h3>Order Summary</h3>
+
+          {/* Items */}
+          <div className="order-items">
+            {Object.entries(cartItems)
+              .filter(([_, qty]) => qty > 0)
+              .map(([id, qty]) => {
+                const product = [...food_list, ...currentDinner].find(
+                  (f) => String(f._id) === id
+                );
+
+                return (
+                  <div className="summary-item" key={id}>
+                    <span>
+                      {product?.name || "Item"} × {qty}
+                    </span>
+                  </div>
+                );
+              })}
           </div>
-          <div className="summary-item">
-            <span>Delivery Fee</span>
-            <span>PKR {totalAmount === 0 ? 0 : 50}</span>
-          </div>
+
+          {/* <hr /> */}
+
+          {/* Subtotal */}
+          {/* <div className="summary-item"> */}
+            {/* <span>Subtotal</span>
+            <span>PKR {bill.subtotal}</span> */}
+          {/* </div> */}
+
+          {/* Final Total */}
           <div className="summary-item total">
-            <b>Total</b>
-            <b>PKR {totalAmount === 0 ? 0 : totalAmount + 50}</b>
+            <b>Total Payable</b>
+            <b>PKR {bill.total}</b>
           </div>
         </div>
 
         <button className="place-order-btn" onClick={placeOrder}>
           <FaShoppingCart className="buy-icon" />
-          <span>Place Order - PKR {totalAmount + 50}</span>
+          <span>Confirm Order - PKR {bill.total}</span>
         </button>
       </div>
 

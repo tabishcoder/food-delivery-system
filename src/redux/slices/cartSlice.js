@@ -27,11 +27,22 @@ const cartSlice = createSlice({
       state.cartItems = {};
       localStorage.removeItem("cart");
     },
-    
+    setCartItems: (state, action) => {
+      state.cartItems = {};
+
+      action.payload.forEach((item) => {
+        const pid = item.productId; // REAL PRODUCT ID
+        if (!pid) return;
+
+        state.cartItems[pid] = item.quantity;
+      });
+
+      localStorage.setItem("cart", JSON.stringify(state.cartItems));
+    },
   },
 });
 
-export const { addToCart, removeFromCart, clearCart } = cartSlice.actions;
+export const { addToCart, removeFromCart, clearCart,setCartItems } = cartSlice.actions;
 export default cartSlice.reducer;
 
 // Selector: calculate total cart amount

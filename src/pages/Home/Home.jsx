@@ -1,23 +1,20 @@
-import React, { useState } from 'react'
-import './Home.css'
-import Header from '../../components/Header/Header'
-
-import AppDownload from '../../components/AppDownload/AppDownload'
+import React, { useRef } from "react";
+import "./Home.css";
+import Header from "../../components/Header/Header";
 import CurrentDinner from "../../components/CurrentDinner/CurrentDinner";
 
 const Home = () => {
-  
+  const currDinnerRef = useRef(null); // ref for CurrentDinner
+
   return (
     <div>
-      <Header/>
+      <Header currDinnerRef={currDinnerRef} />
       
-
-      <CurrentDinner/>
-
-
-      {/* <AppDownload/> */}
+      <div ref={currDinnerRef}>
+        <CurrentDinner />
+      </div>
     </div>
-  )
-}
+  );
+};
 
-export default Home
+export default Home;

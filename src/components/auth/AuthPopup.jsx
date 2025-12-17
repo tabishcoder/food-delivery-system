@@ -8,7 +8,7 @@ import { setToken } from "../../redux/slices/authSlice";
 const AuthPopup = ({ setShowLogin }) => {
   const dispatch = useDispatch();
   const [currentView, setCurrentView] = useState("login"); // "login" | "signup"
-  const url = import.meta.env.VITE_API_URL || "http://localhost:4000";
+  const url = import.meta.env.VITE_API_URL;
   return (
     <div className="auth-popup">
       <div className="auth-popup-container">

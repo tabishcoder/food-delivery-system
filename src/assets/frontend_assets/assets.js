@@ -60,7 +60,17 @@ import bag_icon from './bag_icon.png'
 import logout_icon from './logout_icon.png'
 import parcel_icon from './parcel_icon.png'
 
+import notification_icon from './notification_icon.png'
+import orders_icon from "./orders_icon.png";
+import orders_now from "./order-now.png";
+import fast_ship from "./fast-shipping.png";
+import user from "./user.png";
 export const assets = {
+    user,
+    fast_ship,
+    orders_now,
+    orders_icon,
+    notification_icon,
     logo,
     basket_icon,
     header_img,

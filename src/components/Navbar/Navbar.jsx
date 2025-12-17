@@ -10,7 +10,12 @@ const Navbar = ({ setShowLogin }) => {
   const [menu, setMenu] = useState("home");
   const navigate = useNavigate();
   const dispatch = useDispatch();
-
+  
+  const totalItemsCount = useSelector((state) => {
+    const items = state.cart.cartItems;
+    // Sum up all values (quantities) in the cartItems object
+    return Object.values(items).reduce((acc, quantity) => acc + quantity, 0);
+  });
   const totalCartAmount = useSelector((state) => {
     const items = state.cart.cartItems;
     const food = state.food.food_list;
@@ -66,13 +71,28 @@ const Navbar = ({ setShowLogin }) => {
       </ul>
 
       <div className="navbar-right">
-        {/* Cart icon */}
         <div className="navbar-cart">
-          <Link to="/cart">
-            <img src={assets.basket_icon} alt="cart" />
+          <Link to="/myorders">
+            <img src={assets.fast_ship} alt="orders" />
           </Link>
           {totalCartAmount !== 0 && <div className="dot"></div>}
         </div>
+        {/* Cart icon */}
+        <div className="navbar-cart">
+          <Link to="/cart">
+            <img src={assets.orders_now} alt="cart" />
+          </Link>
+          {totalItemsCount > 0 && (
+            <div className="cart-item-count">{totalItemsCount}</div>
+          )}
+        </div>
+
+        {/* <div className="navbar-cart">
+          <Link to="/notifications">
+            <img src={assets.notification_icon} alt="place" />
+          </Link>
+          {totalCartAmount !== 0 && <div className="dot"></div>}
+        </div> */}
 
         {/* Profile / Login */}
         {!token ? (
@@ -81,8 +101,13 @@ const Navbar = ({ setShowLogin }) => {
           </button>
         ) : (
           <div className="navbar-profile">
-            <img src={assets.profile_icon} alt="profile" />
+            <img src={assets.user} alt="profile" />
             <ul className="nav-profile-dropdown">
+              <li onClick={() => navigate("/profile")}>
+                <img src={assets.profile_icon} alt="" />
+                <p>Profile</p>
+              </li>
+              <hr />
               <li onClick={() => navigate("/myorders")}>
                 <img src={assets.bag_icon} alt="" />
                 <p>Orders</p>

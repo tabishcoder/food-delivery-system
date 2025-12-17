@@ -3,6 +3,7 @@ import { createSlice } from "@reduxjs/toolkit";
 const initialState = {
   food_list: [],
   currentDinner: [],
+  dinnerDate: "",
 };
 
 const foodSlice = createSlice({
@@ -15,8 +16,11 @@ const foodSlice = createSlice({
     setCurrentDinner: (state, action) => {
       state.currentDinner = action.payload;
     },
+    setDinnerDate:(state, action)=>{
+      state.dinnerDate = action.payload;
+    }
   },
 });
 
-export const { setFoodList, setCurrentDinner } = foodSlice.actions;
+export const { setFoodList, setCurrentDinner, setDinnerDate } = foodSlice.actions;
 export default foodSlice.reducer;

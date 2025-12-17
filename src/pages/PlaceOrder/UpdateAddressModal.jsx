@@ -8,19 +8,18 @@ const UpdateAddressModal = ({ user, close, refresh }) => {
   const { token, backendUrl: url } = useSelector((state) => state.auth);
 
   const [address, setAddress] = useState(user?.address || "");
-  const [area, setArea] = useState(user?.area || "");
 
   const submit = async () => {
     try {
       const res = await axios.patch(
         `${url}/api/user/update`,
-        { address, area },
+        { address },
         { headers: { token } }
       );
 
       if (res.data.success) {
         toast.success("Address updated");
-        refresh((prev) => ({ ...prev, address, area }));
+        refresh((prev) => ({ ...prev, address }));
         close();
       } else {
         toast.error(res.data.message);
@@ -40,17 +39,12 @@ const UpdateAddressModal = ({ user, close, refresh }) => {
 
         <div className="fp-body">
           <label>Area</label>
-          <select
-            className="fp-select"
-            value={area}
-            onChange={(e) => setArea(e.target.value)}
-          >
-            <option value="">Select Area</option>
-            <option value="UET">UET</option>
-            <option value="PU">PU</option>
-            <option value="Johar Town">Johar Town</option>
-            <option value="Ali Town">Ali Town</option>
-          </select>
+          <textarea
+            name="area"
+            value={user?.area || ""}
+            readOnly
+            className="fp-readonly"
+          />
 
           <label>Full Address</label>
           <textarea
@@ -59,7 +53,7 @@ const UpdateAddressModal = ({ user, close, refresh }) => {
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             placeholder="House / Street / Landmark..."
-          ></textarea>
+          />
         </div>
 
         <div className="fp-actions">

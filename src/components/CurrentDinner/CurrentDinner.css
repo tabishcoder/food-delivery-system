@@ -1,159 +1,264 @@
-/* MAIN CONTAINER */
-.current-dinner-container {
-    padding: 40px 20px;
+/* ================= ROOT & GLOBAL ================= */
+:root {
+    --primary: #FC7702;
+    --primary-light: #FFB85F;
+    --accent: #FFD9A6;
+    --text-dark: #2B2B2B;
+    --text-medium: #5f5f5f;
+    --background-light: #FFF7F0;
+    --white: #FFFFFF;
+    --shadow: rgba(252, 119, 2, 0.12);
+}
+
+.current-dinner {
+    padding: 40px 16px;
+    max-width: 1000px;
+    margin: auto;
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    background-color: var(--background-light);
+    min-height: 100vh;
+}
+
+/* ================= TITLE ================= */
+.dinner-title {
+    font-size: 2.2rem;
+    font-weight: 900;
     text-align: center;
-    background: var(--background-light);
-}
-
-/* TITLE */
-.current-dinner-title {
-    font-size: 2rem;
-    font-weight: bold;
     margin-bottom: 25px;
-    color: var(--primary);
-    animation: fadeInUp 0.8s ease forwards;
+    color: var(--text-dark);
 }
 
-/* GRID */
+/* ================= LOCKED BANNER ================= */
+.locked-banner {
+    background: var(--white);
+    color: #856404;
+    padding: 16px;
+    border-radius: 16px;
+    margin-bottom: 30px;
+    font-size: 0.95rem;
+    text-align: center;
+    border: 1px solid var(--accent);
+    box-shadow: 0 4px 15px var(--shadow);
+}
+
+.locked-banner strong {
+    color: var(--primary);
+    text-decoration: underline;
+}
+
+/* ================= GRID ================= */
 .dinner-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-    gap: 20px;
-    justify-items: center;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+    padding-bottom: 40px;
 }
 
-/* CARD */
-.dinner-item-card {
-    background-color: var(--white);
-    border-radius: 16px;
-    padding: 20px;
-    width: 100%;
-    max-width: 250px;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.10);
+/* ================= CARD ================= */
+.dinner-card {
+    background: var(--white);
+    border-radius: 24px;
+    padding: 24px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    transition: transform 0.3s, box-shadow 0.3s;
-    animation: fadeInUp 0.5s ease forwards;
+    border: 1px solid rgba(0, 0, 0, 0.03);
+    box-shadow: 0 10px 25px var(--shadow);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     opacity: 0;
+    animation: fadeUp 0.5s ease forwards;
 }
 
-.dinner-item-card:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.18);
+.dinner-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 35px rgba(252, 119, 2, 0.2);
 }
 
-/* ITEM INFO */
-.dinner-item-info {
+/* ================= INFO ================= */
+.dinner-info h3 {
+    font-size: 1.3rem;
+    font-weight: 800;
+    color: var(--text-dark);
+    margin-bottom: 8px;
+}
+
+.dinner-info .desc {
+    font-size: 0.95rem;
+    color: var(--text-medium);
+    line-height: 1.4;
     margin-bottom: 15px;
 }
 
-.dinner-item-name {
-    font-size: 1.15rem;
+.dinner-info .price {
+    font-size: 1.2rem;
+    font-weight: 900;
+    color: var(--primary);
+    background: var(--background-light);
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+/* ================= BUTTONS & COUNTER ================= */
+.btn {
+    border: none;
+    border-radius: 14px;
+    padding: 14px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: 100%;
+}
+
+.btn.add {
+    background: var(--primary);
+    color: white;
+    box-shadow: 0 6px 15px rgba(252, 119, 2, 0.3);
+}
+
+.btn.add:hover {
+    background: var(--primary-light);
+    transform: scale(1.02);
+}
+
+.btn.locked {
+    background: #eee;
+    color: #aaa;
+    cursor: not-allowed;
+}
+
+.counter {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--background-light);
+    padding: 8px;
+    border-radius: 14px;
+    border: 1px solid var(--accent);
+}
+
+.counter button {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    border: none;
+    background: var(--primary);
+    color: white;
+    font-size: 20px;
     font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.counter button:active {
+    transform: scale(0.9);
+}
+
+.counter span {
+    font-size: 1.1rem;
+    font-weight: 800;
     color: var(--text-dark);
 }
 
-.dinner-item-desc {
-    font-size: 0.9rem;
-    color: var(--text-medium);
-    margin: 5px 0;
-}
-
-.dinner-item-price {
-    font-size: 1rem;
-    font-weight: bold;
-    color: var(--primary);
-    margin-top: 5px;
-}
-
-/* ADD BUTTON */
-.add-btn {
-    background: var(--primary);
-    color: var(--white);
-    padding: 8px 15px;
-    border: none;
-    border-radius: 10px;
-    cursor: pointer;
-    font-weight: bold;
-    transition: background 0.3s, transform 0.2s;
-    box-shadow: 0 3px 10px rgba(252, 119, 2, 0.25);
-}
-
-.add-btn:hover {
-    background: var(--primary-light);
-    transform: scale(1.05);
-}
-
-/* COUNTER */
-.cart-counter {
+/* ================= CHECKOUT CONTAINER (NON-STICKY) ================= */
+.checkout-container {
     display: flex;
     justify-content: center;
-    align-items: center;
-    gap: 8px;
+    padding: 50px 0;
+    /* Added more space to make it look prominent at the end */
+    background: transparent;
 }
 
-.cart-counter button {
-    background: var(--primary);
+.btn-checkout {
+    background: linear-gradient(135deg, var(--primary) 0%, #E65C00 100%);
     color: var(--white);
+    padding: 20px 60px;
+    font-size: 1.2rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
     border: none;
-    border-radius: 10px;
-    width: 32px;
-    height: 32px;
+    border-radius: 50px;
+    /* Pill shape makes it look distinct from cards */
     cursor: pointer;
-    font-weight: bold;
-    transition: background 0.3s, transform 0.2s;
-    box-shadow: 0 3px 10px rgba(252, 119, 2, 0.25);
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    box-shadow: 0 10px 30px rgba(252, 119, 2, 0.4);
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    animation: attention-pulse 2.5s infinite;
 }
 
-.cart-counter button:hover {
-    background: var(--primary-light);
-    transform: scale(1.05);
+.btn-checkout:hover {
+    background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary) 100%);
+    transform: translateY(-5px) scale(1.05);
+    box-shadow: 0 15px 40px rgba(252, 119, 2, 0.5);
 }
 
-.cart-counter span {
-    font-weight: bold;
-    min-width: 22px;
-    text-align: center;
-    color: var(--text-dark);
+.btn-checkout span {
+    font-size: 1.6rem;
+    transition: transform 0.3s;
 }
 
-/* ANIMATIONS */
-@keyframes fadeInUp {
+.btn-checkout:hover span {
+    transform: translateX(10px);
+}
+
+/* ================= ANIMATIONS & STATES ================= */
+@keyframes attention-pulse {
     0% {
+        box-shadow: 0 10px 30px rgba(252, 119, 2, 0.4);
+    }
+
+    50% {
+        box-shadow: 0 10px 50px rgba(252, 119, 2, 0.6);
+    }
+
+    100% {
+        box-shadow: 0 10px 30px rgba(252, 119, 2, 0.4);
+    }
+}
+
+@keyframes fadeUp {
+    from {
         opacity: 0;
         transform: translateY(20px);
     }
 
-    100% {
+    to {
         opacity: 1;
         transform: translateY(0);
     }
 }
 
-/* RESPONSIVE */
-@media (max-width: 768px) {
-    .current-dinner-title {
-        font-size: 1.7rem;
-    }
-
-    .dinner-item-card {
-        max-width: 210px;
-        padding: 15px;
-    }
-
-    .add-btn {
-        padding: 7px 12px;
-    }
-
-    .cart-counter button {
-        width: 28px;
-        height: 28px;
-    }
+.loading,
+.no-dinner {
+    text-align: center;
+    padding: 100px 20px;
+    font-weight: 600;
+    color: var(--text-medium);
 }
 
-@media (max-width: 480px) {
+/* ================= MOBILE OPTIMIZATION ================= */
+@media (max-width: 600px) {
+    .dinner-title {
+        font-size: 1.8rem;
+    }
+
     .dinner-grid {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: 1fr;
+    }
+
+    .dinner-card {
+        padding: 20px;
+    }
+
+    .btn-checkout {
+        width: 100%;
+        padding: 18px 20px;
+        font-size: 1rem;
+        justify-content: center;
     }
 }

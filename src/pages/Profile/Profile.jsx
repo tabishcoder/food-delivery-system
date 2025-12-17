@@ -5,6 +5,7 @@ import { useSelector } from "react-redux";
 import UpdateNameModal from "./UpdateNameModal";
 import UpdatePhoneModal from "./UpdatePhoneModal";
 import UpdatePasswordModal from "./UpdatePasswordModal";
+import UpdateAreaModal from "./UpdateAreaModal";
 import "./profile.css";
 
 const Profile = () => {
@@ -14,6 +15,7 @@ const Profile = () => {
   const [showNameModal, setShowNameModal] = useState(false);
   const [showPhoneModal, setShowPhoneModal] = useState(false);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
+  const [showAreaModal, setShowAreaModal] = useState(false);
 
   // Load profile
   useEffect(() => {
@@ -42,7 +44,14 @@ const Profile = () => {
         <p>
           <strong>Name:</strong> {user.name}
         </p>
-        <button onClick={() => setShowNameModal(true)}>Edit</button>
+        <button onClick={() => setShowNameModal(true)}>Edit Name</button>
+      </div>
+
+      <div className="profile-section">
+        <p>
+          <strong>Area:</strong> {user.area}
+        </p>
+        <button onClick={() => setShowAreaModal(true)}>Edit Area</button>
       </div>
 
       <div className="profile-section">
@@ -58,7 +67,7 @@ const Profile = () => {
         <p>
           <strong>Phone:</strong> {user.phone}
         </p>
-        <button onClick={() => setShowPhoneModal(true)}>Edit</button>
+        <button onClick={() => setShowPhoneModal(true)}>Edit Phone</button>
       </div>
 
       <div className="profile-section">
@@ -75,6 +84,13 @@ const Profile = () => {
         <UpdateNameModal
           user={user}
           close={() => setShowNameModal(false)}
+          refresh={setUser}
+        />
+      )}
+      {showAreaModal && (
+        <UpdateAreaModal
+          user={user}
+          close={() => setShowAreaModal(false)}
           refresh={setUser}
         />
       )}
