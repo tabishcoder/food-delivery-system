@@ -1,0 +1,210 @@
+import Menu from "../models/menuModel.js";
+import Config from "../models/configModel.js";
+// Load full day menu
+export const getMenuByDay = async (req, res) => {
+  try {
+    const { day } = req.params;
+
+    const menu = await Menu.find({ day });
+
+    res.json({ success: true, data: menu });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Failed to fetch menu" });
+  }
+};
+
+// Load only a specific meal of a day
+export const getMealItems = async (req, res) => {
+  try {
+    const { day, meal } = req.params;
+
+    const menu = await Menu.findOne({ day, meal });
+
+    res.json({ success: true, data: menu || { items: [] } });
+  } catch (err) {
+    res
+      .status(500)
+      .json({ success: false, message: "Failed to load meal items" });
+  }
+};
+
+// Add a new item
+export const addMealItem = async (req, res) => {
+  try {
+    const { day, meal } = req.params;
+    const { name, price, description } = req.body;
+
+    let menu = await Menu.findOne({ day, meal });
+
+    if (!menu) {
+      menu = new Menu({ day, meal, items: [] });
+    }
+
+    menu.items.push({ name, price, description });
+    await menu.save();
+
+    res.json({ success: true, message: "Item added", data: menu });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Add failed" });
+  }
+};
+
+// Update item at index
+export const updateMealItem = async (req, res) => {
+  try {
+    const { day, meal, index } = req.params;
+    const { name, price, description } = req.body;
+
+    const menu = await Menu.findOne({ day, meal });
+    if (!menu)
+      return res
+        .status(404)
+        .json({ success: false, message: "Meal not found" });
+
+    menu.items[index] = { name, price, description };
+    await menu.save();
+
+    res.json({ success: true, message: "Item updated", data: menu });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Update failed" });
+  }
+};
+
+// Delete item
+export const deleteMealItem = async (req, res) => {
+  try {
+    const { day, meal, index } = req.params;
+
+    const menu = await Menu.findOne({ day, meal });
+    if (!menu)
+      return res
+        .status(404)
+        .json({ success: false, message: "Meal not found" });
+
+    menu.items.splice(index, 1);
+    await menu.save();
+
+    res.json({ success: true, message: "Item deleted", data: menu });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Delete failed" });
+  }
+};
+
+
+// =================== USER-FACING API ===================
+export const getCurrentDinner = async (req, res) => {
+  try {
+    const now = new Date();
+    const currentHour = now.getHours();
+
+    // Fetch config (always exists or fallback)
+    let config = await Config.findOne();
+    if (!config) {
+      config = {
+        orderClosingHour: 13,
+        nextDinnerDisplayHour: 13,
+        showCurrDinner: true,
+      };
+    }
+
+    const {
+      orderClosingHour,
+      nextDinnerDisplayHour,
+      showCurrDinner,
+    } = config;
+
+    // 🔴 Admin has disabled dinner completely
+    if (!showCurrDinner) {
+      return res.json({
+        success: true,
+        data: [],
+        dinnerDate: null,
+        status: "HIDDEN_BY_ADMIN",
+        message: "Dinner is currently unavailable.",
+      });
+    }
+
+    let dinnerDate = null;
+    let status = "";
+    let message = "";
+
+    // 🟢 Before order closing → today's dinner
+    if (currentHour < orderClosingHour) {
+      dinnerDate = new Date(now);
+      status = "TODAY";
+      message = "Today's dinner is available.";
+    }
+
+    // 🟡 Orders closed gap
+    else if (
+      currentHour >= orderClosingHour &&
+      currentHour < nextDinnerDisplayHour
+    ) {
+      return res.json({
+        success: true,
+        data: [],
+        dinnerDate: null,
+        status: "ORDERS_CLOSED",
+        message: "Orders are closed for today. Please check back later.",
+      });
+    }
+
+    // 🔵 After next display hour → tomorrow's dinner
+    else {
+      dinnerDate = new Date(now);
+      dinnerDate.setDate(dinnerDate.getDate() + 1);
+      status = "NEXT_DAY";
+      message = "Tomorrow's dinner is now available.";
+    }
+
+    // Fetch menu for calculated dinner date
+    const days = [
+      "Sunday",
+      "Monday",
+      "Tuesday",
+      "Wednesday",
+      "Thursday",
+      "Friday",
+      "Saturday",
+    ];
+
+    const dayName = days[dinnerDate.getDay()];
+
+    const menu = await Menu.findOne({
+      day: dayName,
+      meal: "dinner",
+    });
+
+    const formattedDate = dinnerDate.toLocaleDateString("en-US", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+
+    return res.json({
+      success: true,
+      data: menu?.items || [],
+      dinnerDate: formattedDate,
+      status,
+      message,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch dinner menu",
+    });
+  }
+};
+
+
+// 2. Get all menus (all days, all meals)
+export const getAllMenus = async (req, res) => {
+  try {
+    const menus = await Menu.find({});
+    res.json({ success: true, data: menus });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Failed to fetch all menus" });
+  }
+};
