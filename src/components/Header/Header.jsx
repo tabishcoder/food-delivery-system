@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 const ModernHero = () => {
   const navigate = useNavigate();
-  const whatsappNumber = "+923096358926";
+  const whatsappNumber = "+923706027652";
   const linkNumber = whatsappNumber.replace("+", "");
 
   return (

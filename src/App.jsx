@@ -12,12 +12,13 @@ import MyOrders from "./pages/MyOrders/MyOrders";
 import AuthPopup from "./components/auth/AuthPopup.jsx";
 import Profile from "./pages/Profile/Profile.jsx";
 import AppLoader from "./components/AppLoader.jsx";
+import ExploreMenu from "./pages/ExploreMenu/ExploreMenu.jsx";
 
 const App = () => {
   const [showLogin, setShowLogin] = useState(false);
   return (
     <>
-    <AppLoader/>
+      <AppLoader />
       {showLogin ? <AuthPopup setShowLogin={setShowLogin} /> : <></>}
       <div className="app">
         <ToastContainer />
@@ -29,6 +30,7 @@ const App = () => {
           <Route path="/verify" element={<Verify />} />
           <Route path="/myorders" element={<MyOrders />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/menu" element={<ExploreMenu />} />
         </Routes>
       </div>
       <Footer />

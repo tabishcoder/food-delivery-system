@@ -1,6 +1,5 @@
 import React from "react";
 import "./Footer.css";
-import { assets } from "../../assets/frontend_assets/assets";
 
 const Footer = () => {
   return (
@@ -8,12 +7,10 @@ const Footer = () => {
       <div className="footer-container">
         {/* LEFT - Logo & Description */}
         <div className="footer-left">
-          
           <p className="footer-description">
             HomeMadeFoods – Homemade foods delivered straight to your hostel
             with love and care. Fresh, tasty, and affordable meals every day!
           </p>
-          
         </div>
 
         {/* CENTER - Navigation Links */}
@@ -39,8 +36,8 @@ const Footer = () => {
         <div className="footer-right">
           <h2>Contact Us</h2>
           <ul>
-            <li>📞 03096358926</li>
-            <li>📧 gharkakhana786@gmail.com</li>
+            <li>📞 03706027652</li>
+            <li>📧 gharkakhana768@gmail.com</li>
             <li>🏠 Lahore, Pakistan</li>
           </ul>
         </div>
