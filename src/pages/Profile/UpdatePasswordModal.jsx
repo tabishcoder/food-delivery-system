@@ -1,7 +1,7 @@
 import axios from "axios";
 import { useState } from "react";
 import { useSelector } from "react-redux";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 
 const UpdatePasswordModal = ({ close }) => {
   const { token, backendUrl: url } = useSelector((state) => state.auth);

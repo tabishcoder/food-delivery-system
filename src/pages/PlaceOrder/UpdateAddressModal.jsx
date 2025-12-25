@@ -1,5 +1,5 @@
 import axios from "axios";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 import { useState } from "react";
 import { useSelector } from "react-redux";
 import "./UpdateAddressModal.css";

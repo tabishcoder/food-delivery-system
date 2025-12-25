@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import "./Navbar.css";
 import { assets } from "../../assets/frontend_assets/assets";
 import { Link, useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 import { useSelector, useDispatch } from "react-redux";
 import { logout as logoutAction } from "../../redux/slices/authSlice";
 
@@ -10,7 +10,7 @@ const Navbar = ({ setShowLogin }) => {
   const [menu, setMenu] = useState("home");
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  
+
   const totalItemsCount = useSelector((state) => {
     const items = state.cart.cartItems;
     // Sum up all values (quantities) in the cartItems object
@@ -41,7 +41,11 @@ const Navbar = ({ setShowLogin }) => {
   return (
     <nav className="navbar">
       <Link to="/" className="logo-container">
-        <img src="/public/logo.jpg" alt="logo" className="logo" />
+        <img
+          src="/src/assets/frontend_assets/logo.jpg"
+          alt="logo"
+          className="logo"
+        />
       </Link>
 
       <ul className="navbar-menu">
@@ -54,7 +58,7 @@ const Navbar = ({ setShowLogin }) => {
         </Link>
 
         <a
-          href="#explore-menu"
+          href="#menu"
           onClick={() => setMenu("menu")}
           className={menu === "menu" ? "active" : ""}
         >

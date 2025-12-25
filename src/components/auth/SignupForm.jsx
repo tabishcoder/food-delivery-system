@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 import OTPVerification from "./OTPVerification";
 
 const SignupForm = ({ url, setShowLogin, setToken, setCurrentView }) => {
@@ -23,7 +23,7 @@ const SignupForm = ({ url, setShowLogin, setToken, setCurrentView }) => {
       try {
         const res = await axios.get(`${url}/api/user/areas`);
         if (res.data.success) {
-          console.log(res.data.areas,"areas are:");
+          console.log(res.data.areas, "areas are:");
           setAreas(res.data.areas || []);
         } else {
           toast.error("Failed to load areas");
@@ -89,7 +89,20 @@ const SignupForm = ({ url, setShowLogin, setToken, setCurrentView }) => {
 
   return !otpSent ? (
     <div className="auth-form">
-      <h2>Sign Up</h2>
+      <h5
+        style={{
+          color: "orange",
+          fontWeight: "bold",
+          fontSize: "0.8rem",
+          letterSpacing: "0.5px",
+          textTransform: "uppercase",
+          textAlign: "center"
+        }}
+      > Welcome To__
+        گھر کا کھانا
+      </h5>
+
+      <h2>Create New Account</h2>
 
       <input
         name="name"

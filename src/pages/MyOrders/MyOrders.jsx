@@ -9,7 +9,7 @@ import {
   setActiveOrder,
   setOrders,
 } from "../../redux/slices/orderSlice";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 
 const MyOrders = () => {
@@ -88,7 +88,7 @@ const MyOrders = () => {
 
       // 6️⃣ Refresh orders
       fetchOrders();
-      navigate("/")
+      navigate("/");
     } catch (err) {
       console.error(err);
       toast.error("Failed to edit order.");

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 import { useSelector } from "react-redux";
 import UpdateNameModal from "./UpdateNameModal";
 import UpdatePhoneModal from "./UpdatePhoneModal";

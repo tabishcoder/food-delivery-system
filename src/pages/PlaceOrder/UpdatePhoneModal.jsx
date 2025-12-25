@@ -1,7 +1,7 @@
 import axios from "axios";
 import { useState } from "react";
 import { useSelector } from "react-redux";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 
 const UpdatePhoneModal = ({ user, close, refresh }) => {
   const { token, backendUrl: url } = useSelector((state) => state.auth);

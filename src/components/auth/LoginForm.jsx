@@ -1,10 +1,9 @@
 import { useState } from "react";
 import axios from "axios";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 import ForgotPassword from "./ForgotPassword";
 import { useDispatch } from "react-redux";
 import { setToken } from "../../redux/slices/authSlice";
-
 
 const LoginForm = ({ url, setShowLogin, setCurrentView }) => {
   const [data, setData] = useState({ email: "", password: "" });
@@ -16,7 +15,6 @@ const LoginForm = ({ url, setShowLogin, setCurrentView }) => {
   const onLogin = async (e) => {
     e.preventDefault();
     try {
-      
       const res = await axios.post(`${url}/api/user/login`, data);
       if (res.data.success) {
         dispatch(setToken(res.data.token)); // <-- Use dispatch from Redux

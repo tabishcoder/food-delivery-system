@@ -2,7 +2,7 @@ import "./Cart.css";
 import { useSelector, useDispatch } from "react-redux";
 import { addToCart, removeFromCart } from "../../redux/slices/cartSlice";
 import { useNavigate } from "react-router-dom";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import axios from "axios";
 
@@ -58,7 +58,7 @@ const Cart = () => {
   const handleCheckout = () => {
     if (!token) {
       toast.info("Please sign in first to proceed to checkout");
-      navigate("/login");
+      
       return;
     }
     if (Object.keys(cartItems).length === 0) {

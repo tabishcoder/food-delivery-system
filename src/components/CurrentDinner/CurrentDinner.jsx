@@ -1,16 +1,22 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 import { useSelector, useDispatch } from "react-redux";
-import { addToCart, removeFromCart, setCartItems } from "../../redux/slices/cartSlice";
+import {
+  addToCart,
+  removeFromCart,
+  setCartItems,
+} from "../../redux/slices/cartSlice";
 import "./CurrentDinner.css";
 import { useNavigate } from "react-router-dom";
 
 const CurrentDinner = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+
   const cartItems = useSelector((state) => state.cart.cartItems);
   const activeOrder = useSelector((state) => state.orders.activeOrder);
+  const token = useSelector((state) => state.auth.token);
 
   const url = import.meta.env.VITE_API_URL;
 
@@ -20,39 +26,44 @@ const CurrentDinner = () => {
 
   const isLocked = activeOrder !== null;
 
+  // 🔐 AUTH GUARD (ONLY LOGIC ADDED)
+  const requireLogin = (action) => {
+    if (!token) {
+      toast.info("Please Login / Create Account first");
+      return;
+    }
+    action();
+  };
+
   const fetchDinner = async () => {
     try {
-  setLoading(true);
+      setLoading(true);
 
-  const res = await axios.get(`${url}/api/menu/currentDinner`);
-  const items = res.data.data || [];
+      const res = await axios.get(`${url}/api/menu/currentDinner`);
+      const items = res.data.data || [];
 
-  setDinnerItems(items);
-  setDate(res.data.dinnerDate);
+      setDinnerItems(items);
+      setDate(res.data.dinnerDate);
 
-  // 🔥 CLEAN CART: keep only valid item IDs
-  const validItemIds = new Set(items.map((i) => i._id));
-  const cleanedCart = [];
+      // 🔥 CLEAN CART (keep valid items only)
+      const validItemIds = new Set(items.map((i) => i._id));
+      const cleanedCart = [];
 
-  Object.entries(cartItems).forEach(([itemId, qty]) => {
-    if (validItemIds.has(itemId)) {
-      cleanedCart.push({
-        productId: itemId,
-        quantity: qty,
+      Object.entries(cartItems).forEach(([itemId, qty]) => {
+        if (validItemIds.has(itemId)) {
+          cleanedCart.push({
+            productId: itemId,
+            quantity: qty,
+          });
+        }
       });
+
+      dispatch(setCartItems(cleanedCart));
+    } catch (err) {
+      toast.error("Failed to fetch today's dinner");
+    } finally {
+      setLoading(false);
     }
-  });
-
-  console.log(cleanedCart, "cleaned cart payload");
-
-  // ✅ ALWAYS dispatch array (required by cartSlice)
-  dispatch(setCartItems(cleanedCart));
-
-} catch (err) {
-  toast.error("Failed to fetch today's dinner");
-} finally {
-  setLoading(false);
-}
   };
 
   useEffect(() => {
@@ -96,24 +107,40 @@ const CurrentDinner = () => {
             ) : !cartItems[item._id] ? (
               <button
                 className="btn add"
-                onClick={() => dispatch(addToCart(item._id))}
+                onClick={() =>
+                  requireLogin(() => dispatch(addToCart(item._id)))
+                }
               >
                 + Add
               </button>
             ) : (
               <div className="counter">
-                <button onClick={() => dispatch(removeFromCart(item._id))}>
+                <button
+                  onClick={() =>
+                    requireLogin(() => dispatch(removeFromCart(item._id)))
+                  }
+                >
                   −
                 </button>
                 <span>{cartItems[item._id]}</span>
-                <button onClick={() => dispatch(addToCart(item._id))}>+</button>
+                <button
+                  onClick={() =>
+                    requireLogin(() => dispatch(addToCart(item._id)))
+                  }
+                >
+                  +
+                </button>
               </div>
             )}
           </div>
         ))}
       </div>
+
       <div className="checkout-container">
-        <button onClick={()=>navigate("/cart")} className="btn-checkout">
+        <button
+          className="btn-checkout"
+          onClick={() => requireLogin(() => navigate("/cart"))}
+        >
           Proceed To Cart <span>&rarr;</span>
         </button>
       </div>

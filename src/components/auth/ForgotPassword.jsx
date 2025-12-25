@@ -1,6 +1,6 @@
 import { useState } from "react";
 import axios from "axios";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 
 const ForgotPassword = ({ url, onClose }) => {
   const [email, setEmail] = useState("");

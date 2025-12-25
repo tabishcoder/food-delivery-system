@@ -1,5 +1,5 @@
 import axios from "axios";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 import { useState } from "react";
 import { useSelector } from "react-redux";
 
@@ -8,7 +8,6 @@ const UpdateNameModal = ({ user, close, refresh }) => {
   const [name, setName] = useState(user.name);
   const [user, setUser] = useState(null);
   const [showNameModal, setShowNameModal] = useState(false);
-  
 
   const submit = async () => {
     try {

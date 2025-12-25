@@ -115,10 +115,10 @@ const ModernHero = () => {
       </style>
 
       <div className="hero-card">
-        <div className="badge">Fresh & Homemade</div>
+        <div className="badge">Welcome To__ گھر کا کھانا 🏠</div>
 
         <h1 className="hero-title">
-           <span>Delivered Daily</span>
+          <span>Delivered Daily</span>
         </h1>
 
         <p className="hero-subtitle">
@@ -136,8 +136,8 @@ const ModernHero = () => {
           rel="noopener noreferrer"
           className="wa-section"
         >
-          <span className="wa-text">Weekly Deals (4 & 6 Days)</span>
-          <span className="wa-number">🟢 {whatsappNumber}</span>
+          <span className="wa-text">For Weekly Deals (4 & 6 Days)</span>
+          <span className="wa-number">🟢Contact: {whatsappNumber}</span>
         </a>
       </div>
     </div>

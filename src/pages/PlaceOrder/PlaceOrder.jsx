@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import "./PlaceOrder.css";
 import axios from "axios";
-import { toast } from "react-toastify";
+import { toast } from "sonner";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { clearCart, selectTotalCartAmount } from "../../redux/slices/cartSlice";
@@ -169,7 +169,7 @@ const PlaceOrder = () => {
 
           {/* Subtotal */}
           {/* <div className="summary-item"> */}
-            {/* <span>Subtotal</span>
+          {/* <span>Subtotal</span>
             <span>PKR {bill.subtotal}</span> */}
           {/* </div> */}
 
