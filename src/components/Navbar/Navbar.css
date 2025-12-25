@@ -16,10 +16,33 @@
 }
 
 /* ================= LOGO ================= */
+/* ================= LOGO ================= */
+.logo-container {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    outline: none;
+}
+
 .logo-container .logo {
     height: 50px;
     width: auto;
-    border-radius: 10px;
+    border: none;
+    /* Explicitly remove borders */
+    outline: none;
+    /* Explicitly remove outlines */
+    display: block;
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.logo-container:hover .logo {
+    transform: scale(1.08);
+}
+
+.logo-container .logo {
+    height: 50px;
+    width: auto;
+    /* border-radius: 10px; */
     transition: transform 0.3s ease;
 }
 

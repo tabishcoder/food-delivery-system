@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import "./Footer.css";
 
 const Footer = () => {
@@ -7,47 +8,66 @@ const Footer = () => {
       <div className="footer-container">
         {/* LEFT - Logo & Description */}
         <div className="footer-left">
+          <h2 className="footer-logo">GharKaKhana</h2>
           <p className="footer-description">
-            HomeMadeFoods – Homemade foods delivered straight to your hostel
-            with love and care. Fresh, tasty, and affordable meals every day!
+            HomeMadeFoods – Homemade meals delivered straight to your hostel
+            with love and care. Fresh, tasty, and affordable every day!
           </p>
         </div>
 
         {/* CENTER - Navigation Links */}
         <div className="footer-center">
-          <h2>Website Navigation</h2>
+          <h3>Quick Links</h3>
           <ul>
             <li>
-              <a href="/">Home</a>
+              <Link to="/">Home</Link>
             </li>
             <li>
-              <a href="/myorders">My Orders</a>
+              <Link to="/myorders">My Orders</Link>
             </li>
             <li>
-              <a href="/profile">Profile</a>
+              <Link to="/profile">Profile</Link>
             </li>
             <li>
-              <a href="/cart">Cart</a>
+              <Link to="/cart">Cart</Link>
             </li>
           </ul>
         </div>
 
         {/* RIGHT - Contact Info */}
         <div className="footer-right">
-          <h2>Contact Us</h2>
+          <h3>Contact Us</h3>
           <ul>
-            <li>📞 03706027652</li>
-            <li>📧 gharkakhana768@gmail.com</li>
-            <li>🏠 Lahore, Pakistan</li>
+            <li>
+              <span>📞</span> +92 370 6027652
+            </li>
+            <li>
+              <span>📧</span> gharkakhana768@gmail.com
+            </li>
+            <li>
+              <span>🏠</span> Lahore, Pakistan
+            </li>
           </ul>
         </div>
       </div>
 
       <hr className="footer-separator" />
 
-      <p className="footer-copy">
-        &copy; {new Date().getFullYear()} GharKaKhana - All Rights Reserved
-      </p>
+      <div className="footer-bottom">
+        <p className="footer-copy">
+          &copy; {new Date().getFullYear()} <strong className="dev-link">GharKaKhana</strong>. All
+          Rights Reserved.
+        </p>
+        <p className="footer-developer">
+          Developed with ❤️ By{" "}
+          <a
+            
+            className="dev-link"
+          >
+            Tabish Akhtar
+          </a>
+        </p>
+      </div>
     </footer>
   );
 };

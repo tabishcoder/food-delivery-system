@@ -1,4 +1,3 @@
-/* ================= ROOT & GLOBAL ================= */
 :root {
     --primary: #FC7702;
     --primary-light: #FFB85F;
@@ -14,12 +13,11 @@
     padding: 40px 16px;
     max-width: 1000px;
     margin: auto;
-    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    font-family: 'Inter', sans-serif;
     background-color: var(--background-light);
     min-height: 100vh;
 }
 
-/* ================= TITLE ================= */
 .dinner-title {
     font-size: 2.2rem;
     font-weight: 900;
@@ -28,7 +26,6 @@
     color: var(--text-dark);
 }
 
-/* ================= LOCKED BANNER ================= */
 .locked-banner {
     background: var(--white);
     color: #856404;
@@ -46,7 +43,6 @@
     text-decoration: underline;
 }
 
-/* ================= GRID ================= */
 .dinner-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -54,7 +50,6 @@
     padding-bottom: 40px;
 }
 
-/* ================= CARD ================= */
 .dinner-card {
     background: var(--white);
     border-radius: 24px;
@@ -64,7 +59,7 @@
     justify-content: space-between;
     border: 1px solid rgba(0, 0, 0, 0.03);
     box-shadow: 0 10px 25px var(--shadow);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: all 0.3s ease;
     opacity: 0;
     animation: fadeUp 0.5s ease forwards;
 }
@@ -74,7 +69,6 @@
     box-shadow: 0 15px 35px rgba(252, 119, 2, 0.2);
 }
 
-/* ================= INFO ================= */
 .dinner-info h3 {
     font-size: 1.3rem;
     font-weight: 800;
@@ -94,13 +88,11 @@
     font-weight: 900;
     color: var(--primary);
     background: var(--background-light);
-    display: inline-block;
     padding: 4px 12px;
     border-radius: 8px;
     margin-bottom: 20px;
 }
 
-/* ================= BUTTONS & COUNTER ================= */
 .btn {
     border: none;
     border-radius: 14px;
@@ -162,37 +154,31 @@
     color: var(--text-dark);
 }
 
-/* ================= CHECKOUT CONTAINER (NON-STICKY) ================= */
 .checkout-container {
     display: flex;
     justify-content: center;
     padding: 50px 0;
-    /* Added more space to make it look prominent at the end */
-    background: transparent;
 }
 
 .btn-checkout {
-    background: linear-gradient(135deg, var(--primary) 0%, #E65C00 100%);
+    background: linear-gradient(135deg, var(--primary), #E65C00);
     color: var(--white);
     padding: 20px 60px;
     font-size: 1.2rem;
     font-weight: 900;
     text-transform: uppercase;
-    letter-spacing: 1.5px;
-    border: none;
     border-radius: 50px;
-    /* Pill shape makes it look distinct from cards */
     cursor: pointer;
-    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    box-shadow: 0 10px 30px rgba(252, 119, 2, 0.4);
     display: flex;
     align-items: center;
     gap: 15px;
+    transition: all 0.4s;
+    box-shadow: 0 10px 30px rgba(252, 119, 2, 0.4);
     animation: attention-pulse 2.5s infinite;
 }
 
 .btn-checkout:hover {
-    background: linear-gradient(135deg, var(--primary-light) 0%, var(--primary) 100%);
+    background: linear-gradient(135deg, var(--primary-light), var(--primary));
     transform: translateY(-5px) scale(1.05);
     box-shadow: 0 15px 40px rgba(252, 119, 2, 0.5);
 }
@@ -206,18 +192,15 @@
     transform: translateX(10px);
 }
 
-/* ================= ANIMATIONS & STATES ================= */
 @keyframes attention-pulse {
-    0% {
+
+    0%,
+    100% {
         box-shadow: 0 10px 30px rgba(252, 119, 2, 0.4);
     }
 
     50% {
         box-shadow: 0 10px 50px rgba(252, 119, 2, 0.6);
-    }
-
-    100% {
-        box-shadow: 0 10px 30px rgba(252, 119, 2, 0.4);
     }
 }
 
@@ -241,7 +224,6 @@
     color: var(--text-medium);
 }
 
-/* ================= MOBILE OPTIMIZATION ================= */
 @media (max-width: 600px) {
     .dinner-title {
         font-size: 1.8rem;

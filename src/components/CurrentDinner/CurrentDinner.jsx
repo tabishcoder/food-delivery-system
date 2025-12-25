@@ -7,9 +7,8 @@ import {
   removeFromCart,
   setCartItems,
 } from "../../redux/slices/cartSlice";
-import "./CurrentDinner.css";
 import { useNavigate } from "react-router-dom";
-
+import './CurrentDinner.css'
 const CurrentDinner = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -26,7 +25,6 @@ const CurrentDinner = () => {
 
   const isLocked = activeOrder !== null;
 
-  // 🔐 AUTH GUARD (ONLY LOGIC ADDED)
   const requireLogin = (action) => {
     if (!token) {
       toast.info("Please Login / Create Account first");
@@ -38,25 +36,16 @@ const CurrentDinner = () => {
   const fetchDinner = async () => {
     try {
       setLoading(true);
-
       const res = await axios.get(`${url}/api/menu/currentDinner`);
       const items = res.data.data || [];
-
       setDinnerItems(items);
       setDate(res.data.dinnerDate);
 
-      // 🔥 CLEAN CART (keep valid items only)
+      // Clean cart to keep valid items
       const validItemIds = new Set(items.map((i) => i._id));
-      const cleanedCart = [];
-
-      Object.entries(cartItems).forEach(([itemId, qty]) => {
-        if (validItemIds.has(itemId)) {
-          cleanedCart.push({
-            productId: itemId,
-            quantity: qty,
-          });
-        }
-      });
+      const cleanedCart = Object.entries(cartItems)
+        .filter(([id]) => validItemIds.has(id))
+        .map(([id, qty]) => ({ productId: id, quantity: qty }));
 
       dispatch(setCartItems(cleanedCart));
     } catch (err) {

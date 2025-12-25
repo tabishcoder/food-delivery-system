@@ -57,13 +57,13 @@ const Navbar = ({ setShowLogin }) => {
           Home
         </Link>
 
-        <a
-          href="#menu"
+        <Link
+          to="/menu"
           onClick={() => setMenu("menu")}
           className={menu === "menu" ? "active" : ""}
         >
           Dinner Menu
-        </a>
+        </Link>
 
         <a
           href="#footer"

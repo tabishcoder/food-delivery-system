@@ -1,9 +1,18 @@
+/* ================= VARIABLES ================= */
+:root {
+  --primary: #FC7702;
+  --primary-light: #FFB85F;
+  --bg-dark: #1a1a1a;
+  --text-main: #FFFFFF;
+  --text-muted: #BBBBBB;
+  --transition: all 0.3s ease;
+}
+
 /* ================= FOOTER MAIN ================= */
 .footer {
-  background-color: #2B2B2B;
-  /* --text-dark */
-  color: #FFFFFF;
-  padding: 80px 5% 30px;
+  background-color: var(--bg-dark);
+  color: var(--text-main);
+  padding: 60px 5% 20px;
   margin-top: 50px;
   font-family: 'Inter', sans-serif;
 }
@@ -12,102 +21,142 @@
   max-width: 1200px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
-  /* Emphasis on the description */
-  gap: 60px;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 40px;
 }
 
 /* ================= LEFT SECTION ================= */
-.footer-left {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+.footer-logo {
+  color: var(--primary);
+  font-size: 1.8rem;
+  font-weight: 800;
+  margin-bottom: 15px;
 }
 
 .footer-description {
-  font-size: 1.1rem;
-  line-height: 1.8;
-  color: #BBBBBB;
-  /* Softer white for readability */
-  max-width: 400px;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text-muted);
+  max-width: 350px;
 }
 
 /* ================= HEADINGS ================= */
-.footer-center h2,
-.footer-right h2 {
-  color: #FC7702;
-  /* --primary */
-  font-size: 1.3rem;
-  font-weight: 800;
-  margin-bottom: 25px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
+.footer-center h3,
+.footer-right h3 {
+  color: var(--text-main);
+  font-size: 1.2rem;
+  margin-bottom: 20px;
+  position: relative;
+}
+
+/* Underline decoration for headings */
+.footer-center h3::after,
+.footer-right h3::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -5px;
+  width: 30px;
+  height: 2px;
+  background: var(--primary);
 }
 
 /* ================= LINKS & LISTS ================= */
 .footer ul {
   list-style: none;
   padding: 0;
-  margin: 0;
 }
 
 .footer ul li {
   margin-bottom: 12px;
-  transition: transform 0.3s ease;
-}
-
-.footer-center ul li:hover {
-  transform: translateX(8px);
-  /* Subtle slide effect */
 }
 
 .footer a {
   text-decoration: none;
-  color: #BBBBBB;
-  font-weight: 500;
-  transition: color 0.3s;
+  color: var(--text-muted);
+  transition: var(--transition);
+  font-size: 0.95rem;
 }
 
-.footer a:hover {
-  color: #FFB85F;
-  /* --primary-light */
+.footer-center a:hover {
+  color: var(--primary-light);
+  padding-left: 8px;
+  /* Smooth slide in effect */
 }
 
 /* ================= CONTACT INFO ================= */
 .footer-right ul li {
-  color: #BBBBBB;
+  color: var(--text-muted);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   font-size: 0.95rem;
 }
 
-/* ================= SEPARATOR & BOTTOM ================= */
+/* ================= SEPARATOR ================= */
 .footer-separator {
   border: none;
   height: 1px;
-  background: linear-gradient(to right, transparent, #5f5f5f, transparent);
+  background: linear-gradient(to right, transparent, #444, transparent);
   margin: 40px 0 20px;
 }
 
-.footer-copy {
-  text-align: center;
-  color: #888888;
-  font-size: 0.85rem;
-  letter-spacing: 0.5px;
+/* ================= BOTTOM BAR (RESPONSIVE) ================= */
+.footer-bottom {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  /* Allows wrapping on small screens */
+  gap: 15px;
+  padding-bottom: 10px;
 }
 
-/* ================= MOBILE OPTIMIZATION ================= */
+.footer-copy,
+.footer-developer {
+  color: #888;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.dev-link {
+  color: #fff !important;
+  /* Forces your name to stay white */
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: var(--transition);
+}
+
+.dev-link:hover {
+  color: var(--primary-light) !important;
+  border-bottom: 1px solid var(--primary-light);
+}
+
+/* ================= MEDIA QUERIES ================= */
+
+/* Tablet - Switch to 2 columns */
 @media (max-width: 900px) {
   .footer-container {
     grid-template-columns: 1fr 1fr;
-    gap: 40px;
+  }
+
+  .footer-left {
+    grid-column: span 2;
+    text-align: center;
+  }
+
+  .footer-description {
+    max-width: 100%;
   }
 }
 
+/* Mobile - Stack Everything */
 @media (max-width: 600px) {
   .footer {
-    padding: 50px 8% 20px;
+    padding: 40px 5% 20px;
     text-align: center;
   }
 
@@ -116,15 +165,20 @@
     gap: 30px;
   }
 
-  .footer-description {
-    max-width: 100%;
+  .footer-center h3::after,
+  .footer-right h3::after {
+    left: 50%;
+    transform: translateX(-50%);
   }
 
   .footer-right ul li {
     justify-content: center;
   }
 
-  .footer-center ul li:hover {
-    transform: translateY(-3px);
+  /* Bottom bar stacks on mobile */
+  .footer-bottom {
+    flex-direction: column;
+    text-align: center;
+    gap: 10px;
   }
 }
