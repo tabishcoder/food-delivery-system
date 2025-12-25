@@ -5,7 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useSelector, useDispatch } from "react-redux";
 import { logout as logoutAction } from "../../redux/slices/authSlice";
-
+import logo from "../../assets/frontend_assets/logo.jpg";
 const Navbar = ({ setShowLogin }) => {
   const [menu, setMenu] = useState("home");
   const navigate = useNavigate();
@@ -42,7 +42,7 @@ const Navbar = ({ setShowLogin }) => {
     <nav className="navbar">
       <Link to="/" className="logo-container">
         <img
-          src="/src/assets/frontend_assets/logo.jpg"
+          src={logo}
           alt="logo"
           className="logo"
         />

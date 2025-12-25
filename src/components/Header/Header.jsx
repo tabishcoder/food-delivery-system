@@ -118,7 +118,7 @@ const ModernHero = () => {
         <div className="badge">Welcome To__ گھر کا کھانا 🏠</div>
 
         <h1 className="hero-title">
-          <span>Delivered Daily</span>
+          <span>Fresh and Healthy</span>
         </h1>
 
         <p className="hero-subtitle">
