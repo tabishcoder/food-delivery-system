@@ -6,7 +6,7 @@ import {
 } from "../controllers/ocr.controller.js";
 
 const router = express.Router();
-const upload = multer({ dest: "uploads/" });
+const upload = multer({ storage: multer.memoryStorage() });
 
 router.post("/upload", upload.single("image"), uploadAndProcess);
 router.get("/results", getAllResults);
