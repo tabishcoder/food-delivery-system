@@ -3,7 +3,7 @@ import "./Navbar.css";
 import { assets } from "../../assets/assets";
 import { StoreContext } from "../../context/StoreContext";
 import { toast } from "react-toastify";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 const Navbar = () => {
   const navigate = useNavigate();
@@ -38,12 +38,10 @@ const Navbar = () => {
               Login
             </p>
           )}
-          <img
-            className="profile"
-            
-            src={assets.profile_image}
-            alt="Profile"
-          />
+          <img className="profile" src={assets.profile_image} alt="Profile" />
+
+          <Link to="/ocr-dashboard">OCR_Temporary</Link>
+          <Link to="/ocr-result">OCR_Results</Link>
         </div>
       </div>
     </nav>
