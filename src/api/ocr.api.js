@@ -2,7 +2,7 @@ import axios from "axios";
 
 const API = axios.create({
   baseURL:
-    "https://gharkaakhana-api-b6bdaaawcya9avhe.centralindia-01.azurewebsites.net/api/ocr",
+    "http://localhost:4000/api/ocr",
 });
 
 export const uploadImage = (file) => {
