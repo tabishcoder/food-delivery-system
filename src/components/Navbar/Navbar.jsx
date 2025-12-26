@@ -40,8 +40,8 @@ const Navbar = () => {
           )}
           <img className="profile" src={assets.profile_image} alt="Profile" />
 
-          {/* <Link to="/ocr-dashboard">OCR_Temporary</Link>
-          <Link to="/ocr-result">OCR_Results</Link> */}
+          <Link to="/ocr-dashboard">OCR_Temporary</Link>
+          <Link to="/ocr-result">OCR_Results</Link>
         </div>
       </div>
     </nav>
