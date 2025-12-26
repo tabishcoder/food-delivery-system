@@ -28,13 +28,13 @@ const ModernHero = () => {
       <div className="hero-content">
         <div className="brand-badge">Welcome To 🏠 گھر کا کھانا</div>
 
-        <h1 className="hero-title">
+        {/* <h1 className="hero-title">
           <span className="highlight">Fresh & Healthy</span> Meals
-        </h1>
+        </h1> */}
 
         <p className="hero-subtitle">
-          Enjoy delicious, nutritious food with{" "}
-          <strong>Cash on Delivery</strong> convenience.
+          Enjoy Fresh & Healthy food with <strong>Cash on Delivery</strong>{" "}
+          convenience.
         </p>
 
         <button className="explore-btn" onClick={() => navigate("/menu")}>
