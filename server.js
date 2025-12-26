@@ -23,7 +23,19 @@ const __dirname = path.dirname(__filename);
 
 // 1. Middlewares
 app.use(express.json());
-app.use(cors());
+app.use(
+  cors({
+    origin: [
+      "http://localhost:5173",
+      "https://foodadmin-five.vercel.app/",
+      "http://localhost:5173",
+    ],
+    credentials: true,
+  })
+);
+
+/* ✅ Preflight support */
+app.options("*", cors());
 
 // 2. Static Folder for Images (Safe for Azure)
 
