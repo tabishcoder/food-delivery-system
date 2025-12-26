@@ -58,15 +58,7 @@ const Footer = () => {
           &copy; {new Date().getFullYear()} <strong className="dev-link">GharKaKhana</strong>. All
           Rights Reserved.
         </p>
-        <p className="footer-developer">
-          Developed with ❤️ By{" "}
-          <a
-            
-            className="dev-link"
-          >
-            Tabish Akhtar
-          </a>
-        </p>
+        
       </div>
     </footer>
   );

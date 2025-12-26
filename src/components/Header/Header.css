@@ -1,15 +1,15 @@
 /* HERO SECTION */
 .hero-section {
     background: linear-gradient(135deg, #fff7f0, #fc7702);
-    padding: 60px 20px;
+    padding: 70px 20px;
     display: flex;
     justify-content: center;
     align-items: center;
     text-align: center;
     position: relative;
     overflow: hidden;
-    border-bottom-left-radius: 35px;
-    border-bottom-right-radius: 35px;
+    border-bottom-left-radius: 40px;
+    border-bottom-right-radius: 40px;
     font-family: 'Inter', sans-serif;
 }
 
@@ -53,35 +53,35 @@
 
 /* Hero content */
 .hero-content {
-    max-width: 480px;
+    max-width: 500px;
     width: 100%;
     background: #fff;
-    padding: 35px 24px;
-    border-radius: 28px;
-    box-shadow: 0 15px 35px rgba(252, 119, 2, 0.12);
+    padding: 40px 28px;
+    border-radius: 30px;
+    box-shadow: 0 20px 40px rgba(252, 119, 2, 0.15);
     border: 1px solid rgba(252, 119, 2, 0.1);
     animation: fadeInUp 0.9s ease forwards;
 }
 
-/* Badge */
-.badge {
+/* Brand Badge */
+.brand-badge {
     display: inline-block;
-    background: #ffd9a6;
+    font-size: 1.3rem;
+    font-weight: 900;
     color: #fc7702;
-    padding: 5px 14px;
+    margin-bottom: 16px;
+    background: #fff3e0;
+    padding: 8px 20px;
     border-radius: 50px;
-    font-size: 0.75rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    margin-bottom: 12px;
+    box-shadow: 0 5px 15px rgba(252, 119, 2, 0.15);
 }
 
 /* Title and subtitle */
 .hero-title {
-    font-size: 1.8rem;
+    font-size: 2rem;
     font-weight: 900;
     color: #2b2b2b;
-    margin-bottom: 10px;
+    margin-bottom: 15px;
 }
 
 .highlight {
@@ -89,10 +89,10 @@
 }
 
 .hero-subtitle {
-    font-size: 0.95rem;
+    font-size: 1rem;
     color: #5f5f5f;
-    margin-bottom: 25px;
-    line-height: 1.4;
+    margin-bottom: 30px;
+    line-height: 1.5;
 }
 
 /* Button */
@@ -101,13 +101,13 @@
     color: #fff;
     width: 100%;
     padding: 16px;
-    font-size: 1.05rem;
+    font-size: 1.1rem;
     font-weight: 700;
     border: none;
-    border-radius: 14px;
+    border-radius: 16px;
     cursor: pointer;
     transition: transform 0.2s, background 0.2s;
-    box-shadow: 0 8px 20px rgba(252, 119, 2, 0.25);
+    box-shadow: 0 10px 25px rgba(252, 119, 2, 0.25);
     margin-bottom: 20px;
 }
 
@@ -118,9 +118,9 @@
 
 /* WhatsApp CTA */
 .wa-section {
-    background: #f0fff4;
-    padding: 14px;
-    border-radius: 14px;
+    background: #e6ffef;
+    padding: 14px 16px;
+    border-radius: 16px;
     border: 1.5px solid #25d366;
     text-decoration: none;
     display: block;
@@ -129,21 +129,22 @@
 
 .wa-section:hover {
     background: #ffffff;
-    box-shadow: 0 5px 15px rgba(37, 211, 102, 0.2);
-    transform: scale(1.02);
+    box-shadow: 0 5px 20px rgba(37, 211, 102, 0.2);
+    transform: scale(1.03);
 }
 
 .wa-text {
-    font-size: 0.85rem;
+    font-size: 0.9rem;
     font-weight: 600;
     color: #2b2b2b;
     display: block;
 }
 
 .wa-number {
-    font-size: 1.1rem;
+    font-size: 1.15rem;
     font-weight: 800;
     color: #128c7e;
+    margin-top: 4px;
 }
 
 /* Animation */
@@ -162,19 +163,24 @@
 /* Responsive */
 @media (max-width: 480px) {
     .hero-content {
-        padding: 25px 18px;
+        padding: 28px 20px;
     }
 
     .hero-title {
-        font-size: 1.6rem;
+        font-size: 1.7rem;
     }
 
     .hero-subtitle {
-        font-size: 0.85rem;
+        font-size: 0.9rem;
     }
 
     .explore-btn {
         padding: 14px;
         font-size: 1rem;
+    }
+
+    .brand-badge {
+        font-size: 1.1rem;
+        padding: 6px 16px;
     }
 }
