@@ -2,6 +2,8 @@ import { useEffect, useState, useContext } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../context/StoreContext";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 import "./ConfigSettings.css";
 
 const ConfigSettings = ({ url }) => {
@@ -10,8 +12,8 @@ const ConfigSettings = ({ url }) => {
   const [areas, setAreas] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  const [closingTime, setClosingTime] = useState({ hour: 1, period: "PM" });
-  const [nextTime, setNextTime] = useState({ hour: 4, period: "PM" });
+  const [closingTime, setClosingTime] = useState(null);
+  const [nextTime, setNextTime] = useState(null);
 
   const [areaForm, setAreaForm] = useState({
     _id: null,
@@ -21,11 +23,29 @@ const ConfigSettings = ({ url }) => {
     deliveryDiscountFirstOrder: 0,
     firstOrderDiscountOnItems: 0,
     discountOnAllItemsExceptFirstOrder: 0,
+    deliveryTime: "",
   });
 
   const [isEditing, setIsEditing] = useState(false);
-
   const headers = { headers: { token } };
+
+  /* ---------------- HELPERS ---------------- */
+  const convertTo24 = (time12h) => {
+    if (!time12h) return "00:00";
+    const [time, modifier] = time12h.split(" ");
+    let [hours, minutes] = time.split(":").map(Number);
+    if (modifier === "PM" && hours < 12) hours += 12;
+    if (modifier === "AM" && hours === 12) hours = 0;
+    return `${hours.toString().padStart(2, "0")}:${minutes
+      .toString()
+      .padStart(2, "0")}`;
+  };
+
+  const format12Hour = (hours, minutes) => {
+    const period = hours >= 12 ? "PM" : "AM";
+    const hour12 = hours % 12 === 0 ? 12 : hours % 12;
+    return `${hour12}:${minutes.toString().padStart(2, "0")} ${period}`;
+  };
 
   const callApi = async (fn) => {
     try {
@@ -39,32 +59,24 @@ const ConfigSettings = ({ url }) => {
     }
   };
 
-  /* ---------------- TIME HELPERS ---------------- */
-
-  const to24Hour = ({ hour, period }) => {
-    if (period === "AM") return hour === 12 ? 0 : hour;
-    return hour === 12 ? 12 : hour + 12;
-  };
-
-  const to12Hour = (hour24) => {
-    if (hour24 === 0) return { hour: 12, period: "AM" };
-    if (hour24 === 12) return { hour: 12, period: "PM" };
-    if (hour24 > 12) return { hour: hour24 - 12, period: "PM" };
-    return { hour: hour24, period: "AM" };
-  };
-
-  /* ---------------- FETCH CONFIG ---------------- */
-
+  /* ---------------- FETCH CONFIG & AREAS ---------------- */
   const fetchConfig = async () => {
     const res = await axios.get(`${url}/api/config`, headers);
     const cfg = res.data.config;
 
     setConfig(cfg);
-    setClosingTime(to12Hour(cfg.orderClosingHour));
-    setNextTime(to12Hour(cfg.nextDinnerDisplayHour));
+    setClosingTime(
+      new Date(
+        `1970-01-01T${cfg.orderClosingHour.toString().padStart(2, "0")}:00`
+      )
+    );
+    setNextTime(
+      new Date(
+        `1970-01-01T${cfg.nextDinnerDisplayHour.toString().padStart(2, "0")}:00`
+      )
+    );
   };
 
-  // Fetch areas
   const fetchAreas = async () => {
     const res = await axios.get(`${url}/api/user/areas`, headers);
     setAreas(res.data.areas);
@@ -77,7 +89,6 @@ const ConfigSettings = ({ url }) => {
     }
   }, [token]);
 
-  // Numeric input handling
   const handleNumber = (name, value, max = null) => {
     let num = Number(value);
     if (isNaN(num)) num = 0;
@@ -86,18 +97,17 @@ const ConfigSettings = ({ url }) => {
     setAreaForm((prev) => ({ ...prev, [name]: num }));
   };
 
-
+  /* ---------------- UPDATE DINNER CONFIG ---------------- */
   const handleUpdateDinnerConfig = async () => {
-    const closing24 = to24Hour(closingTime);
-    const next24 = to24Hour(nextTime);
-
-    if (next24 <= closing24) {
-      toast.error("Next dinner display time must be after closing time");
-      return;
+    if (!closingTime || !nextTime) {
+      return toast.error("Please select valid closing and next display times");
     }
 
-    if (next24 - closing24 < 1) {
-      toast.error("There must be at least 1 hour gap");
+    const closingHour = closingTime.getHours();
+    const nextHour = nextTime.getHours();
+
+    if (nextHour <= closingHour) {
+      toast.error("Next dinner display time must be after closing time");
       return;
     }
 
@@ -105,20 +115,22 @@ const ConfigSettings = ({ url }) => {
       const res = await axios.patch(
         `${url}/api/config`,
         {
-          orderClosingHour: closing24,
-          nextDinnerDisplayHour: next24,
+          orderClosingHour: closingHour,
+          nextDinnerDisplayHour: nextHour,
           showCurrDinner: config.showCurrDinner,
         },
         headers
       );
-
+      console.log(closingHour);
       setConfig(res.data.config);
       toast.success("Dinner configuration updated");
     });
   };
-  // Save new area or update
+
+  /* ---------------- ADD/UPDATE AREA ---------------- */
   const handleSaveArea = async () => {
     if (!areaForm.name.trim()) return toast.error("Area name is required");
+    if (!areaForm.deliveryTime) return toast.error("Delivery time is required");
 
     await callApi(async () => {
       let res;
@@ -142,20 +154,19 @@ const ConfigSettings = ({ url }) => {
         deliveryDiscountFirstOrder: 0,
         firstOrderDiscountOnItems: 0,
         discountOnAllItemsExceptFirstOrder: 0,
+        deliveryTime: "",
       });
       setIsEditing(false);
       fetchAreas();
     });
   };
 
-  // Edit area
   const handleEditArea = (area) => {
     setAreaForm({ ...area });
     setIsEditing(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  // Delete area
   const handleDeleteArea = async (_id) => {
     await callApi(async () => {
       await axios.delete(`${url}/api/areas/${_id}`, headers);
@@ -179,30 +190,29 @@ const ConfigSettings = ({ url }) => {
 
         <label>
           Order Closing Hour:
-          <input
-            type="number"
-            min="0"
-            max="23"
-            value={config.orderClosingHour}
-            onChange={(e) =>
-              setConfig({ ...config, orderClosingHour: Number(e.target.value) })
-            }
+          <DatePicker
+            selected={closingTime}
+            onChange={(date) => setClosingTime(date)}
+            showTimeSelect
+            showTimeSelectOnly
+            timeIntervals={60}
+            timeCaption="Time"
+            dateFormat="h:mm aa"
+            placeholderText="Select closing time"
           />
         </label>
 
         <label>
           Next Dinner Display Hour:
-          <input
-            type="number"
-            min="0"
-            max="23"
-            value={config.nextDinnerDisplayHour}
-            onChange={(e) =>
-              setConfig({
-                ...config,
-                nextDinnerDisplayHour: Number(e.target.value),
-              })
-            }
+          <DatePicker
+            selected={nextTime}
+            onChange={(date) => setNextTime(date)}
+            showTimeSelect
+            showTimeSelectOnly
+            timeIntervals={60}
+            timeCaption="Time"
+            dateFormat="h:mm aa"
+            placeholderText="Select next display time"
           />
         </label>
 
@@ -307,6 +317,31 @@ const ConfigSettings = ({ url }) => {
           />
         </label>
 
+        {/* Delivery Time */}
+        <label>
+          Delivery Time:
+          <DatePicker
+            selected={
+              areaForm.deliveryTime
+                ? new Date(`1970-01-01T${convertTo24(areaForm.deliveryTime)}`)
+                : null
+            }
+            onChange={(date) => {
+              if (!date) return;
+              const hours = date.getHours();
+              const minutes = date.getMinutes();
+              const formatted = format12Hour(hours, minutes);
+              setAreaForm((prev) => ({ ...prev, deliveryTime: formatted }));
+            }}
+            showTimeSelect
+            showTimeSelectOnly
+            timeIntervals={5}
+            timeCaption="Time"
+            dateFormat="h:mm aa"
+            placeholderText="Select delivery time"
+          />
+        </label>
+
         <button onClick={handleSaveArea} disabled={loading}>
           {isEditing ? "Update Area" : "Add Area"}
         </button>
@@ -332,6 +367,7 @@ const ConfigSettings = ({ url }) => {
               Discount on All Items Except First Order:{" "}
               {area.discountOnAllItemsExceptFirstOrder}%
             </p>
+            <p>Delivery Time: {area.deliveryTime}</p>
 
             <button onClick={() => handleEditArea(area)}>Edit</button>
             <button
@@ -342,9 +378,6 @@ const ConfigSettings = ({ url }) => {
             </button>
           </div>
         ))}
-      </div>
-      <div style={{ height: "400px", clear: "both", display: "block" }}>
-        &nbsp;
       </div>
     </div>
   );
