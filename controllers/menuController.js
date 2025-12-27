@@ -129,17 +129,23 @@ export const deleteMealItem = async (req, res) => {
 
 
 // =================== USER-FACING API ===================
+// =================== USER-FACING API ===================
 export const getCurrentDinner = async (req, res) => {
   try {
-    const now = new Date();
+    /* ---------------- TIME (PAKISTAN) ---------------- */
+    const now = new Date(
+      new Date().toLocaleString("en-US", { timeZone: "Asia/Karachi" })
+    );
     const currentHour = now.getHours();
 
-    // Fetch config (always exists or fallback)
+    /* ---------------- CONFIG ---------------- */
     let config = await Config.findOne();
+
+    // fallback (safety)
     if (!config) {
       config = {
         orderClosingHour: 13,
-        nextDinnerDisplayHour: 13,
+        nextDinnerDisplayHour: 15,
         showCurrDinner: true,
       };
     }
@@ -150,7 +156,7 @@ export const getCurrentDinner = async (req, res) => {
       showCurrDinner,
     } = config;
 
-    // 🔴 Admin has disabled dinner completely
+    /* ---------------- ADMIN DISABLED ---------------- */
     if (!showCurrDinner) {
       return res.json({
         success: true,
@@ -161,11 +167,12 @@ export const getCurrentDinner = async (req, res) => {
       });
     }
 
-    let dinnerDate = null;
-    let status = "";
-    let message = "";
+    /* ---------------- DINNER LOGIC ---------------- */
+    let dinnerDate;
+    let status;
+    let message;
 
-    // 🟢 Before order closing → today's dinner
+    // 🟢 Today's dinner
     if (currentHour < orderClosingHour) {
       dinnerDate = new Date(now);
       status = "TODAY";
@@ -186,7 +193,7 @@ export const getCurrentDinner = async (req, res) => {
       });
     }
 
-    // 🔵 After next display hour → tomorrow's dinner
+    // 🔵 Tomorrow's dinner
     else {
       dinnerDate = new Date(now);
       dinnerDate.setDate(dinnerDate.getDate() + 1);
@@ -194,7 +201,7 @@ export const getCurrentDinner = async (req, res) => {
       message = "Tomorrow's dinner is now available.";
     }
 
-    // Fetch menu for calculated dinner date
+    /* ---------------- DAY NAME ---------------- */
     const days = [
       "Sunday",
       "Monday",
@@ -207,34 +214,40 @@ export const getCurrentDinner = async (req, res) => {
 
     const dayName = days[dinnerDate.getDay()];
 
+    /* ---------------- FETCH MENU ---------------- */
     const menu = await Menu.findOne({
       day: dayName,
       meal: "dinner",
     });
 
+    /* ---------------- FORMAT DATE ---------------- */
     const formattedDate = dinnerDate.toLocaleDateString("en-US", {
       weekday: "long",
       day: "numeric",
       month: "long",
       year: "numeric",
+      timeZone: "Asia/Karachi",
     });
 
+    /* ---------------- RESPONSE ---------------- */
     return res.json({
       success: true,
       data: menu?.items || [],
       dinnerDate: formattedDate,
-      orderClosingHour: orderClosingHour,
+      orderClosingHour,
+      nextDinnerDisplayHour,
       status,
       message,
     });
   } catch (err) {
-    console.error(err);
+    console.error("❌ getCurrentDinner error:", err);
     res.status(500).json({
       success: false,
       message: "Failed to fetch dinner menu",
     });
   }
 };
+
 
 
 // 2. Get all menus (all days, all meals)
