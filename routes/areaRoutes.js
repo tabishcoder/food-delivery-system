@@ -11,6 +11,7 @@ const router = express.Router();
 
 
 
+
 router.post("/", adminAuth,addArea); // POST /api/areas
 router.patch("/:id", adminAuth,updateArea); // PATCH /api/areas/:id
 router.delete("/:id",adminAuth ,deleteArea); // DELETE /api/areas/:id

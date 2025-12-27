@@ -7,6 +7,7 @@ const areaSchema = new mongoose.Schema({
   deliveryDiscountFirstOrder: { type: Number, default: 0 },
   firstOrderDiscountOnItems: { type: Number, default: 0 },
   discountOnAllItemsExceptFirstOrder: { type: Number, default: 0 },
+  deliveryTime : {type: String, required: true} 
 });
 
 export default mongoose.model("Area", areaSchema);

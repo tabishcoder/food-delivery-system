@@ -11,6 +11,41 @@ export const getAreas = async (req, res) => {
   }
 };
 
+
+export const getDeliveryTimeOfArea = async (req, res) => {
+  try {
+    const user = req.user; // from auth middleware
+
+    if (!user.areaId) {
+      return res.status(400).json({
+        success: false,
+        message: "User area is not set",
+      });
+    }
+
+    const area = await Area.findById(user.areaId);
+
+    if (!area) {
+      return res.status(404).json({
+        success: false,
+        message: "Area not found",
+      });
+    }
+
+    res.json({
+      success: true,
+      deliveryTime: area.deliveryTime, // e.g. "7:30 PM"
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch delivery time",
+    });
+  }
+};
+
+
 // Add new area
 export const addArea = async (req, res) => {
   try {

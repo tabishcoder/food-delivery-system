@@ -13,6 +13,22 @@ export const getCategories = async (req, res) => {
       .json({ success: false, message: "Failed to fetch categories" });
   }
 };
+export const getConfig = async (req, res) => {
+  try {
+    let config = await Config.findOne();
+
+    if (!config) {
+      config = new Config();
+      await config.save();
+    }
+    const {deliveryTime } = config;
+
+    res.json({ success: true, deliveryTime });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false, message: "Failed to fetch config" });
+  }
+};
 
 // Load full day menu
 export const getMenuByDay = async (req, res) => {
@@ -207,6 +223,7 @@ export const getCurrentDinner = async (req, res) => {
       success: true,
       data: menu?.items || [],
       dinnerDate: formattedDate,
+      orderClosingHour: orderClosingHour,
       status,
       message,
     });
