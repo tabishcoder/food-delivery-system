@@ -1,20 +1,36 @@
-/* ================= GLOBAL & CONTAINER ================= */
+/* ================= GLOBAL ================= */
 .my-orders {
-    padding: 40px 5%;
-    background-color: var(--background-light);
+    padding: 30px 5%;
+    background-color: #FFF7F0;
     min-height: 100vh;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: 'Inter', sans-serif;
 }
 
+.delivery-time {
+    margin: 10px 0 18px;
+    padding: 8px 12px;
+    display: inline-block;
+    background: #fff4e5;
+    border-left: 4px solid #ff9800;
+    border-radius: 6px;
+    font-size: 14px;
+    color: #333;
+}
+
+.delivery-time strong {
+    font-weight: 600;
+    color: #ff6f00;
+}
 .my-orders h2 {
     font-size: 2rem;
-    font-weight: 800;
-    color: var(--text-dark);
-    margin-bottom: 30px;
+    font-weight: 900;
+    color: #2B2B2B;
     text-align: center;
+    margin-bottom: 30px;
 }
 
-.my-orders .container {
+/* ================= CONTAINER ================= */
+.container {
     max-width: 900px;
     margin: 0 auto;
     display: flex;
@@ -22,25 +38,35 @@
     gap: 20px;
 }
 
-/* ================= ORDER CARD ================= */
-.my-orders-order {
-    background: var(--white);
+.no-orders {
+    text-align: center;
+    font-weight: 600;
+    color: #5F5F5F;
+    background: #FFFFFF;
+    padding: 40px;
     border-radius: 20px;
-    padding: 24px;
+    border: 2px dashed #FC7702;
+}
+
+/* ================= ORDER CARD ================= */
+.order-card {
     display: grid;
     grid-template-columns: 60px 2fr 1.5fr;
+    gap: 20px;
+    background: #FFFFFF;
+    border-radius: 20px;
+    padding: 20px;
     align-items: center;
-    gap: 25px;
-    border: 1px solid rgba(0, 0, 0, 0.05);
-    box-shadow: 0 8px 20px var(--shadow);
+    border: 1px solid rgba(252, 119, 2, 0.1);
+    box-shadow: 0 6px 20px rgba(252, 119, 2, 0.1);
     transition: transform 0.2s ease;
 }
 
-.my-orders-order:hover {
-    transform: scale(1.01);
+.order-card:hover {
+    transform: scale(1.02);
 }
 
-.my-orders-order img {
+.order-img {
     width: 50px;
     filter: drop-shadow(0 4px 6px rgba(252, 119, 2, 0.2));
 }
@@ -49,50 +75,49 @@
 .order-details {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
 }
 
 .order-items {
     font-size: 1rem;
-    color: var(--text-dark);
+    color: #2B2B2B;
     line-height: 1.4;
 }
 
 .order-items strong {
-    color: var(--primary);
+    color: #FC7702;
 }
 
-.order-details p:last-child {
+.order-date {
     font-size: 0.85rem;
-    color: var(--text-medium);
+    color: #5F5F5F;
 }
 
-/* ================= META & STATUS ================= */
+/* ================= META ================= */
 .order-meta {
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 12px;
+    gap: 8px;
 }
 
 .order-price {
     font-size: 1.2rem;
     font-weight: 800;
-    color: var(--text-dark);
+    color: #2B2B2B;
 }
 
 .order-status {
     font-size: 0.9rem;
     font-weight: 700;
     color: #128C7E;
-    /* Default green for 'placed' */
-    text-transform: capitalize;
     display: flex;
     align-items: center;
     gap: 6px;
     background: #E8F5E9;
     padding: 4px 12px;
     border-radius: 50px;
+    text-transform: capitalize;
 }
 
 .order-status span {
@@ -100,98 +125,128 @@
     animation: pulse 2s infinite;
 }
 
-/* ================= ACTIONS & BUTTONS ================= */
-.order-actions {
-    display: flex;
-    gap: 10px;
-}
-
-.order-actions button {
-    padding: 8px 16px;
-    font-size: 0.85rem;
-    font-weight: 700;
-    border-radius: 10px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    border: 1px solid #ddd;
-    background: var(--white);
-    color: var(--text-medium);
-}
-
-.order-actions .edit-btn {
-    background-color: var(--primary);
-    color: var(--white);
-    border-color: var(--primary);
-}
-
-.order-actions button:hover {
-    background-color: var(--accent);
-    color: var(--text-dark);
-}
-
-.order-actions .edit-btn:hover {
-    background-color: var(--primary-light);
-    border-color: var(--primary-light);
-}
-
-/* ================= STATES ================= */
 @keyframes pulse {
-    0% {
+
+    0%,
+    100% {
         opacity: 1;
     }
 
     50% {
         opacity: 0.3;
     }
-
-    100% {
-        opacity: 1;
-    }
 }
 
-.my-orders .container>div:first-child:not(.my-orders-order) {
-    text-align: center;
-    padding: 50px;
-    font-weight: 600;
-    color: var(--text-medium);
-    background: var(--white);
-    border-radius: 20px;
-    border: 2px dashed var(--accent);
+/* ================= ACTIONS ================= */
+.order-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
 }
 
-/* ================= MOBILE OPTIMIZATION ================= */
+.order-actions button {
+    flex: 1;
+    min-width: 80px;
+    padding: 8px 12px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    border-radius: 10px;
+    border: 1px solid #ddd;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.edit-btn {
+    background-color: #FC7702;
+    color: #FFFFFF;
+    border: 1px solid #FC7702;
+}
+
+.refresh-btn {
+    background-color: #FFFFFF;
+    color: #5F5F5F;
+    border: 1px solid #ddd;
+}
+
+.edit-btn:hover {
+    background-color: #FFB85F;
+    border-color: #FFB85F;
+    color: #2B2B2B;
+}
+
+.refresh-btn:hover {
+    background-color: #FFE5CC;
+    color: #2B2B2B;
+    border-color: #FFE5CC;
+}
+
+/* ================= MOBILE RESPONSIVE ================= */
 @media (max-width: 768px) {
-    .my-orders-order {
+    .order-card {
         grid-template-columns: 50px 1fr;
         grid-template-areas:
             "img meta"
             "details details"
             "actions actions";
-        gap: 15px;
+        gap: 12px;
     }
 
-    .my-orders-order img {
+    .order-img {
         grid-area: img;
+    }
+
+    .order-details {
+        grid-area: details;
+        flex-direction: column;
+        gap: 6px;
     }
 
     .order-meta {
         grid-area: meta;
         flex-direction: row;
         justify-content: space-between;
-        align-items: center;
-    }
-
-    .order-details {
-        grid-area: details;
+        width: 100%;
     }
 
     .order-actions {
         grid-area: actions;
         width: 100%;
+        gap: 10px;
     }
 
     .order-actions button {
         flex: 1;
-        padding: 12px;
+        min-width: 0;
+        padding: 10px 0;
+        font-size: 0.85rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .my-orders {
+        padding: 20px 4%;
+    }
+
+    .order-card {
+        padding: 16px;
+        gap: 10px;
+    }
+
+    .order-price {
+        font-size: 1rem;
+    }
+
+    .order-items {
+        font-size: 0.95rem;
+    }
+
+    .order-status {
+        font-size: 0.8rem;
+        padding: 3px 10px;
+    }
+
+    .order-actions button {
+        padding: 8px 0;
+        font-size: 0.8rem;
     }
 }

@@ -19,11 +19,29 @@ const MyOrders = () => {
   const url = useSelector((state) => state.auth.backendUrl);
   const currentDinnerDate = useSelector((state) => state.food.dinnerDate);
   const cartItems = useSelector((state) => state.cart.cartItems);
+  const [deliveryTime, setDeliveryTime] = useState("");
 
   const [orders, setLocalOrders] = useState([]);
-  useEffect(() => {
-    console.log("🛒 CART UPDATED:", cartItems);
-  }, [cartItems]);
+  const fetchDeliveryTime = async () => {
+    try {
+      const res = await axios.get(`${url}/api/orders/delivery-time`, {
+        headers: { token },
+      });
+
+      if (res.data.success) {
+        setDeliveryTime(res.data.deliveryTime);
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to fetch delivery time");
+    }
+  };
+useEffect(() => {
+  if (token) {
+    fetchOrders();
+    fetchDeliveryTime();
+  }
+}, [token]);
 
   // Fetch orders
   const fetchOrders = async () => {
@@ -33,14 +51,13 @@ const MyOrders = () => {
       });
 
       if (res.data.success) {
+        console.log(res.data);
         setLocalOrders(res.data.data);
         dispatch(setOrders(res.data.data));
 
-        // Find active order
         const active = res.data.data.find(
           (o) => o.status === "placed" && o.deliveryDate === currentDinnerDate
         );
-
         dispatch(setActiveOrder(active || null));
       }
     } catch (err) {
@@ -54,39 +71,24 @@ const MyOrders = () => {
   }, [token]);
 
   // Edit order
-  // Edit order
   const handleEditOrder = async (order) => {
     try {
-      console.log("Editing order:", order);
-
-      // 1️⃣ Delete the old order
       await axios.delete(`${url}/api/orders/${order._id}`, {
         headers: { token },
       });
 
-      // 2️⃣ Normalize items for cart
-      // Use _id of the order item as key
       const normalized = order.items.map((item) => ({
-        productId: item._id, // cart key
+        productId: item._id,
         quantity: item.quantity,
-        name: item.name, // keep name for reference in cart
-        price: item.price, // keep price
+        name: item.name,
+        price: item.price,
       }));
 
-      console.log("Normalized items for cart:", normalized);
-
-      // 3️⃣ Save to Redux cart
       dispatch(setCartItems(normalized));
-
-      // 4️⃣ Remove order from Redux orders list
       dispatch(removeOrder(order._id));
-
-      // 5️⃣ Clear active order
       dispatch(setActiveOrder(null));
 
       toast.success("Order deleted and loaded into cart!");
-
-      // 6️⃣ Refresh orders
       fetchOrders();
       navigate("/");
     } catch (err) {
@@ -94,18 +96,54 @@ const MyOrders = () => {
       toast.error("Failed to edit order.");
     }
   };
+const getDeliveryRange = (timeStr, addMinutes = 30) => {
+  if (!timeStr) return "";
+
+  // Example input: "8:10 PM"
+  const [time, period] = timeStr.split(" ");
+  let [hours, minutes] = time.split(":").map(Number);
+
+  // Convert to 24h
+  if (period === "PM" && hours !== 12) hours += 12;
+  if (period === "AM" && hours === 12) hours = 0;
+
+  const startDate = new Date();
+  startDate.setHours(hours, minutes, 0, 0);
+
+  const endDate = new Date(startDate.getTime() + addMinutes * 60000);
+
+  const format = (date) => {
+    let h = date.getHours();
+    const m = date.getMinutes().toString().padStart(2, "0");
+    const p = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    return `${h}:${m} ${p}`;
+  };
+
+  return `${format(startDate)} – ${format(endDate)}`;
+};
 
   return (
     <div className="my-orders">
-      <h2>Orders</h2>
+      <h2>My Orders</h2>
+      {deliveryTime && (
+        <p className="delivery-time">
+          Estimated Delivery Time:{" "}
+          <strong>{getDeliveryRange(deliveryTime)}</strong>
+        </p>
+      )}
 
       <div className="container">
         {orders.length === 0 ? (
-          <div>You have not placed any order yet</div>
+          <div className="no-orders">You have not placed any orders yet.</div>
         ) : (
           orders.map((order) => (
-            <div key={order._id} className="my-orders-order">
-              <img src={assets.parcel_icon} alt="Parcel" />
+            <div key={order._id} className="order-card">
+              <img
+                src={assets.parcel_icon}
+                alt="Parcel"
+                className="order-img"
+              />
 
               <div className="order-details">
                 <p className="order-items">
@@ -114,19 +152,16 @@ const MyOrders = () => {
                     .map((i) => `${i.name} x ${i.quantity}`)
                     .join(", ")}
                 </p>
-
-                <p>
+                <p className="order-date">
                   <strong>Dinner Date:</strong> {order.deliveryDate || "-"}
                 </p>
               </div>
 
               <div className="order-meta">
                 <div className="order-price">Rs {order.totalAmount}</div>
-
                 <div className="order-status">
                   <span>●</span> {order.status}
                 </div>
-
                 <div className="order-actions">
                   {order.deliveryDate === currentDinnerDate &&
                     order.status === "placed" && (
@@ -137,8 +172,9 @@ const MyOrders = () => {
                         Edit
                       </button>
                     )}
-
-                  <button onClick={fetchOrders}>Refresh</button>
+                  <button className="refresh-btn" onClick={fetchOrders}>
+                    Refresh
+                  </button>
                 </div>
               </div>
             </div>

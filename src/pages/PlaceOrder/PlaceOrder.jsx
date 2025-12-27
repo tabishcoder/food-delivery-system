@@ -15,13 +15,6 @@ const PlaceOrder = () => {
   const location = useLocation();
   const bill = location.state?.bill;
 
-  useEffect(() => {
-    if (!bill) {
-      toast.error("Please review cart first");
-      navigate("/cart");
-    }
-  }, [bill, navigate]);
-
   const totalAmount = useSelector(selectTotalCartAmount);
   const cartItems = useSelector((state) => state.cart.cartItems);
   const food_list = useSelector((state) => state.food.food_list || []);
@@ -33,7 +26,14 @@ const PlaceOrder = () => {
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [user, setUser] = useState(null);
 
-  // Load user
+  useEffect(() => {
+    if (!bill) {
+      toast.error("Please review cart first");
+      navigate("/cart");
+    }
+  }, [bill, navigate]);
+
+  // Load user profile
   useEffect(() => {
     if (!token) return;
     const loadUser = async () => {
@@ -51,40 +51,28 @@ const PlaceOrder = () => {
 
   const placeOrder = async (e) => {
     e.preventDefault();
+    if (!totalAmount) return toast.error("Cart is empty!");
+    if (!user?.address) return toast.info("Please Add Your Address First!");
 
-    if (!totalAmount) {
-      toast.error("Cart is empty!");
-      return;
-    }
-    if (!user?.address) {
-      toast.info("Please Add Your Address First!");
-      return;
-    }
-
-    // Merge food sources
     const allFoods = [...food_list, ...currentDinner];
 
-    // Build final items
     const orderItems = Object.entries(cartItems)
       .filter(([_, qty]) => qty > 0)
-      .map(([_id, qty]) => {
-        const product = allFoods.find((f) => String(f._id) === _id);
+      .map(([id, qty]) => {
+        const product = allFoods.find((f) => String(f._id) === id);
         return {
-          _id,
+          _id: id,
           name: product?.name || "Unknown Item",
           quantity: qty,
           price: product?.price || 0,
         };
       });
 
-    if (orderItems.length === 0) {
-      toast.error("Cart items not found!");
-      return;
-    }
+    if (orderItems.length === 0) return toast.error("Cart items not found!");
 
     const orderData = {
       items: orderItems,
-      totalAmount: bill.total, // ✅ backend-calculated total
+      totalAmount: bill.total,
       deliveryDate: dinnerDate,
     };
 
@@ -92,12 +80,10 @@ const PlaceOrder = () => {
       const response = await axios.post(`${url}/api/orders/place`, orderData, {
         headers: { token },
       });
-
       if (response.data.success) {
         toast.success("Order placed successfully!");
         dispatch(clearCart());
-
-        if (dinnerDate) {
+        if (dinnerDate)
           dispatch(
             setActiveOrder({
               orderId: response.data.data._id,
@@ -105,12 +91,8 @@ const PlaceOrder = () => {
               dinnerDate,
             })
           );
-        }
-
         navigate("/myorders");
-      } else {
-        toast.error(response.data.message || "Failed to place order");
-      }
+      } else toast.error(response.data.message || "Failed to place order");
     } catch (err) {
       console.error(err);
       toast.error("Something went wrong while placing the order");
@@ -119,7 +101,7 @@ const PlaceOrder = () => {
 
   return (
     <div className="app place-order-container">
-      {/* LEFT */}
+      {/* LEFT SIDE: USER INFO */}
       <div className="user-info">
         <h2 className="title">Delivery Information</h2>
 
@@ -135,18 +117,16 @@ const PlaceOrder = () => {
         </div>
       </div>
 
-      {/* RIGHT */}
+      {/* RIGHT SIDE: ORDER SUMMARY */}
       <div className="order-summary">
         <div className="payment-card">
           <h3>Payment Method</h3>
           <p>Cash on Delivery</p>
         </div>
 
-        {/* ✅ MINIMAL BILL SUMMARY */}
         <div className="bill-summary">
           <h3>Order Summary</h3>
 
-          {/* Items */}
           <div className="order-items">
             {Object.entries(cartItems)
               .filter(([_, qty]) => qty > 0)
@@ -154,7 +134,6 @@ const PlaceOrder = () => {
                 const product = [...food_list, ...currentDinner].find(
                   (f) => String(f._id) === id
                 );
-
                 return (
                   <div className="summary-item" key={id}>
                     <span>
@@ -165,15 +144,6 @@ const PlaceOrder = () => {
               })}
           </div>
 
-          {/* <hr /> */}
-
-          {/* Subtotal */}
-          {/* <div className="summary-item"> */}
-          {/* <span>Subtotal</span>
-            <span>PKR {bill.subtotal}</span> */}
-          {/* </div> */}
-
-          {/* Final Total */}
           <div className="summary-item total">
             <b>Total Payable</b>
             <b>PKR {bill.total}</b>

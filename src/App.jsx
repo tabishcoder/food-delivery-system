@@ -15,6 +15,7 @@ import ExploreMenu from "./pages/ExploreMenu/ExploreMenu.jsx";
 import { useSelector } from "react-redux";
 
 import { Toaster } from "sonner";
+import ScrollToTop from "./components/ScrollToTop.jsx";
 
 const App = () => {
   const [showLogin, setShowLogin] = useState(false);
@@ -31,6 +32,7 @@ const App = () => {
       <div className="app">
         {/* <Toaster position="top-right" richColors closeButton /> */}
         <Navbar setShowLogin={setShowLogin} />
+        <ScrollToTop />
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/cart" element={<Cart />} />

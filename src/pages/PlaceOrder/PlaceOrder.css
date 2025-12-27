@@ -1,43 +1,38 @@
-/* ================= GLOBAL SETUP ================= */
 .place-order-container {
     display: flex;
     flex-direction: row;
     justify-content: space-between;
-    align-items: flex-start;
-    gap: 40px;
-    padding: 40px 8%;
+    gap: 20px;
+    padding: 20px;
     background-color: #FFF7F0;
-    /* --background-light */
-    min-height: 100vh;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: 'Inter', sans-serif;
 }
 
-/* ================= LEFT SIDE: USER INFO ================= */
+/* ---------------- LEFT SIDE ---------------- */
 .user-info {
     flex: 1;
-    background: #FFFFFF;
-    padding: 30px;
-    border-radius: 24px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.04);
+    background: #fff;
+    padding: 24px;
+    border-radius: 20px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.05);
 }
 
 .user-info .title {
     font-size: 1.6rem;
     font-weight: 800;
     color: #2B2B2B;
-    margin-bottom: 25px;
+    margin-bottom: 20px;
     border-left: 5px solid #FC7702;
-    /* --primary */
     padding-left: 15px;
 }
 
 .info-item {
     background: #FFF7F0;
-    padding: 20px;
-    border-radius: 16px;
-    margin-bottom: 20px;
+    padding: 16px;
+    border-radius: 14px;
+    margin-bottom: 16px;
     position: relative;
-    border: 1px solid rgba(252, 119, 2, 0.1);
+    border: 1px solid rgba(252, 119, 2, 0.15);
 }
 
 .info-item label {
@@ -46,55 +41,52 @@
     font-weight: 700;
     text-transform: uppercase;
     color: #FC7702;
-    margin-bottom: 8px;
-    letter-spacing: 0.5px;
+    margin-bottom: 6px;
 }
 
 .info-item p {
     font-size: 1rem;
-    color: #2B2B2B;
     font-weight: 600;
+    color: #2B2B2B;
     margin: 0;
-    line-height: 1.5;
+    line-height: 1.4;
 }
 
 .info-item button {
     position: absolute;
-    top: 20px;
-    right: 20px;
+    top: 12px;
+    right: 12px;
     background: #FFD9A6;
-    /* --accent */
     color: #FC7702;
     border: none;
-    padding: 6px 14px;
+    padding: 6px 12px;
     border-radius: 8px;
     font-weight: 700;
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     cursor: pointer;
     transition: all 0.2s;
 }
 
 .info-item button:hover {
     background: #FC7702;
-    color: #FFFFFF;
+    color: #fff;
 }
 
-/* ================= RIGHT SIDE: SUMMARY ================= */
+/* ---------------- RIGHT SIDE ---------------- */
 .order-summary {
-    width: 100%;
+    flex: 1;
     max-width: 420px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 16px;
 }
 
 /* Payment Card */
 .payment-card {
-    background: #FFFFFF;
-    padding: 20px;
-    border-radius: 20px;
+    background: #fff;
+    padding: 16px;
+    border-radius: 18px;
     border: 2px solid #25D366;
-    /* Green for payment safety */
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -102,17 +94,16 @@
 
 .payment-card h3 {
     font-size: 0.9rem;
-    color: #5f5f5f;
     margin: 0;
+    color: #5f5f5f;
 }
 
 .payment-card p {
     font-weight: 800;
     color: #128C7E;
-    margin: 0;
     display: flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
 }
 
 .payment-card p::before {
@@ -121,80 +112,80 @@
 
 /* Bill Summary */
 .bill-summary {
-    background: #FFFFFF;
-    padding: 25px;
-    border-radius: 24px;
-    box-shadow: 0 10px 40px rgba(252, 119, 2, 0.1);
+    background: #fff;
+    padding: 20px;
+    border-radius: 18px;
+    box-shadow: 0 10px 25px rgba(252, 119, 2, 0.1);
 }
 
 .bill-summary h3 {
-    font-size: 1.2rem;
-    margin-bottom: 20px;
+    font-size: 1.1rem;
+    margin-bottom: 14px;
     color: #2B2B2B;
 }
 
 .order-items {
-    max-height: 150px;
+    max-height: 140px;
     overflow-y: auto;
-    margin-bottom: 15px;
+    margin-bottom: 14px;
+    padding-right: 8px;
 }
 
 .summary-item {
     display: flex;
     justify-content: space-between;
-    padding: 8px 0;
+    padding: 6px 0;
     font-size: 0.95rem;
     color: #5f5f5f;
 }
 
 .summary-item.total {
-    margin-top: 15px;
-    padding-top: 15px;
+    margin-top: 12px;
+    padding-top: 12px;
     border-top: 2px dashed #FFD9A6;
     color: #2B2B2B;
-    font-size: 1.2rem;
+    font-size: 1.1rem;
+    font-weight: 700;
 }
 
 .summary-item b {
     color: #FC7702;
 }
 
-/* ================= CONFIRM BUTTON ================= */
+/* Confirm Button */
 .place-order-btn {
     background: #FC7702;
-    color: #FFFFFF;
+    color: #fff;
     border: none;
     width: 100%;
-    padding: 20px;
-    border-radius: 18px;
-    font-size: 1.1rem;
+    padding: 16px;
+    border-radius: 16px;
+    font-size: 1rem;
     font-weight: 800;
     cursor: pointer;
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 12px;
-    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-    box-shadow: 0 10px 25px rgba(252, 119, 2, 0.3);
+    gap: 10px;
+    box-shadow: 0 8px 20px rgba(252, 119, 2, 0.25);
+    transition: all 0.3s;
 }
 
 .place-order-btn:hover {
     background: #2B2B2B;
-    /* Darker on final confirm looks very professional */
-    transform: translateY(-3px);
-    box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+    transform: translateY(-2px);
+    box-shadow: 0 12px 25px rgba(0, 0, 0, 0.2);
 }
 
 .buy-icon {
-    font-size: 1.3rem;
+    font-size: 1.2rem;
 }
 
-/* ================= MOBILE RESPONSIVENESS ================= */
+/* ---------------- MOBILE RESPONSIVENESS ---------------- */
 @media (max-width: 900px) {
     .place-order-container {
         flex-direction: column;
-        padding: 20px;
-        gap: 20px;
+        padding: 16px;
     }
 
     .order-summary {
@@ -208,15 +199,26 @@
     .order-summary {
         order: 2;
     }
+
+    .info-item button {
+        top: 8px;
+        right: 8px;
+        padding: 4px 10px;
+        font-size: 0.7rem;
+    }
 }
 
 @media (max-width: 480px) {
     .user-info {
-        padding: 20px;
+        padding: 16px;
     }
 
     .place-order-btn {
-        font-size: 1rem;
-        padding: 16px;
+        font-size: 0.95rem;
+        padding: 14px;
+    }
+
+    .order-items {
+        max-height: 120px;
     }
 }

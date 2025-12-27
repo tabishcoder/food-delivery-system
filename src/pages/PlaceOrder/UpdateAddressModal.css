@@ -1,4 +1,4 @@
-/* Background Overlay */
+/* Overlay */
 .fp-overlay {
     position: fixed;
     inset: 0;
@@ -6,98 +6,120 @@
     display: flex;
     justify-content: center;
     align-items: flex-end;
-    animation: fadeIn 0.3s ease;
+    animation: fadeIn 0.25s ease;
     z-index: 1000;
 }
 
 /* Bottom Sheet */
 .fp-sheet {
     width: 100%;
-    max-width: 500px;
+    max-width: 480px;
     height: 70vh;
-    /* covers 70% like FoodPanda */
     background: #fff;
-    border-radius: 22px 22px 0 0;
-    /* rounded top */
-    padding: 20px;
+    border-radius: 20px 20px 0 0;
+    padding: 24px 20px;
     display: flex;
     flex-direction: column;
-    animation: slideUp 0.32s ease;
+    animation: slideUp 0.3s ease;
+    box-shadow: 0 12px 28px rgba(252, 119, 2, 0.2);
+    font-family: 'Inter', sans-serif;
 }
 
 /* Header */
 .fp-header {
     text-align: center;
-    margin-bottom: 15px;
+    margin-bottom: 18px;
 }
 
-/* Handle bar like FoodPanda */
 .fp-handle {
-    width: 45px;
-    height: 6px;
-    background: #d0d0d0;
+    width: 50px;
+    height: 5px;
+    background: #FFD9A6;
     border-radius: 3px;
     margin: 0 auto 12px auto;
 }
 
-/* Scroll area */
+/* Fields */
 .fp-body {
     flex: 1;
     overflow-y: auto;
-    padding-right: 4px;
 }
 
-.fp-body label {
-    font-size: 14px;
+.fp-field {
+    margin-bottom: 16px;
+}
+
+.fp-field label {
+    display: block;
+    font-size: 0.9rem;
     font-weight: 600;
+    color: #FC7702;
+    margin-bottom: 6px;
 }
 
 /* Inputs */
 .fp-input,
-.fp-select {
+.fp-readonly {
     width: 100%;
-    margin-top: 6px;
-    margin-bottom: 18px;
     padding: 12px;
-    border: 1.5px solid #ddd;
+    font-size: 0.95rem;
+    border: 1.5px solid #FFD9A6;
     border-radius: 12px;
-    font-size: 15px;
+    resize: none;
+    color: #2B2B2B;
+    background: #FFF7F0;
+    transition: all 0.2s;
 }
 
-.fp-input:focus,
-.fp-select:focus {
-    border-color: #ff2b85;
-    /* FoodPanda pink highlight */
-    box-shadow: 0 0 0 3px rgba(255, 43, 133, 0.25);
+.fp-input:focus {
+    border-color: #FC7702;
+    box-shadow: 0 0 0 3px rgba(252, 119, 2, 0.2);
     outline: none;
+}
+
+.fp-readonly {
+    background: #f9f2eb;
+    cursor: not-allowed;
 }
 
 /* Actions */
 .fp-actions {
     display: flex;
-    justify-content: space-between;
-    gap: 15px;
-    padding-top: 10px;
+    gap: 14px;
+    margin-top: 10px;
 }
 
 .fp-save {
     flex: 1;
-    padding: 12px 0;
-    background: #ff2b85;
+    background: #FC7702;
     color: #fff;
-    border: none;
+    font-weight: 700;
+    padding: 12px 0;
     border-radius: 12px;
-    font-size: 16px;
-    font-weight: bold;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.fp-save:hover {
+    background: #ff9a40;
 }
 
 .fp-cancel {
     flex: 1;
+    background: #fff;
+    border: 2px solid #FC7702;
+    color: #FC7702;
+    font-weight: 700;
     padding: 12px 0;
-    background: #f0f0f0;
-    border: none;
     border-radius: 12px;
-    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.fp-cancel:hover {
+    background: #FC7702;
+    color: #fff;
 }
 
 /* Animations */
@@ -118,5 +140,29 @@
 
     to {
         opacity: 1;
+    }
+}
+
+/* Mobile Adjustments */
+@media (max-width: 480px) {
+    .fp-sheet {
+        padding: 20px 16px;
+        height: 75vh;
+    }
+
+    .fp-field label {
+        font-size: 0.85rem;
+    }
+
+    .fp-input,
+    .fp-readonly {
+        font-size: 0.9rem;
+        padding: 10px;
+    }
+
+    .fp-save,
+    .fp-cancel {
+        font-size: 0.9rem;
+        padding: 10px 0;
     }
 }

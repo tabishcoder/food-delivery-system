@@ -6,7 +6,6 @@ import "./UpdateAddressModal.css";
 
 const UpdateAddressModal = ({ user, close, refresh }) => {
   const { token, backendUrl: url } = useSelector((state) => state.auth);
-
   const [address, setAddress] = useState(user?.address || "");
 
   const submit = async () => {
@@ -38,22 +37,23 @@ const UpdateAddressModal = ({ user, close, refresh }) => {
         </div>
 
         <div className="fp-body">
-          <label>Area</label>
-          <textarea
-            name="area"
-            value={user?.area || ""}
-            readOnly
-            className="fp-readonly"
-          />
+          <div className="fp-field">
+            <label>Area</label>
+            <div className="fp-readonly-box">
+              {user?.area || "Not available"}
+            </div>
+          </div>
 
-          <label>Full Address</label>
-          <textarea
-            className="fp-input"
-            rows={4}
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            placeholder="House / Street / Landmark..."
-          />
+          <div className="fp-field">
+            <label>Full Address</label>
+            <textarea
+              className="fp-input"
+              rows={4}
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="House / Street / Landmark..."
+            />
+          </div>
         </div>
 
         <div className="fp-actions">
