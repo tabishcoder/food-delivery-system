@@ -8,6 +8,7 @@ import {
   deleteMealItem,
   getAllMenus,
   getCurrentDinner,
+  getCategories,
 } from "../controllers/menuController.js";
 
 const router = express.Router();
@@ -17,6 +18,8 @@ const router = express.Router();
 router.get("/currentDinner", getCurrentDinner);
 router.get("/allMenus", getAllMenus);
 
+
+router.get("/categories", getCategories);
 
 
 // FULL DAY MENU
