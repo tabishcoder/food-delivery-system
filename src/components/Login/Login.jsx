@@ -44,6 +44,8 @@ const Login = ({ url }) => {
   return (
     <div className="login-popup">
       <form onSubmit={onLogin} className="login-popup-container">
+        <div>Admin -- Ghar Ka Khana </div>
+        <div>Use it carefully!!</div>
         <div className="login-popup-title">
           <h2>Login</h2>
         </div>

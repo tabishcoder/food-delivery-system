@@ -1,61 +1,105 @@
-.login-popup{
-    width: 70%;
-    margin-left: max(5vw,25px);
-    margin-top: 50px;
-    display: grid; 
-}
-.login-popup-container{
-    border: 1px solid tomato;
-    place-self: start center;
-    width:max(23vw,330px);
-    color: #808080;
-    background-color: white;
-    display: flex;
-    flex-direction: column;
-    gap: 25px;
-    padding: 25px 30px;
-    border-radius: 8px;
-    font-size: 14px;
-    animation: fadeIn 0.5s;
+/* Login.css */
 
-}
-.login-popup-title{
+/* Full-page background with gradient */
+.login-popup {
     display: flex;
-    justify-content: space-between;
+    justify-content: center;
     align-items: center;
-    color: black;
-}
-.login-popup-inputs{
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-.login-popup-inputs input{
-    outline: none;
-    border: 1px solid #c9c9c9;
-    padding: 10px;
-    border-radius: 4px;
-}
-.login-popup-container button{
-    border: none;
-    padding: 10px;
-    border-radius: 4px;
-    color: white;
-    background-color: tomato;
-    font-size: 15px;
-    cursor: pointer;
+    height: 100vh;
+    background: linear-gradient(135deg, #ff9a76, #ff6a3d);
+    /* warm food theme */
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
 }
 
-@media (max-width:650px) {
-    .login-popup{
-        height: 100%;
-        margin: 50px auto;
+/* Card container */
+.login-popup-container {
+    background-color: #fff;
+    padding: 40px 30px;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.login-popup-container:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+}
+
+/* Top Info */
+.login-popup-container>div:first-child {
+    font-weight: bold;
+    font-size: 18px;
+    margin-bottom: 5px;
+    color: #ff6a3d;
+}
+
+.login-popup-container>div:nth-child(2) {
+    font-size: 14px;
+    color: #555;
+    margin-bottom: 20px;
+}
+
+/* Title */
+.login-popup-title h2 {
+    margin-bottom: 20px;
+    font-size: 28px;
+    color: #333;
+}
+
+/* Input Fields */
+.login-popup-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.login-popup-inputs input {
+    padding: 12px 15px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    font-size: 16px;
+    transition: border 0.3s ease, box-shadow 0.3s ease;
+}
+
+.login-popup-inputs input:focus {
+    border-color: #ff6a3d;
+    box-shadow: 0 0 5px rgba(255, 106, 61, 0.5);
+    outline: none;
+}
+
+/* Login Button */
+.login-popup button {
+    margin-top: 25px;
+    padding: 12px 0;
+    width: 100%;
+    background-color: #ff6a3d;
+    border: none;
+    border-radius: 8px;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+    transition: background-color 0.3s ease, transform 0.2s ease;
+}
+
+.login-popup button:hover {
+    background-color: #ff4a1a;
+    transform: translateY(-2px);
+}
+
+/* Responsive */
+@media (max-width: 500px) {
+    .login-popup-container {
+        padding: 30px 20px;
     }
-    .login-popup-container{
-        width: 100%;
-        padding: 25px 10px;
+
+    .login-popup-title h2 {
+        font-size: 24px;
     }
-    .login-popup-title{
-        justify-content: center;
+
+    .login-popup button {
+        font-size: 16px;
     }
 }
