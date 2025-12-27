@@ -11,6 +11,9 @@ const List = ({ url }) => {
   const { token, admin } = useContext(StoreContext);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [selectedDate, setSelectedDate] = useState(
+    new Date().toISOString().split("T")[0]
+  ); // YYYY-MM-DD format
 
   const fetchOrders = async () => {
     try {
@@ -26,7 +29,6 @@ const List = ({ url }) => {
     }
   };
 
-  // 1. Update Status for a single order
   const updateStatus = async (orderId, status) => {
     let reason = "";
     if (status === "rejected") {
@@ -35,9 +37,8 @@ const List = ({ url }) => {
     }
 
     try {
-      // List.jsx
       const res = await axios.put(
-        `${url}/api/admin/orders/status/${orderId}`, // Matches Backend
+        `${url}/api/admin/orders/status/${orderId}`,
         { status, reason },
         { headers: { token } }
       );
@@ -50,7 +51,6 @@ const List = ({ url }) => {
     }
   };
 
-  // 2. Bulk Update for an entire Area
   const markAreaAsDelivered = async (areaId, areaName) => {
     if (
       !window.confirm(`Mark all 'Placed' orders in ${areaName} as Delivered?`)
@@ -77,13 +77,9 @@ const List = ({ url }) => {
     }
   };
 
-  // ... (keep existing imports and functions)
-
-  // 3. Export Area to Excel with Filtering Option
   const exportToExcel = (areaName, areaOrders, onlyPlaced = false) => {
-    // Filter orders if 'onlyPlaced' is true
-    const filteredOrders = onlyPlaced 
-      ? areaOrders.filter(order => order.status === "placed") 
+    const filteredOrders = onlyPlaced
+      ? areaOrders.filter((order) => order.status === "placed")
       : areaOrders;
 
     if (filteredOrders.length === 0) {
@@ -98,16 +94,19 @@ const List = ({ url }) => {
       Items: order.items.map((i) => `${i.name} x ${i.quantity}`).join(", "),
       Total: order.totalAmount,
       Status: order.status.toUpperCase(),
-      "Delivery Date": order.deliveryDate, // Added to Excel
+      "Delivery Date": order.deliveryDate,
       "Order Date": new Date(order.createdAt).toLocaleDateString(),
     }));
 
     const worksheet = XLSX.utils.json_to_sheet(data);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Orders");
-    
+
     const fileName = onlyPlaced ? `${areaName}_PLACED_ONLY` : `${areaName}_ALL`;
-    XLSX.writeFile(workbook, `${fileName}_${new Date().toLocaleDateString()}.xlsx`);
+    XLSX.writeFile(
+      workbook,
+      `${fileName}_${new Date().toLocaleDateString()}.xlsx`
+    );
   };
 
   useEffect(() => {
@@ -115,7 +114,27 @@ const List = ({ url }) => {
     fetchOrders();
   }, [admin, token]);
 
-  const groupedByArea = orders.reduce((acc, order) => {
+  // Filter orders by selected date
+  // Filter orders by selected delivery date
+  const filteredOrders = orders.filter((order) => {
+    if (!order.deliveryDate) return false;
+    const orderDate = new Date(order.deliveryDate);
+    const orderYear = orderDate.getFullYear();
+    const orderMonth = orderDate.getMonth() + 1; // months are 0-indexed
+    const orderDay = orderDate.getDate();
+
+    const [selectedYear, selectedMonth, selectedDay] = selectedDate
+      .split("-")
+      .map(Number);
+
+    return (
+      orderYear === selectedYear &&
+      orderMonth === selectedMonth &&
+      orderDay === selectedDay
+    );
+  });
+
+  const groupedByArea = filteredOrders.reduce((acc, order) => {
     const areaId = order.user?.areaId?._id || "unknown";
     const areaName = order.user?.areaId?.name || "Unknown Area";
     if (!acc[areaId]) acc[areaId] = { areaName, orders: [] };
@@ -129,13 +148,22 @@ const List = ({ url }) => {
     <div className="list add flex-col">
       <div className="list-title-flex">
         <h2>Admin Order Management</h2>
+        <div className="date-filter">
+          <label>
+            Select Date:{" "}
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+            />
+          </label>
+        </div>
         <button className="refresh-btn" onClick={fetchOrders}>
           🔄 Refresh
         </button>
       </div>
 
       {Object.entries(groupedByArea).map(([areaId, areaData]) => {
-        // Find if there are any orders that can actually be marked complete
         const hasDeliverableOrders = areaData.orders.some(
           (o) => o.status === "placed"
         );
@@ -160,7 +188,6 @@ const List = ({ url }) => {
                     ✅ Mark All Delivered
                   </button>
                 )}
-                {/* Option to export ONLY placed orders */}
                 <button
                   className="export-btn placed-only"
                   onClick={() =>
@@ -169,7 +196,6 @@ const List = ({ url }) => {
                 >
                   📝 Export Placed Only
                 </button>
-                {/* Option to export ALL orders */}
                 <button
                   className="export-btn"
                   onClick={() =>
