@@ -133,10 +133,10 @@ export const deleteMealItem = async (req, res) => {
 export const getCurrentDinner = async (req, res) => {
   try {
     /* ---------------- TIME (PAKISTAN) ---------------- */
-    const now = new Date(
+    const pkNow = new Date(
       new Date().toLocaleString("en-US", { timeZone: "Asia/Karachi" })
     );
-    const currentHour = now.getHours();
+    const currentHour = pkNow.getHours();
 
     /* ---------------- CONFIG ---------------- */
     let config = await Config.findOne();
@@ -144,7 +144,7 @@ export const getCurrentDinner = async (req, res) => {
     // fallback (safety)
     if (!config) {
       config = {
-        orderClosingHour: 13, // 1 PM
+        orderClosingHour: 13,      // 1 PM
         nextDinnerDisplayHour: 15, // 3 PM
         showCurrDinner: true,
       };
@@ -164,13 +164,13 @@ export const getCurrentDinner = async (req, res) => {
     }
 
     /* ---------------- DINNER LOGIC ---------------- */
-    let dinnerDate;
     let status;
     let message;
+    let dayOffset = 0;
 
     // 🟢 From 12:00 AM → order closing hour → TODAY
     if (currentHour < orderClosingHour) {
-      dinnerDate = new Date(now);
+      dayOffset = 0;
       status = "TODAY";
       message = "Today's dinner is available.";
     }
@@ -186,13 +186,20 @@ export const getCurrentDinner = async (req, res) => {
       });
     }
 
-    // 🔵 Same-day preview of tomorrow’s dinner (expires at midnight)
+    // 🔵 Same-day preview of tomorrow’s dinner (until midnight PK time)
     else {
-      dinnerDate = new Date(now);
-      dinnerDate.setDate(dinnerDate.getDate() + 1);
+      dayOffset = 1;
       status = "NEXT_DAY_PREVIEW";
       message = "Tomorrow's dinner is now available.";
     }
+
+    /* ---------------- SAFE DINNER DATE (NO MUTATION) ---------------- */
+    const baseDate = new Date(pkNow);
+    baseDate.setHours(0, 0, 0, 0);
+
+    const dinnerDate = new Date(
+      baseDate.getTime() + dayOffset * 24 * 60 * 60 * 1000
+    );
 
     /* ---------------- DAY NAME (WEEKLY MENU) ---------------- */
     const days = [
@@ -222,7 +229,7 @@ export const getCurrentDinner = async (req, res) => {
       timeZone: "Asia/Karachi",
     });
 
-    /* ---------------- RESPONSE ---------------- */
+    /* ---------------- RESPONSE (UNCHANGED) ---------------- */
     return res.json({
       success: true,
       data: menu?.items || [],
@@ -240,6 +247,7 @@ export const getCurrentDinner = async (req, res) => {
     });
   }
 };
+
 
 
 // 2. Get all menus (all days, all meals)
