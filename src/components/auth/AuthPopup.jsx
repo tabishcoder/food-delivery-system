@@ -24,10 +24,10 @@ const AuthPopup = ({ setShowLogin }) => {
           />
         )}
         {currentView === "signup" && (
+          // RECOMMENDED
           <SignupForm
             url={url}
             setShowLogin={setShowLogin}
-            setToken={setToken} // now defined
             setCurrentView={setCurrentView}
           />
         )}

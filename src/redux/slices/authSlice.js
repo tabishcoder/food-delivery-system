@@ -1,9 +1,9 @@
 import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
-  token: localStorage.getItem("token") || "",
+  token: localStorage.getItem("token"), // <-- FIX
   backendUrl:
-    "https://gharkaakhana-api-b6bdaaawcya9avhe.centralindia-01.azurewebsites.net", // or your real backend URL
+    "https://gharkaakhana-api-b6bdaaawcya9avhe.centralindia-01.azurewebsites.net",
 };
 
 const authSlice = createSlice({
@@ -15,7 +15,7 @@ const authSlice = createSlice({
       localStorage.setItem("token", action.payload);
     },
     logout: (state) => {
-      state.token = "";
+      state.token = null;
       localStorage.removeItem("token");
     },
   },

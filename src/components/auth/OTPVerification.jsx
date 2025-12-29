@@ -15,17 +15,18 @@ const OTPVerification = ({ otpData, url, onVerified }) => {
         otp,
       });
 
-      if (res.data.success) {
-        // 🔥 AUTO LOGIN AFTER OTP
-        dispatch(setToken(res.data.token));
+     if (res.data.success) {
+       console.log("OTP TOKEN FROM API:", res.data.token);
 
-        toast.success("Account verified & logged in 🎉");
+       dispatch(setToken(res.data.token));
 
-        // optional callback (close modal / redirect)
-        onVerified?.();
-      } else {
-        toast.error(res.data.message);
-      }
+       console.log("LS AFTER DISPATCH:", localStorage.getItem("token"));
+
+       toast.success("Account verified & logged in 🎉");
+       onVerified?.();
+     } else {
+       toast.error(res.data.message);
+     }
     } catch (error) {
       toast.error("OTP verification failed");
     }

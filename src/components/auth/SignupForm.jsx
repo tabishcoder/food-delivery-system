@@ -3,7 +3,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import OTPVerification from "./OTPVerification";
 
-const SignupForm = ({ url, setShowLogin, setToken, setCurrentView }) => {
+const SignupForm = ({ url, setShowLogin, setCurrentView }) => {
   const [data, setData] = useState({
     name: "",
     email: "",
@@ -80,12 +80,7 @@ const SignupForm = ({ url, setShowLogin, setToken, setCurrentView }) => {
     }
   };
 
-  const handleOtpVerified = (token) => {
-    setToken(token);
-    localStorage.setItem("token", token);
-    toast.success("Account created successfully!");
-    setShowLogin(false);
-  };
+  
 
   return !otpSent ? (
     <div className="auth-form">
@@ -96,10 +91,11 @@ const SignupForm = ({ url, setShowLogin, setToken, setCurrentView }) => {
           fontSize: "0.8rem",
           letterSpacing: "0.5px",
           textTransform: "uppercase",
-          textAlign: "center"
+          textAlign: "center",
         }}
-      > Welcome To__
-        گھر کا کھانا
+      >
+        {" "}
+        Welcome To__ گھر کا کھانا
       </h5>
 
       <h2>Create New Account</h2>
@@ -154,7 +150,7 @@ const SignupForm = ({ url, setShowLogin, setToken, setCurrentView }) => {
     <OTPVerification
       otpData={otpData}
       url={url}
-      onVerified={handleOtpVerified}
+      onVerified={() => setShowLogin(false)}
     />
   );
 };

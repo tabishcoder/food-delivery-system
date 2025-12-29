@@ -20,11 +20,16 @@ import ScrollToTop from "./components/ScrollToTop.jsx";
 const App = () => {
   const [showLogin, setShowLogin] = useState(false);
   const token = useSelector((state) => state.auth.token);
-   useEffect(() => {
-     if (!token) {
-       setShowLogin(true);
-     }
-   }, [token]);
+  //  useEffect(() => {
+  //    if (!token) {
+  //      setShowLogin(true);
+  //    }
+  //  }, [token]);
+  
+useEffect(() => {
+  console.log("REDUX TOKEN:", token);
+  console.log("LS TOKEN:", localStorage.getItem("token"));
+}, [token]);
   return (
     <>
       <AppLoader />
