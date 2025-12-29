@@ -25,6 +25,55 @@ const PlaceOrder = () => {
 
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [user, setUser] = useState(null);
+  const [deliveryTime, setDeliveryTime] = useState("");
+   const fetchDeliveryTime = async () => {
+      try {
+        const res = await axios.get(`${url}/api/orders/delivery-time`, {
+          headers: { token },
+        });
+        if (res.data.success) setDeliveryTime(res.data.deliveryTime || "");
+      } catch (err) {
+        console.error(err);
+        toast.error("Failed to fetch delivery time");
+      }
+    };
+  const getDeliveryRange = (timeStr, addMinutes = 30) => {
+    if (!timeStr) return "";
+    const [time, period] = timeStr.split(" ");
+    let [hours, minutes] = time.split(":").map(Number);
+    if (period === "PM" && hours !== 12) hours += 12;
+    if (period === "AM" && hours === 12) hours = 0;
+    const startDate = new Date();
+    startDate.setHours(hours, minutes, 0, 0);
+    const endDate = new Date(startDate.getTime() + addMinutes * 60000);
+    const format = (date) => {
+      let h = date.getHours();
+      const m = date.getMinutes().toString().padStart(2, "0");
+      const p = h >= 12 ? "PM" : "AM";
+      h = h % 12 || 12;
+      return `${h}:${m} ${p}`;
+    };
+    return `${format(startDate)} – ${format(endDate)}`;
+  };
+  useEffect(() => {
+    if (!token) return;
+
+    const loadDeliveryTime = async () => {
+      try {
+        const res = await axios.get(`${url}/api/orders/delivery-time`, {
+          headers: { token },
+        });
+        if (res.data.success) setDeliveryTime(res.data.deliveryTime || "");
+      } catch (err) {
+        console.error(err);
+        toast.error(
+          err?.response?.data?.message || "Failed to fetch delivery time"
+        );
+      }
+    };
+
+    loadDeliveryTime();
+  }, [token, url]);
 
   useEffect(() => {
     if (!bill) {
@@ -95,7 +144,10 @@ const PlaceOrder = () => {
       } else toast.error(response.data.message || "Failed to place order");
     } catch (err) {
       console.error(err);
-      toast.error("Something went wrong while placing the order");
+     const backendMsg =
+       err?.response?.data?.message ||
+       "Something went wrong while placing the order";
+     toast.error(backendMsg);
     }
   };
 
@@ -109,6 +161,14 @@ const PlaceOrder = () => {
           <label>Deliver To</label>
           <p>{user?.address || "No address saved"}</p>
           <button onClick={() => setShowAddressModal(true)}>Edit</button>
+        </div>
+        <div>
+          {deliveryTime && (
+            <p className="delivery-time">
+              Estimated delivery:{" "}
+              <strong>{getDeliveryRange(deliveryTime)}</strong>
+            </p>
+          )}
         </div>
 
         <div className="info-item">

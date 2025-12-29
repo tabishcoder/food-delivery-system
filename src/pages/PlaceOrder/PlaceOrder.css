@@ -222,3 +222,18 @@
         max-height: 120px;
     }
 }
+
+.delivery-time {
+    margin-top: 6px;
+    font-size: 0.95rem;
+    color: var(--muted);
+    background: #fff7ed;
+    padding: 8px 12px;
+    border-radius: 10px;
+    display: inline-block;
+    border-left: 4px solid var(--accent);
+}
+
+.delivery-time strong {
+    color: var(--accent-600);
+}
