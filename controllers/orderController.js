@@ -11,53 +11,49 @@ export const placeOrder = async (req, res) => {
     const { items, deliveryDate } = req.body;
 
     // 1. ================= CHECK IF USER IS BLOCKED =================
-    // We fetch the latest user data to ensure we have the current 'isBlocked' status
     const userData = await userModel.findById(req.user._id);
-
     if (!userData) {
       return res
         .status(404)
         .json({ success: false, message: "User not found" });
     }
-
     if (userData.isBlocked) {
       return res.status(403).json({
         success: false,
-        message:
-          "Your account has been restricted. You cannot place new orders.",
+        message: "Your account is restricted. You cannot place new orders.",
       });
     }
 
-    // 2. ================= VALIDATE INPUT =================
+    // 2. ================= BASIC VALIDATION =================
     if (!items || items.length === 0) {
       return res.status(400).json({ success: false, message: "Cart is empty" });
     }
-
     if (!deliveryDate) {
       return res
         .status(400)
         .json({ success: false, message: "deliveryDate is required" });
     }
 
-    // 3. ================= CONFIG & TIME WINDOWS =================
+    // 3. ================= CONFIG & PAKISTAN TIME =================
     let config = await Config.findOne();
     if (!config) {
       config = {
         orderClosingHour: 13,
-        nextDinnerDisplayHour: 13,
+        nextDinnerDisplayHour: 15,
         showCurrDinner: true,
       };
     }
 
-    const now = new Date();
-    const currentHour = now.getHours();
+    const pkNow = new Date(
+      new Date().toLocaleString("en-US", { timeZone: "Asia/Karachi" })
+    );
+    const currentHour = pkNow.getHours();
 
     if (!config.showCurrDinner) {
       return res
         .status(400)
         .json({ success: false, message: "Dinner is currently unavailable" });
     }
-
     if (
       currentHour >= config.orderClosingHour &&
       currentHour < config.nextDinnerDisplayHour
@@ -67,11 +63,13 @@ export const placeOrder = async (req, res) => {
         .json({ success: false, message: "Orders are closed for now" });
     }
 
-    // 4. ================= DETERMINE DINNER DATE & FETCH MENU =================
-    let dinnerDateObj = new Date(now);
-    if (currentHour >= config.nextDinnerDisplayHour) {
-      dinnerDateObj.setDate(dinnerDateObj.getDate() + 1);
-    }
+    // 4. ================= DETERMINE MENU =================
+    let dayOffset = currentHour >= config.nextDinnerDisplayHour ? 1 : 0;
+    const baseDate = new Date(pkNow);
+    baseDate.setHours(0, 0, 0, 0);
+    const dinnerDateObj = new Date(
+      baseDate.getTime() + dayOffset * 24 * 60 * 60 * 1000
+    );
 
     const days = [
       "Sunday",
@@ -85,40 +83,26 @@ export const placeOrder = async (req, res) => {
     const dayName = days[dinnerDateObj.getDay()];
 
     const menu = await Menu.findOne({ day: dayName, meal: "dinner" });
-
     if (!menu || !menu.items || menu.items.length === 0) {
       return res
         .status(400)
         .json({ success: false, message: "Dinner is no longer available" });
     }
 
-    // 5. ================= VALIDATE CART ITEMS =================
-    const dinnerItemMap = new Map();
-    menu.items.forEach((item) => {
-      dinnerItemMap.set(item._id.toString(), item);
-    });
-
-    let recalculatedTotal = 0;
+    // 5. ================= PROCESS CART =================
+    const dinnerItemMap = new Map(
+      menu.items.map((item) => [item._id.toString(), item])
+    );
+    let totalAmount = 0;
     const cleanedItems = [];
 
     for (const cartItem of items) {
       const validItem = dinnerItemMap.get(cartItem._id);
+      if (!validItem) continue; // simply skip unavailable items
 
-      if (!validItem) {
-        return res.status(400).json({
-          success: false,
-          message: `"${cartItem.name}" is no longer available`,
-        });
-      }
+      const quantity = Number(cartItem.quantity) || 1; // default to 1 if invalid
+      totalAmount += validItem.price * quantity;
 
-      const quantity = Number(cartItem.quantity);
-      if (!quantity || quantity <= 0) {
-        return res
-          .status(400)
-          .json({ success: false, message: "Invalid item quantity" });
-      }
-
-      recalculatedTotal += validItem.price * quantity;
       cleanedItems.push({
         _id: validItem._id,
         name: validItem.name,
@@ -128,11 +112,17 @@ export const placeOrder = async (req, res) => {
       });
     }
 
+    if (cleanedItems.length === 0) {
+      return res
+        .status(400)
+        .json({ success: false, message: "No valid items to order" });
+    }
+
     // 6. ================= SAVE ORDER =================
     const order = new orderModel({
       user: req.user._id,
       items: cleanedItems,
-      totalAmount: recalculatedTotal,
+      totalAmount,
       deliveryDate,
       status: "placed",
     });
@@ -151,6 +141,7 @@ export const placeOrder = async (req, res) => {
       .json({ success: false, message: "Failed to place order" });
   }
 };
+
 
 // Get all orders of logged-in user
 export const getUserOrders = async (req, res) => {
