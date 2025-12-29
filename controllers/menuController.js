@@ -129,30 +129,38 @@ export const deleteMealItem = async (req, res) => {
 
 
 // =================== USER-FACING API ===================
-// =================== USER-FACING API ===================
 export const getCurrentDinner = async (req, res) => {
   try {
-    /* ---------------- TIME (PAKISTAN) ---------------- */
-    const now = new Date(
-      new Date().toLocaleString("en-US", { timeZone: "Asia/Karachi" })
+    /* ---------------- TIME (PAKISTAN — SAFE) ---------------- */
+    const pkNow = new Date();
+    const pkHour = Number(
+      pkNow.toLocaleString("en-US", {
+        timeZone: "Asia/Karachi",
+        hour: "2-digit",
+        hour12: false,
+      })
     );
-    const currentHour = now.getHours();
+
+    const pkDayIndex = Number(
+      pkNow.toLocaleString("en-US", {
+        timeZone: "Asia/Karachi",
+        weekday: "short",
+      })
+    );
 
     /* ---------------- CONFIG ---------------- */
     let config = await Config.findOne();
-
-    // fallback (safety)
     if (!config) {
       config = {
-        orderClosingHour: 13, // 1 PM
-        nextDinnerDisplayHour: 15, // 3 PM
+        orderClosingHour: 13,
+        nextDinnerDisplayHour: 15,
         showCurrDinner: true,
       };
     }
 
     const { orderClosingHour, nextDinnerDisplayHour, showCurrDinner } = config;
 
-    /* ---------------- ADMIN DISABLED (HIGHEST PRIORITY) ---------------- */
+    /* ---------------- ADMIN HIDE ---------------- */
     if (!showCurrDinner) {
       return res.json({
         success: true,
@@ -163,20 +171,16 @@ export const getCurrentDinner = async (req, res) => {
       });
     }
 
-    /* ---------------- DINNER LOGIC ---------------- */
-    let dinnerDate;
+    /* ---------------- DAY OFFSET LOGIC (KEY FIX) ---------------- */
+    let dayOffset = 0;
     let status;
     let message;
 
-    // 🟢 From 12:00 AM → order closing hour → TODAY
-    if (currentHour < orderClosingHour) {
-      dinnerDate = new Date(now);
+    if (pkHour < orderClosingHour) {
+      dayOffset = 0;
       status = "TODAY";
       message = "Today's dinner is available.";
-    }
-
-    // 🟡 Orders closed window
-    else if (currentHour < nextDinnerDisplayHour) {
+    } else if (pkHour < nextDinnerDisplayHour) {
       return res.json({
         success: true,
         data: [],
@@ -184,17 +188,13 @@ export const getCurrentDinner = async (req, res) => {
         status: "ORDERS_CLOSED",
         message: "Orders are closed for today. Please check back later.",
       });
-    }
-
-    // 🔵 Same-day preview of tomorrow’s dinner (expires at midnight)
-    else {
-      dinnerDate = new Date(now);
-      dinnerDate.setDate(dinnerDate.getDate() + 1);
+    } else {
+      dayOffset = 1;
       status = "NEXT_DAY_PREVIEW";
       message = "Tomorrow's dinner is now available.";
     }
 
-    /* ---------------- DAY NAME (WEEKLY MENU) ---------------- */
+    /* ---------------- DAY NAME (NO DATE MUTATION) ---------------- */
     const days = [
       "Sunday",
       "Monday",
@@ -205,7 +205,12 @@ export const getCurrentDinner = async (req, res) => {
       "Saturday",
     ];
 
-    const dayName = days[dinnerDate.getDay()];
+    const todayIndex = new Date(
+      new Date().toLocaleString("en-US", { timeZone: "Asia/Karachi" })
+    ).getDay();
+
+    const dinnerDayIndex = (todayIndex + dayOffset) % 7;
+    const dayName = days[dinnerDayIndex];
 
     /* ---------------- FETCH MENU ---------------- */
     const menu = await Menu.findOne({
@@ -213,33 +218,23 @@ export const getCurrentDinner = async (req, res) => {
       meal: "dinner",
     });
 
-    /* ---------------- FORMAT DATE (FOR UI ONLY) ---------------- */
-    const formattedDate = dinnerDate.toLocaleDateString("en-US", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      timeZone: "Asia/Karachi",
-    });
-
     /* ---------------- RESPONSE ---------------- */
     return res.json({
       success: true,
       data: menu?.items || [],
-      dinnerDate: formattedDate,
-      orderClosingHour,
-      nextDinnerDisplayHour,
+      dinnerDay: dayName,
       status,
       message,
     });
   } catch (err) {
     console.error("❌ getCurrentDinner error:", err);
-    return res.status(500).json({
+    res.status(500).json({
       success: false,
       message: "Failed to fetch dinner menu",
     });
   }
 };
+
 
 
 // 2. Get all menus (all days, all meals)
