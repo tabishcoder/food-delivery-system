@@ -137,6 +137,8 @@ export const getCurrentDinner = async (req, res) => {
       new Date().toLocaleString("en-US", { timeZone: "Asia/Karachi" })
     );
     const currentHour = pkNow.getHours();
+    const currentMinute = pkNow.getMinutes();
+    const currentSecond = pkNow.getSeconds();
 
     /* ---------------- CONFIG ---------------- */
     let config = await Config.findOne();
@@ -160,6 +162,11 @@ export const getCurrentDinner = async (req, res) => {
         dinnerDate: null,
         status: "HIDDEN_BY_ADMIN",
         message: "Dinner is currently unavailable.",
+        serverTime: {
+          hour: currentHour,
+          minute: currentMinute,
+          second: currentSecond,
+        },
       });
     }
 
@@ -183,6 +190,11 @@ export const getCurrentDinner = async (req, res) => {
         dinnerDate: null,
         status: "ORDERS_CLOSED",
         message: "Orders are closed for today. Please check back later.",
+        serverTime: {
+          hour: currentHour,
+          minute: currentMinute,
+          second: currentSecond,
+        },
       });
     }
 
@@ -229,7 +241,7 @@ export const getCurrentDinner = async (req, res) => {
       timeZone: "Asia/Karachi",
     });
 
-    /* ---------------- RESPONSE (UNCHANGED) ---------------- */
+    /* ---------------- RESPONSE (UNCHANGED) + SERVER TIME ---------------- */
     return res.json({
       success: true,
       data: menu?.items || [],
@@ -238,6 +250,11 @@ export const getCurrentDinner = async (req, res) => {
       nextDinnerDisplayHour,
       status,
       message,
+      serverTime: {
+        hour: currentHour,
+        minute: currentMinute,
+        second: currentSecond,
+      },
     });
   } catch (err) {
     console.error("❌ getCurrentDinner error:", err);
@@ -247,7 +264,6 @@ export const getCurrentDinner = async (req, res) => {
     });
   }
 };
-
 
 
 // 2. Get all menus (all days, all meals)
