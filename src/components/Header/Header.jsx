@@ -28,7 +28,7 @@ const ModernHero = () => {
         {/* Brand Text */}
         <p className="welcome-text">Welcome To</p>
         <h1 className="brand-name">
-          Ghar Ka <span>Khana</span>
+          Ghar Kaa <span>Khana</span>
         </h1>
 
         <p className="hero-subtitle">
