@@ -3,7 +3,7 @@ import { createSlice } from "@reduxjs/toolkit";
 const initialState = {
   token: localStorage.getItem("token") || "",
   backendUrl:
-    "http://localhost:4000", // or your real backend URL
+    "http://gharkaakhana-api-b6bdaaawcya9avhe.centralindia-01.azurewebsites.net", // or your real backend URL
 };
 
 const authSlice = createSlice({
