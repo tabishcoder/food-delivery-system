@@ -42,6 +42,7 @@ const CurrentDinner = () => {
     try {
       setLoading(true);
       const res = await axios.get(`${url}/api/menu/currentDinner`);
+      console.log(res);
       const items = res.data.data || [];
       const closingHour = res.data.orderClosingHour; // ✅ Correct
 
