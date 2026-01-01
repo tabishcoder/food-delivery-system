@@ -12,10 +12,10 @@ const Sidebar = () => {
         </NavLink>
         <NavLink to='list' className="sidebar-option">
           <img src={assets.order_icon} alt="" />
-          <p>List Items</p>
+          <p>List Orders</p>
         </NavLink>
         <NavLink to='settings' className="sidebar-option">
-          <img src={assets.parcel_icon} alt="" />
+          <img src={assets.admin} alt="" />
           <p>Settings</p>
         </NavLink>
       </div>

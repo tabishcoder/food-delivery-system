@@ -135,9 +135,19 @@ const List = ({ url }) => {
   });
 
   const groupedByArea = filteredOrders.reduce((acc, order) => {
-    const areaId = order.user?.areaId?._id || "unknown";
-    const areaName = order.user?.areaId?.name || "Unknown Area";
-    if (!acc[areaId]) acc[areaId] = { areaName, orders: [] };
+    // ❌ Skip orders with deleted user or missing area
+    if (!order.user || !order.user.areaId) return acc;
+
+    const areaId = order.user.areaId._id;
+    const areaName = order.user.areaId.name;
+
+    // ❌ Extra safety: skip "Unknown Area"
+    if (areaName === "Unknown Area") return acc;
+
+    if (!acc[areaId]) {
+      acc[areaId] = { areaName, orders: [] };
+    }
+
     acc[areaId].orders.push(order);
     return acc;
   }, {});
