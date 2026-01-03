@@ -34,7 +34,8 @@ export const getDeliveryTimeOfArea = async (req, res) => {
 
     res.json({
       success: true,
-      deliveryTime: area.deliveryTime, // e.g. "7:30 PM"
+      deliveryTime: area.deliveryTime,
+      area: area.name // e.g. "7:30 PM"
     });
   } catch (error) {
     console.error(error);

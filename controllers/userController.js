@@ -1,4 +1,5 @@
 import userModel from "../models/userModel.js";
+import areaModel from "../models/areaModel.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import nodemailer from "nodemailer";
@@ -213,7 +214,7 @@ export const getProfile = async (req, res) => {
 
 // ================= UPDATE PROFILE ===================
 export const updateProfile = async (req, res) => {
-  const { name, phone, oldPassword, newPassword, address, area } = req.body;
+  const { name, phone, oldPassword, newPassword, address, areaId } = req.body;
 
   try {
     const updates = {};
@@ -232,7 +233,20 @@ export const updateProfile = async (req, res) => {
     if (name) updates.name = name;
     if (phone) updates.phone = phone;
     if (address) updates.address = address;
-    if (area) updates.area = area;
+    if (areaId) {
+      const areaDoc = await areaModel.findById(areaId);
+
+      if (!areaDoc) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid area selected",
+        });
+      }
+
+      updates.areaId = areaDoc._id;
+      updates.area = areaDoc.name; // snapshot name
+    }
+
 
     // ----- Update password if provided -----
     if (newPassword) {
@@ -258,12 +272,12 @@ export const updateProfile = async (req, res) => {
 
       // Generate new token since password changed
       newToken = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
-        expiresIn: "7d",
+        expiresIn: "60d",
       });
     }
 
     // If nothing to update
-    if (!name && !phone && !newPassword && !address && !area) {
+    if (!name && !phone && !newPassword && !address && !areaId) {
       return res.status(400).json({
         success: false,
         message: "No valid fields provided to update",

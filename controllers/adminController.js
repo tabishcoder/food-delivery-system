@@ -28,7 +28,7 @@ export const loginAdmin = async (req, res) => {
 
     // generate token
     const token = jwt.sign({ id: admin._id }, process.env.JWT_SECRET, {
-      expiresIn: "7d",
+      expiresIn: "1d",
     });
 
     res.json({
