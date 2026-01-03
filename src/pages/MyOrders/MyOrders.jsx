@@ -180,7 +180,7 @@ const MyOrders = () => {
             {filter === "delivered" && (
               <>
                 <h3>Congratulations 🎉</h3>
-                <p>Your order has been successfully delivered.</p>
+                <p>Your delivered orders will come here</p>
               </>
             )}
 

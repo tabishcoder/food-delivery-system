@@ -8,16 +8,17 @@ const SignupForm = ({ url, setShowLogin, setCurrentView }) => {
     name: "",
     email: "",
     phone: "",
-    area: "", // area name (UI)
-    areaId: "", // area ObjectId (backend logic)
+    area: "", // UI snapshot
+    areaId: "", // backend-safe ID
     password: "",
   });
 
   const [areas, setAreas] = useState([]);
   const [otpSent, setOtpSent] = useState(false);
   const [otpData, setOtpData] = useState({ email: "", otp: "" });
+  const [sendingOtp, setSendingOtp] = useState(false); // 🔐 LOCK
 
-  // 🔹 Fetch areas
+  /* ================= FETCH AREAS ================= */
   useEffect(() => {
     const fetchAreas = async () => {
       try {
@@ -36,11 +37,10 @@ const SignupForm = ({ url, setShowLogin, setCurrentView }) => {
     fetchAreas();
   }, [url]);
 
-  // 🔹 Normal inputs
+  /* ================= INPUT HANDLERS ================= */
   const onChangeHandler = (e) =>
-    setData({ ...data, [e.target.name]: e.target.value });
+    setData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
 
-  // 🔹 Area dropdown handler (IMPORTANT)
   const handleAreaChange = (e) => {
     const selectedAreaId = e.target.value;
     const selectedArea = areas.find((a) => a._id === selectedAreaId);
@@ -49,13 +49,15 @@ const SignupForm = ({ url, setShowLogin, setCurrentView }) => {
 
     setData((prev) => ({
       ...prev,
-      areaId: selectedArea._id, // ✅ backend-safe
-      area: selectedArea.name, // ✅ UI-friendly
+      areaId: selectedArea._id,
+      area: selectedArea.name,
     }));
   };
 
-  // 🔹 Send OTP
+  /* ================= SEND OTP ================= */
   const sendOtp = async () => {
+    if (sendingOtp) return; // 🛑 HARD GUARD
+
     const { name, email, phone, password, area, areaId } = data;
     if (!name || !email || !phone || !password || !area || !areaId) {
       toast.error("All fields including Area are required!");
@@ -63,6 +65,8 @@ const SignupForm = ({ url, setShowLogin, setCurrentView }) => {
     }
 
     try {
+      setSendingOtp(true);
+
       const res = await axios.post(`${url}/api/user/send-otp`, data);
 
       if (res.data.success) {
@@ -70,16 +74,17 @@ const SignupForm = ({ url, setShowLogin, setCurrentView }) => {
         setOtpData({ email, otp: "" });
         setOtpSent(true);
       } else {
-        toast.error(res.data.message);
+        toast.error(res.data.message || "Failed to send OTP");
       }
     } catch (error) {
       console.error(error);
       toast.error("Failed to send OTP");
+    } finally {
+      setSendingOtp(false);
     }
   };
 
-  
-
+  /* ================= RENDER ================= */
   return !otpSent ? (
     <div className="auth-form">
       <h5
@@ -92,7 +97,6 @@ const SignupForm = ({ url, setShowLogin, setCurrentView }) => {
           textAlign: "center",
         }}
       >
-        {" "}
         Welcome To__ گھر کا کھانا
       </h5>
 
@@ -103,6 +107,7 @@ const SignupForm = ({ url, setShowLogin, setCurrentView }) => {
         placeholder="Your Name"
         value={data.name}
         onChange={onChangeHandler}
+        disabled={sendingOtp}
       />
 
       <input
@@ -110,6 +115,7 @@ const SignupForm = ({ url, setShowLogin, setCurrentView }) => {
         placeholder="Email"
         value={data.email}
         onChange={onChangeHandler}
+        disabled={sendingOtp}
       />
 
       <input
@@ -117,10 +123,15 @@ const SignupForm = ({ url, setShowLogin, setCurrentView }) => {
         placeholder="Phone Number e.g. +923001234567"
         value={data.phone}
         onChange={onChangeHandler}
+        disabled={sendingOtp}
       />
 
-      {/* ✅ AREA DROPDOWN */}
-      <select value={data.areaId} onChange={handleAreaChange}>
+      {/* AREA DROPDOWN */}
+      <select
+        value={data.areaId}
+        onChange={handleAreaChange}
+        disabled={sendingOtp}
+      >
         <option value="">Select Area</option>
         {areas.map((a) => (
           <option key={a._id} value={a._id}>
@@ -135,13 +146,18 @@ const SignupForm = ({ url, setShowLogin, setCurrentView }) => {
         placeholder="Password"
         value={data.password}
         onChange={onChangeHandler}
+        disabled={sendingOtp}
       />
 
-      <button onClick={sendOtp}>Send OTP</button>
+      <button onClick={sendOtp} disabled={sendingOtp}>
+        {sendingOtp ? "Sending OTP..." : "Send OTP"}
+      </button>
 
       <p className="auth-link">
         Already have an account?{" "}
-        <span onClick={() => setCurrentView("login")}>Login here</span>
+        <span onClick={() => !sendingOtp && setCurrentView("login")}>
+          Login here
+        </span>
       </p>
     </div>
   ) : (

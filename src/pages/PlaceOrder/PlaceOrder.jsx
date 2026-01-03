@@ -26,26 +26,20 @@ const PlaceOrder = () => {
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [user, setUser] = useState(null);
   const [deliveryTime, setDeliveryTime] = useState("");
-   const fetchDeliveryTime = async () => {
-      try {
-        const res = await axios.get(`${url}/api/orders/delivery-time`, {
-          headers: { token },
-        });
-        if (res.data.success) setDeliveryTime(res.data.deliveryTime || "");
-      } catch (err) {
-        console.error(err);
-        toast.error("Failed to fetch delivery time");
-      }
-    };
+  const [placingOrder, setPlacingOrder] = useState(false); // 🔒 LOCK
+
+  // ================= DELIVERY TIME =================
   const getDeliveryRange = (timeStr, addMinutes = 30) => {
     if (!timeStr) return "";
     const [time, period] = timeStr.split(" ");
     let [hours, minutes] = time.split(":").map(Number);
     if (period === "PM" && hours !== 12) hours += 12;
     if (period === "AM" && hours === 12) hours = 0;
+
     const startDate = new Date();
     startDate.setHours(hours, minutes, 0, 0);
     const endDate = new Date(startDate.getTime() + addMinutes * 60000);
+
     const format = (date) => {
       let h = date.getHours();
       const m = date.getMinutes().toString().padStart(2, "0");
@@ -53,8 +47,10 @@ const PlaceOrder = () => {
       h = h % 12 || 12;
       return `${h}:${m} ${p}`;
     };
+
     return `${format(startDate)} – ${format(endDate)}`;
   };
+
   useEffect(() => {
     if (!token) return;
 
@@ -64,18 +60,15 @@ const PlaceOrder = () => {
           headers: { token },
         });
         if (res.data.success) setDeliveryTime(res.data.deliveryTime || "");
-        
       } catch (err) {
-        console.error(err);
-        toast.error(
-          err?.response?.data?.message || "Failed to fetch delivery time"
-        );
+        toast.error("Failed to fetch delivery time");
       }
     };
 
     loadDeliveryTime();
   }, [token, url]);
 
+  // ================= BILL SAFETY =================
   useEffect(() => {
     if (!bill) {
       toast.error("Please review cart first");
@@ -83,9 +76,10 @@ const PlaceOrder = () => {
     }
   }, [bill, navigate]);
 
-  // Load user profile
+  // ================= LOAD USER =================
   useEffect(() => {
     if (!token) return;
+
     const loadUser = async () => {
       try {
         const res = await axios.get(`${url}/api/user/me`, {
@@ -96,13 +90,17 @@ const PlaceOrder = () => {
         toast.error("Error loading profile");
       }
     };
+
     loadUser();
   }, [token, url]);
 
+  // ================= PLACE ORDER =================
   const placeOrder = async (e) => {
     e.preventDefault();
+    if (placingOrder) return; // 🛑 HARD GUARD
+
     if (!totalAmount) return toast.error("Cart is empty!");
-    if (!user?.address) return toast.info("Please Add Your Address First!");
+    if (!user?.address) return toast.info("Please add your address first!");
 
     const allFoods = [...food_list, ...currentDinner];
 
@@ -127,13 +125,17 @@ const PlaceOrder = () => {
     };
 
     try {
+      setPlacingOrder(true);
+
       const response = await axios.post(`${url}/api/orders/place`, orderData, {
         headers: { token },
       });
+
       if (response.data.success) {
         toast.success("Order placed successfully!");
         dispatch(clearCart());
-        if (dinnerDate)
+
+        if (dinnerDate) {
           dispatch(
             setActiveOrder({
               orderId: response.data.data._id,
@@ -141,36 +143,45 @@ const PlaceOrder = () => {
               dinnerDate,
             })
           );
+        }
+
         navigate("/myorders");
-      } else toast.error(response.data.message || "Failed to place order");
+      } else {
+        toast.error(response.data.message || "Failed to place order");
+      }
     } catch (err) {
-      console.error(err);
-     const backendMsg =
-       err?.response?.data?.message ||
-       "Something went wrong while placing the order";
-     toast.error(backendMsg);
+      const backendMsg =
+        err?.response?.data?.message ||
+        "Something went wrong while placing the order";
+      toast.error(backendMsg);
+    } finally {
+      setPlacingOrder(false);
     }
   };
 
   return (
     <div className="app place-order-container">
-      {/* LEFT SIDE: USER INFO */}
+      {/* LEFT SIDE */}
       <div className="user-info">
         <h2 className="title">Delivery Information</h2>
 
         <div className="info-item">
           <label>Deliver To</label>
           <p>{user?.address || "No address saved"}</p>
-          <button onClick={() => setShowAddressModal(true)}>Edit</button>
+          <button
+            onClick={() => setShowAddressModal(true)}
+            disabled={placingOrder}
+          >
+            Edit
+          </button>
         </div>
-        <div>
-          {deliveryTime && (
-            <p className="delivery-time">
-              Estimated delivery:{" "}
-              <strong>{getDeliveryRange(deliveryTime)}</strong>
-            </p>
-          )}
-        </div>
+
+        {deliveryTime && (
+          <p className="delivery-time">
+            Estimated delivery:{" "}
+            <strong>{getDeliveryRange(deliveryTime)}</strong>
+          </p>
+        )}
 
         <div className="info-item">
           <label>Phone</label>
@@ -178,7 +189,7 @@ const PlaceOrder = () => {
         </div>
       </div>
 
-      {/* RIGHT SIDE: ORDER SUMMARY */}
+      {/* RIGHT SIDE */}
       <div className="order-summary">
         <div className="payment-card">
           <h3>Payment Method</h3>
@@ -211,9 +222,17 @@ const PlaceOrder = () => {
           </div>
         </div>
 
-        <button className="place-order-btn" onClick={placeOrder}>
+        <button
+          className="place-order-btn"
+          onClick={placeOrder}
+          disabled={placingOrder}
+        >
           <FaShoppingCart className="buy-icon" />
-          <span>Confirm Order - PKR {bill.total}</span>
+          <span>
+            {placingOrder
+              ? "Placing Order..."
+              : `Confirm Order - PKR ${bill.total}`}
+          </span>
         </button>
       </div>
 
