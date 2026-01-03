@@ -7,9 +7,8 @@ const UpdateAreaModal = ({ user, close, refresh }) => {
   const { token, backendUrl: url } = useSelector((state) => state.auth);
 
   const [areas, setAreas] = useState([]);
-  const [selectedArea, setSelectedArea] = useState(user.area);
+  const [selectedAreaId, setSelectedAreaId] = useState(user.areaId || "");
 
-  // Fetch areas from backend
   useEffect(() => {
     const fetchAreas = async () => {
       try {
@@ -17,7 +16,7 @@ const UpdateAreaModal = ({ user, close, refresh }) => {
         if (res.data.success) {
           setAreas(res.data.areas);
         }
-      } catch (err) {
+      } catch {
         toast.error("Failed to load areas");
       }
     };
@@ -29,13 +28,19 @@ const UpdateAreaModal = ({ user, close, refresh }) => {
     try {
       const res = await axios.patch(
         `${url}/api/user/update`,
-        { area: selectedArea },
+        { areaId: selectedAreaId },
         { headers: { token } }
       );
 
       if (res.data.success) {
         toast.success("Area updated");
-        refresh((prev) => ({ ...prev, area: selectedArea }));
+
+        refresh((prev) => ({
+          ...prev,
+          areaId: selectedAreaId,
+          area: res.data.data.area, // updated name from backend
+        }));
+
         close();
       } else {
         toast.error(res.data.message);
@@ -51,12 +56,12 @@ const UpdateAreaModal = ({ user, close, refresh }) => {
         <h3>Edit Area</h3>
 
         <select
-          value={selectedArea}
-          onChange={(e) => setSelectedArea(e.target.value)}
+          value={selectedAreaId}
+          onChange={(e) => setSelectedAreaId(e.target.value)}
         >
           <option value="">Select Area</option>
           {areas.map((a) => (
-            <option key={a._id} value={a.name}>
+            <option key={a._id} value={a._id}>
               {a.name}
             </option>
           ))}

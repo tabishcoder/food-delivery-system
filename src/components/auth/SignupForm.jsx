@@ -23,7 +23,6 @@ const SignupForm = ({ url, setShowLogin, setCurrentView }) => {
       try {
         const res = await axios.get(`${url}/api/user/areas`);
         if (res.data.success) {
-          console.log(res.data.areas, "areas are:");
           setAreas(res.data.areas || []);
         } else {
           toast.error("Failed to load areas");
@@ -58,7 +57,6 @@ const SignupForm = ({ url, setShowLogin, setCurrentView }) => {
   // 🔹 Send OTP
   const sendOtp = async () => {
     const { name, email, phone, password, area, areaId } = data;
-
     if (!name || !email || !phone || !password || !area || !areaId) {
       toast.error("All fields including Area are required!");
       return;

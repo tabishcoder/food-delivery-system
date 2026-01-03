@@ -64,6 +64,7 @@ const PlaceOrder = () => {
           headers: { token },
         });
         if (res.data.success) setDeliveryTime(res.data.deliveryTime || "");
+        
       } catch (err) {
         console.error(err);
         toast.error(

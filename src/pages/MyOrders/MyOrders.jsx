@@ -22,18 +22,18 @@ const MyOrders = () => {
   const [deliveryTime, setDeliveryTime] = useState("");
   const [orders, setLocalOrders] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [filter, setFilter] = useState("placed"); // default to placed
+  const [filter, setFilter] = useState("placed");
   const [refreshFlag, setRefreshFlag] = useState(0);
-
-  // fetch delivery time
+  
+  const url1 =
+    "https://img.icons8.com/?size=100&id=wx8uPx8fpvDL&format=png&color=000000";
   const fetchDeliveryTime = async () => {
     try {
       const res = await axios.get(`${url}/api/orders/delivery-time`, {
         headers: { token },
       });
       if (res.data.success) setDeliveryTime(res.data.deliveryTime || "");
-    } catch (err) {
-      console.error(err);
+    } catch {
       toast.error("Failed to fetch delivery time");
     }
   };
@@ -44,9 +44,11 @@ const MyOrders = () => {
       const res = await axios.get(`${url}/api/orders/my-orders`, {
         headers: { token },
       });
+
       if (res.data.success) {
         setLocalOrders(res.data.data || []);
         dispatch(setOrders(res.data.data || []));
+
         const active = (res.data.data || []).find(
           (o) => o.status === "placed" && o.deliveryDate === currentDinnerDate
         );
@@ -55,8 +57,7 @@ const MyOrders = () => {
         setLocalOrders([]);
         dispatch(setOrders([]));
       }
-    } catch (err) {
-      console.error("Error fetching orders", err);
+    } catch {
       toast.error("Failed to fetch orders");
     } finally {
       setLoading(false);
@@ -70,14 +71,14 @@ const MyOrders = () => {
     }
   }, [token, refreshFlag]);
 
-  // filtered list
-  const filteredOrders = useMemo(() => {
-    return orders.filter((o) => o.status === filter);
-  }, [orders, filter]);
+  const filteredOrders = useMemo(
+    () => orders.filter((o) => o.status === filter),
+    [orders, filter]
+  );
 
   const handleEditOrder = async (order) => {
     const ok = window.confirm(
-      `Edit this order?\nThis will delete the existing order and load items into your cart.`
+      "Edit this order?\nThis will delete the existing order and load items into your cart."
     );
     if (!ok) return;
 
@@ -86,49 +87,47 @@ const MyOrders = () => {
         headers: { token },
       });
 
-      const normalized = order.items.map((item) => ({
-        productId: item._id,
-        quantity: item.quantity,
-        name: item.name,
-        price: item.price,
-      }));
+      dispatch(
+        setCartItems(
+          order.items.map((i) => ({
+            productId: i._id,
+            quantity: i.quantity,
+            name: i.name,
+            price: i.price,
+          }))
+        )
+      );
 
-      dispatch(setCartItems(normalized));
       dispatch(removeOrder(order._id));
       dispatch(setActiveOrder(null));
-
-      toast.success("Order deleted and loaded into cart!");
+      toast.success("Order loaded into cart");
       setRefreshFlag((f) => f + 1);
       navigate("/");
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to edit order.");
+    } catch {
+      toast.error("Failed to edit order");
     }
   };
-
-  const handleRefresh = () => setRefreshFlag((f) => f + 1);
 
   const getDeliveryRange = (timeStr, addMinutes = 30) => {
     if (!timeStr) return "";
     const [time, period] = timeStr.split(" ");
-    let [hours, minutes] = time.split(":").map(Number);
-    if (period === "PM" && hours !== 12) hours += 12;
-    if (period === "AM" && hours === 12) hours = 0;
-    const startDate = new Date();
-    startDate.setHours(hours, minutes, 0, 0);
-    const endDate = new Date(startDate.getTime() + addMinutes * 60000);
-    const format = (date) => {
-      let h = date.getHours();
-      const m = date.getMinutes().toString().padStart(2, "0");
-      const p = h >= 12 ? "PM" : "AM";
-      h = h % 12 || 12;
-      return `${h}:${m} ${p}`;
-    };
-    return `${format(startDate)} – ${format(endDate)}`;
-  };
+    let [h, m] = time.split(":").map(Number);
+    if (period === "PM" && h !== 12) h += 12;
+    if (period === "AM" && h === 12) h = 0;
 
-  const formatCurrency = (num) =>
-    typeof num === "number" ? num.toLocaleString("en-IN") : num;
+    const start = new Date();
+    start.setHours(h, m, 0, 0);
+    const end = new Date(start.getTime() + addMinutes * 60000);
+
+    const fmt = (d) => {
+      let hr = d.getHours();
+      const min = d.getMinutes().toString().padStart(2, "0");
+      const p = hr >= 12 ? "PM" : "AM";
+      hr = hr % 12 || 12;
+      return `${hr}:${min} ${p}`;
+    };
+    return `${fmt(start)} – ${fmt(end)}`;
+  };
 
   return (
     <div className="my-orders">
@@ -144,25 +143,19 @@ const MyOrders = () => {
         </div>
 
         <div className="controls">
-          <div
-            className="filter-group"
-            role="tablist"
-            aria-label="Order filters"
-          >
+          <div className="filter-group">
             {["placed", "delivered", "rejected"].map((f) => (
               <button
                 key={f}
                 className={`filter-btn ${filter === f ? "active" : ""}`}
                 onClick={() => setFilter(f)}
-                aria-pressed={filter === f}
               >
                 {f.charAt(0).toUpperCase() + f.slice(1)}
               </button>
             ))}
             <button
-              className="icon-btn refresh-btn"
-              title="Refresh"
-              onClick={handleRefresh}
+              className="icon-btn"
+              onClick={() => setRefreshFlag((f) => f + 1)}
             >
               ⟳
             </button>
@@ -170,23 +163,42 @@ const MyOrders = () => {
         </div>
       </header>
 
-      <main className="orders-main container">
+      <main className="container">
         {loading ? (
-          <div className="skeleton-list">Loading...</div>
+          <div className="skeleton-list">Loading…</div>
         ) : filteredOrders.length === 0 ? (
           <div className="no-orders card">
-            <img
-              src={assets.empty_orders}
-              alt="No orders"
-              className="empty-ill"
-            />
-            <h3>No orders yet</h3>
-            <p>Looks like you haven't placed any orders.</p>
+            <img src={url1} className="empty-ill" alt="" />
+
+            {filter === "placed" && (
+              <>
+                <h3>No active orders</h3>
+                <p>Looks like you haven’t placed an order yet.</p>
+              </>
+            )}
+
+            {filter === "delivered" && (
+              <>
+                <h3>Congratulations 🎉</h3>
+                <p>Your order has been successfully delivered.</p>
+              </>
+            )}
+
+            {filter === "rejected" && (
+              <>
+                <h3>Wow! 🙌</h3>
+                <p>You have no rejected orders.</p>
+              </>
+            )}
+
             <div className="cta-row">
               <button className="primary" onClick={() => navigate("/")}>
                 Order Now
               </button>
-              <button className="ghost" onClick={handleRefresh}>
+              <button
+                className="ghost"
+                onClick={() => setRefreshFlag((f) => f + 1)}
+              >
                 Refresh
               </button>
             </div>
@@ -196,11 +208,7 @@ const MyOrders = () => {
             {filteredOrders.map((order) => (
               <article className="order-card card" key={order._id}>
                 <div className="card-left">
-                  <img
-                    src={assets.parcel_icon}
-                    alt="parcel"
-                    className="order-img"
-                  />
+                  <img src={url1} className="order-img" alt="" />
                 </div>
 
                 <div className="card-body">
@@ -210,15 +218,15 @@ const MyOrders = () => {
                         .map((i) => `${i.name} x${i.quantity}`)
                         .join(", ")}
                     </h4>
-                    <div className={`status-badge status-${order.status}`}>
+                    <span className={`status-badge status-${order.status}`}>
                       {order.status}
-                    </div>
+                    </span>
                   </div>
 
                   <div className="meta-row">
                     <div className="meta-item">
                       <small>Dinner Date</small>
-                      <strong>{order.deliveryDate || "-"}</strong>
+                      <strong>{order.deliveryDate}</strong>
                     </div>
 
                     <div className="meta-item">
@@ -228,13 +236,13 @@ const MyOrders = () => {
 
                     <div className="meta-item">
                       <small>Total</small>
-                      <strong>Rs {formatCurrency(order.totalAmount)}</strong>
+                      <strong>Rs {order.totalAmount}</strong>
                     </div>
                   </div>
 
                   <div className="card-actions">
-                    {order.deliveryDate === currentDinnerDate &&
-                      order.status === "placed" && (
+                    {order.status === "placed" &&
+                      order.deliveryDate === currentDinnerDate && (
                         <button
                           className="btn edit-btn"
                           onClick={() => handleEditOrder(order)}
@@ -242,7 +250,10 @@ const MyOrders = () => {
                           Edit
                         </button>
                       )}
-                    <button className="btn outline" onClick={handleRefresh}>
+                    <button
+                      className="btn outline"
+                      onClick={() => setRefreshFlag((f) => f + 1)}
+                    >
                       Refresh
                     </button>
                   </div>

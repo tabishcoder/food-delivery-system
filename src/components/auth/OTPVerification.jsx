@@ -16,11 +16,11 @@ const OTPVerification = ({ otpData, url, onVerified }) => {
       });
 
      if (res.data.success) {
-       console.log("OTP TOKEN FROM API:", res.data.token);
+       
 
        dispatch(setToken(res.data.token));
 
-       console.log("LS AFTER DISPATCH:", localStorage.getItem("token"));
+       
 
        toast.success("Account verified & logged in 🎉");
        onVerified?.();

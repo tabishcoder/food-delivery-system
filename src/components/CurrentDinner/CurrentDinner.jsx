@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import  { useEffect, useState, useMemo } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 import { useSelector, useDispatch } from "react-redux";
@@ -42,7 +42,7 @@ const CurrentDinner = () => {
     try {
       setLoading(true);
       const res = await axios.get(`${url}/api/menu/currentDinner`);
-      console.log(res);
+     
       const items = res.data.data || [];
       const closingHour = res.data.orderClosingHour; // ✅ Correct
 
@@ -141,9 +141,9 @@ const CurrentDinner = () => {
       {isLocked && (
         <div className="locked-banner">
           🔒 You already placed today’s order
-          <span>
+          <div>
             Go to <strong>My Orders → Edit</strong> to modify
-          </span>
+          </div>
         </div>
       )}
 
