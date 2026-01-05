@@ -29,6 +29,47 @@ const List = ({ url }) => {
     }
   };
 
+  // ================== EXPORT KITCHEN LIST ==================
+  const exportKitchenList = () => {
+    // Only consider placed orders
+    const placedOrders = orders.filter((order) => order.status === "placed");
+    if (placedOrders.length === 0) {
+      toast.error("No placed orders to generate kitchen list");
+      return;
+    }
+
+    // Aggregate items and counts
+    const itemCountMap = new Map();
+    placedOrders.forEach((order) => {
+      order.items.forEach((item) => {
+        if (itemCountMap.has(item.name)) {
+          itemCountMap.set(
+            item.name,
+            itemCountMap.get(item.name) + Number(item.quantity)
+          );
+        } else {
+          itemCountMap.set(item.name, Number(item.quantity));
+        }
+      });
+    });
+
+    // Convert map to array for Excel
+    const kitchenListData = Array.from(itemCountMap.entries()).map(
+      ([name, quantity]) => ({ Item: name, Quantity: quantity })
+    );
+
+    const worksheet = XLSX.utils.json_to_sheet(kitchenListData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Kitchen List");
+
+    XLSX.writeFile(
+      workbook,
+      `Kitchen_List_${new Date().toLocaleDateString()}.xlsx`
+    );
+
+    toast.success("Kitchen list generated successfully!");
+  };
+
   const updateStatus = async (orderId, status) => {
     let reason = "";
     if (status === "rejected") {
@@ -77,50 +118,17 @@ const List = ({ url }) => {
     }
   };
 
-  const exportToExcel = (areaName, areaOrders, onlyPlaced = false) => {
-    const filteredOrders = onlyPlaced
-      ? areaOrders.filter((order) => order.status === "placed")
-      : areaOrders;
-
-    if (filteredOrders.length === 0) {
-      toast.error("No orders found matching this criteria");
-      return;
-    }
-
-    const data = filteredOrders.map((order) => ({
-      Customer: order.user?.name,
-      Phone: order.user?.phone,
-      Address: order.user?.address,
-      Items: order.items.map((i) => `${i.name} x ${i.quantity}`).join(", "),
-      Total: order.totalAmount,
-      Status: order.status.toUpperCase(),
-      "Delivery Date": order.deliveryDate,
-      "Order Date": new Date(order.createdAt).toLocaleDateString(),
-    }));
-
-    const worksheet = XLSX.utils.json_to_sheet(data);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Orders");
-
-    const fileName = onlyPlaced ? `${areaName}_PLACED_ONLY` : `${areaName}_ALL`;
-    XLSX.writeFile(
-      workbook,
-      `${fileName}_${new Date().toLocaleDateString()}.xlsx`
-    );
-  };
-
   useEffect(() => {
     if (!admin || !token) navigate("/");
     fetchOrders();
   }, [admin, token]);
 
-  // Filter orders by selected date
   // Filter orders by selected delivery date
   const filteredOrders = orders.filter((order) => {
     if (!order.deliveryDate) return false;
     const orderDate = new Date(order.deliveryDate);
     const orderYear = orderDate.getFullYear();
-    const orderMonth = orderDate.getMonth() + 1; // months are 0-indexed
+    const orderMonth = orderDate.getMonth() + 1;
     const orderDay = orderDate.getDate();
 
     const [selectedYear, selectedMonth, selectedDay] = selectedDate
@@ -135,19 +143,14 @@ const List = ({ url }) => {
   });
 
   const groupedByArea = filteredOrders.reduce((acc, order) => {
-    // ❌ Skip orders with deleted user or missing area
     if (!order.user || !order.user.areaId) return acc;
-
     const areaId = order.user.areaId._id;
     const areaName = order.user.areaId.name;
-
-    // ❌ Extra safety: skip "Unknown Area"
     if (areaName === "Unknown Area") return acc;
 
     if (!acc[areaId]) {
       acc[areaId] = { areaName, orders: [] };
     }
-
     acc[areaId].orders.push(order);
     return acc;
   }, {});
@@ -170,6 +173,11 @@ const List = ({ url }) => {
         </div>
         <button className="refresh-btn" onClick={fetchOrders}>
           🔄 Refresh
+        </button>
+
+        {/* ================= KITCHEN LIST BUTTON ================= */}
+        <button className="kitchen-list-btn" onClick={exportKitchenList}>
+          🍳 Generate Kitchen List
         </button>
       </div>
 
@@ -198,22 +206,6 @@ const List = ({ url }) => {
                     ✅ Mark All Delivered
                   </button>
                 )}
-                <button
-                  className="export-btn placed-only"
-                  onClick={() =>
-                    exportToExcel(areaData.areaName, areaData.orders, true)
-                  }
-                >
-                  📝 Export Placed Only
-                </button>
-                <button
-                  className="export-btn"
-                  onClick={() =>
-                    exportToExcel(areaData.areaName, areaData.orders, false)
-                  }
-                >
-                  📥 Export All
-                </button>
               </div>
             </div>
 
