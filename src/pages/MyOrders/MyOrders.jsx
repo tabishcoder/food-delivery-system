@@ -33,10 +33,21 @@ const MyOrders = () => {
         headers: { token },
       });
       if (res.data.success) setDeliveryTime(res.data.deliveryTime || "");
-    } catch {
-      toast.error("Failed to fetch delivery time");
+    } catch (error) {
+      // Check if server sent a response
+      if (
+        error.response &&
+        error.response.data &&
+        error.response.data.message
+      ) {
+        toast.error(error.response.data.message);
+      } else {
+        toast.error("Something went wrong");
+      }
+      console.error(error); // optional, for debugging
     }
   };
+
 
   const fetchOrders = async () => {
     try {

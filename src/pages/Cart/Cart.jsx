@@ -24,35 +24,43 @@ const Cart = () => {
   const allItems = [...food_list, ...currentDinner, ...orderEditItems];
 
   // ================= CALCULATE BILL =================
-  useEffect(() => {
-    const calculateBill = async () => {
-      if (!token || Object.keys(cartItems).length === 0) {
-        setBill(null);
-        return;
-      }
+ useEffect(() => {
+   const calculateBill = async () => {
+     if (!token || Object.keys(cartItems).length === 0) {
+       setBill(null);
+       return;
+     }
 
-      try {
-        setLoadingBill(true);
-        const res = await axios.post(
-          `${backendUrl}/api/orders/calculate`,
-          { cartItems },
-          { headers: { token } }
-        );
+     try {
+       setLoadingBill(true);
+       const res = await axios.post(
+         `${backendUrl}/api/orders/calculate`,
+         { cartItems },
+         { headers: { token } }
+       );
 
-        if (res.data.success) {
-          setBill(res.data.bill);
-        } else {
-          toast.error(res.data.message || "Failed to calculate bill");
-        }
-      } catch (err) {
-        toast.error("Failed to calculate bill");
-      } finally {
-        setLoadingBill(false);
-      }
-    };
+       if (res.data.success) {
+         setBill(res.data.bill);
+       } else {
+         toast.error(res.data.message || "Failed to calculate bill");
+         setBill(null); // reset bill if error occurs
+       }
+     } catch (err) {
+       // Show exact backend message if available
+       if (err.response && err.response.data && err.response.data.message) {
+         toast.error(err.response.data.message);
+       } else {
+         toast.error("Failed to calculate bill");
+       }
+       setBill(null);
+     } finally {
+       setLoadingBill(false);
+     }
+   };
 
-    calculateBill();
-  }, [cartItems, token, backendUrl]);
+   calculateBill();
+ }, [cartItems, token, backendUrl]);
+
 
   // ================= CHECKOUT =================
   const handleCheckout = () => {

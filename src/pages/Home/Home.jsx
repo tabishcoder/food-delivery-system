@@ -1,25 +1,63 @@
-import React, { useRef } from "react";
+import React, { useRef, useEffect, useState } from "react";
 import "./Home.css";
 import Header from "../../components/Header/Header";
 import CurrentDinner from "../../components/CurrentDinner/CurrentDinner";
+import AnnouncementBanner from "../../components/AnnouncementBanner/AnnouncementBanner";
+import axios from "axios";
+import { useSelector } from "react-redux";
 
 const Home = () => {
   const currDinnerRef = useRef(null);
 
-  // Replace this with your actual phone number (including country code, no + or spaces)
+  // Redux
+  const token = useSelector((state) => state.auth.token);
+  const url = useSelector((state) => state.auth.backendUrl);
+
+  const [announcements, setAnnouncements] = useState([]);
+
+  useEffect(() => {
+    const fetchAnnouncements = async () => {
+      try {
+        const res = await axios.get(`${url}/api/user/announcements`, {
+          headers: { token },
+        });
+
+        if (res.data?.show) {
+          setAnnouncements(res.data.messages || []);
+        } else {
+          setAnnouncements([]);
+        }
+      } catch (error) {
+        console.error("Failed to fetch announcements", error);
+        setAnnouncements([]);
+      }
+    };
+
+    if (token && url) fetchAnnouncements();
+  }, [token, url]);
+
+  // 🚫 Check if service is blocked
+  const isServiceBlocked = announcements.some((msg) => msg.type === "blocked");
+
+  // WhatsApp Support
   const phoneNumber = "923706027652";
-  const message =
-    "Hi! I want help with ...";
+  const message = "Hi! I want help with ...";
 
   return (
     <div className="home-container">
       <Header currDinnerRef={currDinnerRef} />
 
-      <div ref={currDinnerRef}>
-        <CurrentDinner />
-      </div>
+      {/* 🔔 Announcements */}
+      <AnnouncementBanner messages={announcements} />
 
-      {/* Floating WhatsApp Button */}
+      {/* 🍽️ Current Dinner (only if service available) */}
+      {!isServiceBlocked && (
+        <div ref={currDinnerRef}>
+          <CurrentDinner />
+        </div>
+      )}
+
+      {/* 💬 WhatsApp Button */}
       <a
         href={`https://wa.me/${phoneNumber}?text=${encodeURIComponent(
           message
