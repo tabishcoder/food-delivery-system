@@ -11,6 +11,7 @@ import {
   bulkUpdateOrderStatus,
   getUserOrderHistory,
   toggleBlockUser,
+  getAllUsers,
  
 } from "../controllers/adminController.js";
 import { updateDinnerConfig } from "../controllers/configController.js";
@@ -19,7 +20,7 @@ const adminRouter = express.Router();
 
 
 adminRouter.post("/login", loginAdmin);
-
+adminRouter.get("/all-users", adminAuth, getAllUsers);
 // Menu management
 adminRouter.post("/menu", adminAuth, addMenu);
 adminRouter.patch("/menu/:id", adminAuth, updateMenu);

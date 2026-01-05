@@ -42,6 +42,14 @@ export const loginAdmin = async (req, res) => {
   }
 };
 
+export const getAllUsers = async(req, res)=>{
+  try {
+      const users = await userModel.find();
+      res.json({success: true, data: users});
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Failed to fetch users" });
+  }
+}
 
 
 
