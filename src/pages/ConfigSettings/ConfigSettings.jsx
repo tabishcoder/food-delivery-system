@@ -78,8 +78,10 @@ const ConfigSettings = ({ url }) => {
   };
 
   const fetchAreas = async () => {
+    // Fetch all areas (unblocked and blocked)
     const res = await axios.get(`${url}/api/user/areas`, headers);
-    setAreas(res.data.areas);
+    const blockedRes = await axios.get(`${url}/api/areas/blocked`, headers);
+    setAreas([...res.data.areas, ...blockedRes.data.areas]);
   };
 
   useEffect(() => {
@@ -102,13 +104,10 @@ const ConfigSettings = ({ url }) => {
     if (!closingTime || !nextTime) {
       return toast.error("Please select valid closing and next display times");
     }
-
     const closingHour = closingTime.getHours();
     const nextHour = nextTime.getHours();
-
     if (nextHour <= closingHour) {
-      toast.error("Next dinner display time must be after closing time");
-      return;
+      return toast.error("Next dinner display time must be after closing time");
     }
 
     await callApi(async () => {
@@ -121,7 +120,6 @@ const ConfigSettings = ({ url }) => {
         },
         headers
       );
-      console.log(closingHour);
       setConfig(res.data.config);
       toast.success("Dinner configuration updated");
     });
@@ -145,7 +143,6 @@ const ConfigSettings = ({ url }) => {
         res = await axios.post(`${url}/api/areas`, areaForm, headers);
         toast.success("Area added");
       }
-
       setAreaForm({
         _id: null,
         name: "",
@@ -167,10 +164,15 @@ const ConfigSettings = ({ url }) => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleDeleteArea = async (_id) => {
+  /* ---------------- TOGGLE BLOCK/UNBLOCK ---------------- */
+  const handleToggleBlock = async (area) => {
     await callApi(async () => {
-      await axios.delete(`${url}/api/areas/${_id}`, headers);
-      toast.success("Area deleted");
+      await axios.patch(
+        `${url}/api/areas/${area._id}/block`,
+        { block: !area.isBlocked },
+        headers
+      );
+      toast.success(!area.isBlocked ? "Area blocked" : "Area unblocked");
       fetchAreas();
     });
   };
@@ -187,7 +189,6 @@ const ConfigSettings = ({ url }) => {
       {/* Dinner Config */}
       <div className="section">
         <h3>Dinner Config</h3>
-
         <label>
           Order Closing Hour:
           <DatePicker
@@ -235,7 +236,6 @@ const ConfigSettings = ({ url }) => {
       {/* Area Form */}
       <div className="section">
         <h3>{isEditing ? "Edit Area" : "Add New Area"}</h3>
-
         <label>
           Area Name:
           <input
@@ -317,7 +317,6 @@ const ConfigSettings = ({ url }) => {
           />
         </label>
 
-        {/* Delivery Time */}
         <label>
           Delivery Time:
           <DatePicker
@@ -328,9 +327,10 @@ const ConfigSettings = ({ url }) => {
             }
             onChange={(date) => {
               if (!date) return;
-              const hours = date.getHours();
-              const minutes = date.getMinutes();
-              const formatted = format12Hour(hours, minutes);
+              const formatted = format12Hour(
+                date.getHours(),
+                date.getMinutes()
+              );
               setAreaForm((prev) => ({ ...prev, deliveryTime: formatted }));
             }}
             showTimeSelect
@@ -350,34 +350,59 @@ const ConfigSettings = ({ url }) => {
       {/* Existing Areas */}
       <div className="section">
         <h3>Existing Areas</h3>
-
-        {areas.length === 0 && <p>No areas added yet.</p>}
-
-        {areas.map((area) => (
-          <div key={area._id} className="area-card">
-            <h4>{area.name}</h4>
-            <p>Delivery Fee: {area.deliveryFee}</p>
-            <p>
-              Discount Except First Order:{" "}
-              {area.deliveryDiscountExceptFirstOrder}%
-            </p>
-            <p>Discount First Order: {area.deliveryDiscountFirstOrder}%</p>
-            <p>First Order Items Discount: {area.firstOrderDiscountOnItems}%</p>
-            <p>
-              Discount on All Items Except First Order:{" "}
-              {area.discountOnAllItemsExceptFirstOrder}%
-            </p>
-            <p>Delivery Time: {area.deliveryTime}</p>
-
-            <button onClick={() => handleEditArea(area)}>Edit</button>
-            <button
-              onClick={() => handleDeleteArea(area._id)}
-              disabled={loading}
+        {areas.length === 0 ? (
+          <p>No areas added yet.</p>
+        ) : (
+          areas.map((area) => (
+            <div
+              key={area._id}
+              className="area-card"
+              style={{
+                border: "2px solid",
+                borderColor: area.isBlocked ? "red" : "green",
+                padding: "10px",
+                marginBottom: "10px",
+                backgroundColor: area.isBlocked ? "#ffe6e6" : "#e6ffe6",
+              }}
             >
-              Delete
-            </button>
-          </div>
-        ))}
+              <h4>
+                {area.name}{" "}
+                {area.isBlocked && (
+                  <span style={{ color: "red", fontWeight: "bold" }}>
+                    (Blocked)
+                  </span>
+                )}
+              </h4>
+              <p>Delivery Fee: {area.deliveryFee}</p>
+              <p>
+                Discount Except First Order:{" "}
+                {area.deliveryDiscountExceptFirstOrder}%
+              </p>
+              <p>Discount First Order: {area.deliveryDiscountFirstOrder}%</p>
+              <p>
+                First Order Items Discount: {area.firstOrderDiscountOnItems}%
+              </p>
+              <p>
+                Discount on All Items Except First Order:{" "}
+                {area.discountOnAllItemsExceptFirstOrder}%
+              </p>
+              <p>Delivery Time: {area.deliveryTime}</p>
+
+              <button onClick={() => handleEditArea(area)}>Edit</button>
+              <button
+                onClick={() => handleToggleBlock(area)}
+                disabled={loading}
+                style={{
+                  backgroundColor: area.isBlocked ? "green" : "red",
+                  color: "white",
+                  marginLeft: "10px",
+                }}
+              >
+                {area.isBlocked ? "Unblock" : "Block"}
+              </button>
+            </div>
+          ))
+        )}
       </div>
     </div>
   );
