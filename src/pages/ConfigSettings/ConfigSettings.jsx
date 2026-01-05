@@ -24,6 +24,8 @@ const ConfigSettings = ({ url }) => {
     firstOrderDiscountOnItems: 0,
     discountOnAllItemsExceptFirstOrder: 0,
     deliveryTime: "",
+    announcementMessage: "", // ✅ NEW
+    announcementActive: false, // ✅ NEW
   });
 
   const [isEditing, setIsEditing] = useState(false);
@@ -131,18 +133,35 @@ const ConfigSettings = ({ url }) => {
     if (!areaForm.deliveryTime) return toast.error("Delivery time is required");
 
     await callApi(async () => {
+      // Flatten payload to match backend schema
+      const areaPayload = {
+        name: areaForm.name,
+        deliveryFee: areaForm.deliveryFee,
+        deliveryDiscountExceptFirstOrder:
+          areaForm.deliveryDiscountExceptFirstOrder,
+        deliveryDiscountFirstOrder: areaForm.deliveryDiscountFirstOrder,
+        firstOrderDiscountOnItems: areaForm.firstOrderDiscountOnItems,
+        discountOnAllItemsExceptFirstOrder:
+          areaForm.discountOnAllItemsExceptFirstOrder,
+        deliveryTime: areaForm.deliveryTime,
+        announcementMessage: areaForm.announcementMessage, // flat field
+        announcementActive: areaForm.announcementActive, // flat field
+      };
+
       let res;
       if (isEditing && areaForm._id) {
         res = await axios.patch(
           `${url}/api/areas/${areaForm._id}`,
-          areaForm,
+          areaPayload,
           headers
         );
         toast.success("Area updated");
       } else {
-        res = await axios.post(`${url}/api/areas`, areaForm, headers);
+        res = await axios.post(`${url}/api/areas`, areaPayload, headers);
         toast.success("Area added");
       }
+
+      // Reset form
       setAreaForm({
         _id: null,
         name: "",
@@ -152,17 +171,34 @@ const ConfigSettings = ({ url }) => {
         firstOrderDiscountOnItems: 0,
         discountOnAllItemsExceptFirstOrder: 0,
         deliveryTime: "",
+        announcementMessage: "",
+        announcementActive: false,
       });
       setIsEditing(false);
       fetchAreas();
     });
   };
 
+
+
   const handleEditArea = (area) => {
-    setAreaForm({ ...area });
+    setAreaForm({
+      _id: area._id,
+      name: area.name,
+      deliveryFee: area.deliveryFee,
+      deliveryDiscountExceptFirstOrder: area.deliveryDiscountExceptFirstOrder,
+      deliveryDiscountFirstOrder: area.deliveryDiscountFirstOrder,
+      firstOrderDiscountOnItems: area.firstOrderDiscountOnItems,
+      discountOnAllItemsExceptFirstOrder:
+        area.discountOnAllItemsExceptFirstOrder,
+      deliveryTime: area.deliveryTime,
+      announcementMessage: area.announcementMessage || "", // flat field
+      announcementActive: area.announcementActive || false, // flat field
+    });
     setIsEditing(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
+
 
   /* ---------------- TOGGLE BLOCK/UNBLOCK ---------------- */
   const handleToggleBlock = async (area) => {
@@ -342,6 +378,35 @@ const ConfigSettings = ({ url }) => {
           />
         </label>
 
+        <label>
+          Announcement Message:
+          <input
+            type="text"
+            value={areaForm.announcementMessage}
+            onChange={(e) =>
+              setAreaForm((prev) => ({
+                ...prev,
+                announcementMessage: e.target.value,
+              }))
+            }
+            placeholder="Optional: Enter admin announcement"
+          />
+        </label>
+
+        <label>
+          Announcement Active:
+          <input
+            type="checkbox"
+            checked={areaForm.announcementActive}
+            onChange={(e) =>
+              setAreaForm((prev) => ({
+                ...prev,
+                announcementActive: e.target.checked,
+              }))
+            }
+          />
+        </label>
+
         <button onClick={handleSaveArea} disabled={loading}>
           {isEditing ? "Update Area" : "Add Area"}
         </button>
@@ -387,6 +452,16 @@ const ConfigSettings = ({ url }) => {
                 {area.discountOnAllItemsExceptFirstOrder}%
               </p>
               <p>Delivery Time: {area.deliveryTime}</p>
+              {area.announcement?.message && (
+                <p>
+                  Announcement: {area.announcement.message}{" "}
+                  {area.announcement.isActive && (
+                    <span style={{ color: "green", fontWeight: "bold" }}>
+                      (Active)
+                    </span>
+                  )}
+                </p>
+              )}
 
               <button onClick={() => handleEditArea(area)}>Edit</button>
               <button
