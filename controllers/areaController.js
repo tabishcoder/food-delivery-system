@@ -58,15 +58,21 @@ export const getDeliveryTimeOfArea = async (req, res) => {
     console.error(error);
     res.status(500).json({
       success: false,
-      message: "Failed to fetch delivery time",
+      message: "Failed to fetch delivery time, try again",
     });
   }
 };
 
-// Add new area
 export const addArea = async (req, res) => {
   try {
     const data = req.body;
+
+    // Ensure announcement is a proper object
+    data.announcement = {
+      message: data.announcementMessage || "",
+      isActive: data.announcementActive || false,
+    };
+
     const existing = await Area.findOne({ name: data.name });
     if (existing)
       return res
@@ -86,6 +92,17 @@ export const updateArea = async (req, res) => {
   try {
     const { id } = req.params;
     const data = req.body;
+
+    // Ensure announcement object is updated
+    if (
+      data.announcementMessage !== undefined ||
+      data.announcementActive !== undefined
+    ) {
+      data.announcement = {
+        message: data.announcementMessage || "",
+        isActive: data.announcementActive || false,
+      };
+    }
 
     const updatedArea = await Area.findByIdAndUpdate(id, data, { new: true });
     if (!updatedArea)

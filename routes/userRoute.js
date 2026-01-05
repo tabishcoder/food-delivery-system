@@ -7,6 +7,7 @@ import {
   verifyForgotOtp,
   getProfile,
   updateProfile,
+  getUserAnnouncement,
 } from "../controllers/userController.js";
 import authMiddleware from "../middleware/auth.js";
 import  {getAreas}  from "../controllers/areaController.js";
@@ -28,4 +29,5 @@ userRouter.get("/me", authMiddleware, getProfile);
 userRouter.patch("/update",authMiddleware, updateProfile)
 userRouter.get("/areas",getAreas);
 
+userRouter.get("/announcements", authMiddleware, getUserAnnouncement);
 export default userRouter;

@@ -162,7 +162,6 @@ export const calculateCartTotal = async (req, res) => {
   try {
     const { cartItems } = req.body;
 
-    // ================= VALIDATION =================
     if (!cartItems || Object.keys(cartItems).length === 0) {
       return res.status(400).json({
         success: false,
@@ -172,10 +171,9 @@ export const calculateCartTotal = async (req, res) => {
 
     const user = await userModel.findById(req.user.id);
     if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found",
-      });
+      return res
+        .status(404)
+        .json({ success: false, message: "User not found" });
     }
 
     if (!user.areaId) {
@@ -187,23 +185,25 @@ export const calculateCartTotal = async (req, res) => {
 
     const areaConfig = await Area.findById(user.areaId);
     if (!areaConfig) {
-      return res.status(400).json({
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid delivery area" });
+    }
+
+    // ✅ Check if area is blocked
+    if (areaConfig.isBlocked) {
+      return res.status(403).json({
         success: false,
-        message: "Invalid delivery area",
+        message: "Service is not available in your area",
       });
     }
 
-    // ================= FIRST ORDER CHECK =================
-    const userOrdersCount = await orderModel.countDocuments({
-      user: user._id,
-    });
-
+    // Check first order
+    const userOrdersCount = await orderModel.countDocuments({ user: user._id });
     const isFirstOrder = userOrdersCount === 0;
 
-    // ================= FETCH MENU ITEMS =================
+    // Fetch all menu items
     const menus = await menuModel.find();
-
-    // Build item lookup map
     const itemMap = new Map();
     for (const menu of menus) {
       for (const item of menu.items) {
@@ -211,46 +211,37 @@ export const calculateCartTotal = async (req, res) => {
       }
     }
 
-    // ================= SUBTOTAL =================
+    // Calculate subtotal
     let subtotal = 0;
-
     for (const [itemId, qty] of Object.entries(cartItems)) {
       const item = itemMap.get(itemId);
-      if (!item) continue; // ignore invalid items safely
-
+      if (!item) continue;
       subtotal += item.price * qty;
     }
 
-    // ================= ITEM DISCOUNT =================
     const itemDiscountPercentage = isFirstOrder
       ? areaConfig.firstOrderDiscountOnItems
       : areaConfig.discountOnAllItemsExceptFirstOrder;
 
-    const itemsDiscountAmount =
-      (subtotal * itemDiscountPercentage) / 100;
+    const itemsDiscountAmount = (subtotal * itemDiscountPercentage) / 100;
 
-    // ================= DELIVERY =================
+    // Delivery fee
     const originalDeliveryFee = areaConfig.deliveryFee;
-
     let deliveryDiscountAmount = isFirstOrder
       ? areaConfig.deliveryDiscountFirstOrder
       : areaConfig.deliveryDiscountExceptFirstOrder;
-
     deliveryDiscountAmount = Math.min(
       deliveryDiscountAmount,
       originalDeliveryFee
     );
+    const finalDeliveryFee = originalDeliveryFee - deliveryDiscountAmount;
 
-    const finalDeliveryFee =
-      originalDeliveryFee - deliveryDiscountAmount;
-
-    // ================= FINAL TOTAL =================
+    // Final total
     const total = Math.max(
       subtotal - itemsDiscountAmount + finalDeliveryFee,
       0
     );
 
-    // ================= RESPONSE =================
     return res.json({
       success: true,
       bill: {
@@ -289,3 +280,4 @@ export const calculateCartTotal = async (req, res) => {
     });
   }
 };
+

@@ -313,3 +313,56 @@ export const updateProfile = async (req, res) => {
     });
   }
 };
+
+
+export const getUserAnnouncement = async (req, res) => {
+  try {
+    const userAreaId = req.user.areaId;
+
+    if (!userAreaId) {
+      return res.json({ show: false });
+    }
+
+    const area = await areaModel.findById(userAreaId);
+
+    if (!area) {
+      return res.json({ show: false });
+    }
+
+    const messages = [];
+
+    // 🚫 Area Blocked Message
+    if (area.isBlocked) {
+      messages.push({
+        type: "blocked",
+        message: "Service is currently unavailable in your area",
+      });
+    }
+
+    // 📢 Admin Announcement Message
+    if (
+      area.announcement?.isActive &&
+      area.announcement.message &&
+      area.announcement.message.trim()
+    ) {
+      messages.push({
+        type: "announcement",
+        message: area.announcement.message,
+      });
+    }
+
+    // ❌ Nothing to show
+    if (messages.length === 0) {
+      return res.json({ show: false });
+    }
+
+    // ✅ Send all applicable messages
+    return res.json({
+      show: true,
+      messages,
+    });
+  } catch (error) {
+    console.error("Announcement error:", error);
+    res.status(500).json({ show: false });
+  }
+};
