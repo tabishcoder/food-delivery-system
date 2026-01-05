@@ -1,9 +1,9 @@
 import Area from "../models/areaModel.js";
 
-// Get all areas
+// Get all areas (only unblocked)
 export const getAreas = async (req, res) => {
   try {
-    const areas = await Area.find();
+    const areas = await Area.find({ isBlocked: false }); // filter out blocked areas
     res.json({ success: true, areas });
   } catch (err) {
     console.error(err);
@@ -11,7 +11,16 @@ export const getAreas = async (req, res) => {
   }
 };
 
-
+export const getBlockedAreas = async (req, res) => {
+  try {
+    const areas = await Area.find({ isBlocked: true }); // filter out blocked areas
+    res.json({ success: true, areas });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ success: false, message: "Failed to fetch areas" });
+  }
+};
+// Get delivery time of a user's area
 export const getDeliveryTimeOfArea = async (req, res) => {
   try {
     const user = req.user; // from auth middleware
@@ -32,10 +41,18 @@ export const getDeliveryTimeOfArea = async (req, res) => {
       });
     }
 
+    // Check if area is blocked
+    if (area.isBlocked) {
+      return res.status(403).json({
+        success: false,
+        message: "This area is currently disabled",
+      });
+    }
+
     res.json({
       success: true,
       deliveryTime: area.deliveryTime,
-      area: area.name // e.g. "7:30 PM"
+      area: area.name,
     });
   } catch (error) {
     console.error(error);
@@ -45,7 +62,6 @@ export const getDeliveryTimeOfArea = async (req, res) => {
     });
   }
 };
-
 
 // Add new area
 export const addArea = async (req, res) => {
@@ -84,19 +100,32 @@ export const updateArea = async (req, res) => {
   }
 };
 
-// Delete area
-export const deleteArea = async (req, res) => {
+// Block / Unblock area
+export const toggleBlockArea = async (req, res) => {
   try {
     const { id } = req.params;
-    const deleted = await Area.findByIdAndDelete(id);
-    if (!deleted)
+    const { block } = req.body; // boolean: true = block, false = unblock
+
+    const area = await Area.findById(id);
+    if (!area)
       return res
         .status(404)
         .json({ success: false, message: "Area not found" });
 
-    res.json({ success: true, message: "Area deleted successfully" });
+    area.isBlocked = block;
+    await area.save();
+
+    res.json({
+      success: true,
+      message: block
+        ? "Area blocked successfully"
+        : "Area unblocked successfully",
+      area,
+    });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ success: false, message: "Failed to delete area" });
+    res
+      .status(500)
+      .json({ success: false, message: "Failed to update area status" });
   }
 };
