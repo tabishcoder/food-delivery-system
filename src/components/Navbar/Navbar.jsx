@@ -36,6 +36,7 @@ const Navbar = ({ setShowLogin }) => {
     dispatch(logoutAction());
     toast.success("Logout Successfully");
     navigate("/");
+     window.location.reload();
   };
 
   return (
@@ -119,6 +120,7 @@ const Navbar = ({ setShowLogin }) => {
               <hr />
               <li onClick={logout}>
                 <img src={assets.logout_icon} alt="" />
+
                 <p>Logout</p>
               </li>
             </ul>
