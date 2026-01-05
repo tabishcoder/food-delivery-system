@@ -1,0 +1,78 @@
+.all-users {
+    padding: 20px;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.all-users h2 {
+    text-align: center;
+    margin-bottom: 30px;
+    color: #222;
+}
+
+.area-section {
+    margin-bottom: 40px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 15px;
+    background-color: #fafafa;
+}
+
+.area-section h3 {
+    margin-bottom: 15px;
+    color: #333;
+    border-bottom: 1px solid #ccc;
+    padding-bottom: 5px;
+}
+
+.users-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 15px;
+}
+
+.user-card {
+    background-color: #fff;
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.user-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.user-card p {
+    margin: 5px 0;
+    font-size: 14px;
+    color: #333;
+}
+
+.role-admin {
+    color: #d9534f;
+    font-weight: bold;
+}
+
+.role-user {
+    color: #0275d8;
+    font-weight: bold;
+}
+
+.active {
+    color: #28a745;
+    font-weight: bold;
+}
+
+.blocked {
+    color: #dc3545;
+    font-weight: bold;
+}
+
+.loading-text {
+    text-align: center;
+    margin-top: 50px;
+    font-size: 18px;
+    color: #555;
+}
