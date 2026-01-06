@@ -9,12 +9,14 @@ import * as XLSX from "xlsx";
 const List = ({ url }) => {
   const navigate = useNavigate();
   const { token, admin } = useContext(StoreContext);
+
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedDate, setSelectedDate] = useState(
     new Date().toISOString().split("T")[0]
-  ); // YYYY-MM-DD format
+  );
 
+  // ================= FETCH ORDERS =================
   const fetchOrders = async () => {
     try {
       setLoading(true);
@@ -22,99 +24,10 @@ const List = ({ url }) => {
         headers: { token },
       });
       if (res.data.success) setOrders(res.data.data);
-    } catch (err) {
+    } catch {
       toast.error("Error fetching orders");
     } finally {
       setLoading(false);
-    }
-  };
-
-  // ================== EXPORT KITCHEN LIST ==================
-  const exportKitchenList = () => {
-    // Only consider placed orders
-    const placedOrders = orders.filter((order) => order.status === "placed");
-    if (placedOrders.length === 0) {
-      toast.error("No placed orders to generate kitchen list");
-      return;
-    }
-
-    // Aggregate items and counts
-    const itemCountMap = new Map();
-    placedOrders.forEach((order) => {
-      order.items.forEach((item) => {
-        if (itemCountMap.has(item.name)) {
-          itemCountMap.set(
-            item.name,
-            itemCountMap.get(item.name) + Number(item.quantity)
-          );
-        } else {
-          itemCountMap.set(item.name, Number(item.quantity));
-        }
-      });
-    });
-
-    // Convert map to array for Excel
-    const kitchenListData = Array.from(itemCountMap.entries()).map(
-      ([name, quantity]) => ({ Item: name, Quantity: quantity })
-    );
-
-    const worksheet = XLSX.utils.json_to_sheet(kitchenListData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Kitchen List");
-
-    XLSX.writeFile(
-      workbook,
-      `Kitchen_List_${new Date().toLocaleDateString()}.xlsx`
-    );
-
-    toast.success("Kitchen list generated successfully!");
-  };
-
-  const updateStatus = async (orderId, status) => {
-    let reason = "";
-    if (status === "rejected") {
-      reason = prompt("Please enter rejection reason:");
-      if (!reason) return;
-    }
-
-    try {
-      const res = await axios.put(
-        `${url}/api/admin/orders/status/${orderId}`,
-        { status, reason },
-        { headers: { token } }
-      );
-      if (res.data.success) {
-        toast.success(`Order ${status}`);
-        fetchOrders();
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || "Update failed");
-    }
-  };
-
-  const markAreaAsDelivered = async (areaId, areaName) => {
-    if (
-      !window.confirm(`Mark all 'Placed' orders in ${areaName} as Delivered?`)
-    )
-      return;
-
-    try {
-      const res = await axios.post(
-        `${url}/api/admin/orders/bulk-update`,
-        {
-          areaId,
-          fromStatus: "placed",
-          toStatus: "delivered",
-        },
-        { headers: { token } }
-      );
-
-      if (res.data.success) {
-        toast.success(`${res.data.updatedCount} orders updated in ${areaName}`);
-        fetchOrders();
-      }
-    } catch (err) {
-      toast.error("Bulk update failed");
     }
   };
 
@@ -123,30 +36,24 @@ const List = ({ url }) => {
     fetchOrders();
   }, [admin, token]);
 
-  // Filter orders by selected delivery date
+  // ================= FILTER BY DATE =================
   const filteredOrders = orders.filter((order) => {
     if (!order.deliveryDate) return false;
-    const orderDate = new Date(order.deliveryDate);
-    const orderYear = orderDate.getFullYear();
-    const orderMonth = orderDate.getMonth() + 1;
-    const orderDay = orderDate.getDate();
 
-    const [selectedYear, selectedMonth, selectedDay] = selectedDate
-      .split("-")
-      .map(Number);
+    const d = new Date(order.deliveryDate);
+    const [y, m, day] = selectedDate.split("-").map(Number);
 
     return (
-      orderYear === selectedYear &&
-      orderMonth === selectedMonth &&
-      orderDay === selectedDay
+      d.getFullYear() === y && d.getMonth() + 1 === m && d.getDate() === day
     );
   });
 
+  // ================= GROUP BY AREA =================
   const groupedByArea = filteredOrders.reduce((acc, order) => {
     if (!order.user || !order.user.areaId) return acc;
+
     const areaId = order.user.areaId._id;
     const areaName = order.user.areaId.name;
-    if (areaName === "Unknown Area") return acc;
 
     if (!acc[areaId]) {
       acc[areaId] = { areaName, orders: [] };
@@ -155,123 +62,202 @@ const List = ({ url }) => {
     return acc;
   }, {});
 
-  if (loading) return <p className="loading-text">Loading orders...</p>;
+  // ================= EXPORT AREA EXCEL =================
+  const exportToExcel = (areaName, areaOrders, onlyPlaced) => {
+    const dataOrders = onlyPlaced
+      ? areaOrders.filter((o) => o.status === "placed")
+      : areaOrders;
+
+    if (dataOrders.length === 0) {
+      toast.error("No orders found");
+      return;
+    }
+
+    const data = dataOrders.map((order) => ({
+      Customer: order.user?.name,
+      Phone: order.user?.phone,
+      Address: order.user?.address,
+      Items: order.items.map((i) => `${i.name} x ${i.quantity}`).join(", "),
+      Total: order.totalAmount,
+      Status: order.status.toUpperCase(),
+      "Delivery Date": order.deliveryDate,
+    }));
+
+    const sheet = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, sheet, "Orders");
+
+    XLSX.writeFile(
+      wb,
+      `${areaName}_${onlyPlaced ? "PLACED_ONLY" : "ALL"}_${selectedDate}.xlsx`
+    );
+  };
+
+  // ================= KITCHEN LIST (CORRECTED) =================
+  const exportKitchenList = () => {
+    const placedOrders = filteredOrders.filter((o) => o.status === "placed");
+
+    if (placedOrders.length === 0) {
+      toast.error("No placed orders for selected date");
+      return;
+    }
+
+    const itemMap = new Map();
+
+    placedOrders.forEach((order) => {
+      order.items.forEach((item) => {
+        const prev = itemMap.get(item.name) || 0;
+        itemMap.set(item.name, prev + Number(item.quantity));
+      });
+    });
+
+    const data = Array.from(itemMap.entries()).map(([name, qty]) => ({
+      Item: name,
+      Quantity: qty,
+    }));
+
+    const sheet = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, sheet, "Kitchen List");
+
+    XLSX.writeFile(wb, `Kitchen_List_${selectedDate}.xlsx`);
+    toast.success("Kitchen list generated");
+  };
+
+  // ================= UPDATE STATUS =================
+  const updateStatus = async (id, status) => {
+    let reason = "";
+    if (status === "rejected") {
+      reason = prompt("Enter rejection reason:");
+      if (!reason) return;
+    }
+
+    try {
+      const res = await axios.put(
+        `${url}/api/admin/orders/status/${id}`,
+        { status, reason },
+        { headers: { token } }
+      );
+      if (res.data.success) {
+        toast.success(`Order ${status}`);
+        fetchOrders();
+      }
+    } catch {
+      toast.error("Update failed");
+    }
+  };
+
+  // ================= MARK AREA DELIVERED =================
+  const markAreaAsDelivered = async (areaId, areaName) => {
+    if (!window.confirm(`Mark all placed orders in ${areaName}?`)) return;
+
+    try {
+      const res = await axios.post(
+        `${url}/api/admin/orders/bulk-update`,
+        { areaId, fromStatus: "placed", toStatus: "delivered" },
+        { headers: { token } }
+      );
+      if (res.data.success) {
+        toast.success(`${res.data.updatedCount} orders updated`);
+        fetchOrders();
+      }
+    } catch {
+      toast.error("Bulk update failed");
+    }
+  };
+
+  if (loading) return <p>Loading...</p>;
 
   return (
     <div className="list add flex-col">
       <div className="list-title-flex">
         <h2>Admin Order Management</h2>
-        <div className="date-filter">
-          <label>
-            Select Date:{" "}
-            <input
-              type="date"
-              value={selectedDate}
-              onChange={(e) => setSelectedDate(e.target.value)}
-            />
-          </label>
-        </div>
-        <button className="refresh-btn" onClick={fetchOrders}>
-          🔄 Refresh
-        </button>
 
-        {/* ================= KITCHEN LIST BUTTON ================= */}
+        <input
+          type="date"
+          value={selectedDate}
+          onChange={(e) => setSelectedDate(e.target.value)}
+        />
+
+        <button onClick={fetchOrders}>🔄 Refresh</button>
         <button className="kitchen-list-btn" onClick={exportKitchenList}>
-          🍳 Generate Kitchen List
+          🍳 Kitchen List
         </button>
       </div>
 
-      {Object.entries(groupedByArea).map(([areaId, areaData]) => {
-        const hasDeliverableOrders = areaData.orders.some(
-          (o) => o.status === "placed"
-        );
+      {Object.entries(groupedByArea).map(([areaId, area]) => {
+        const hasPlaced = area.orders.some((o) => o.status === "placed");
 
         return (
           <section key={areaId} className="area-section">
             <div className="area-header">
-              <div className="area-info-title">
-                <h3>{areaData.areaName}</h3>
-                <span className="order-count-badge">
-                  {areaData.orders.length} Orders
-                </span>
-              </div>
-              <div className="area-actions">
-                {hasDeliverableOrders && (
-                  <button
-                    className="mark-all-btn"
-                    onClick={() =>
-                      markAreaAsDelivered(areaId, areaData.areaName)
-                    }
-                  >
-                    ✅ Mark All Delivered
-                  </button>
-                )}
-              </div>
+              <h3>{area.areaName}</h3>
+
+              {hasPlaced && (
+                <button
+                  onClick={() => markAreaAsDelivered(areaId, area.areaName)}
+                >
+                  ✅ Mark All Delivered
+                </button>
+              )}
+
+              <button
+                onClick={() => exportToExcel(area.areaName, area.orders, true)}
+              >
+                📝 Export Placed
+              </button>
+
+              <button
+                onClick={() => exportToExcel(area.areaName, area.orders, false)}
+              >
+                📥 Export All
+              </button>
             </div>
 
             <div className="orders-grid">
-              {areaData.orders.map((order) => (
+              {area.orders.map((order) => (
                 <div key={order._id} className={`order-card ${order.status}`}>
-                  <div className="order-info">
-                    <p>
-                      <strong>User:</strong> {order.user?.name}
-                    </p>
-                    <p>
-                      <strong>Phone:</strong> {order.user?.phone}
-                    </p>
-                    <p>
-                      <strong>Delivery Date:</strong>{" "}
-                      <span className="date-highlight">
-                        {order.deliveryDate}
-                      </span>
-                    </p>
-                    <p>
-                      <strong>Items:</strong>{" "}
-                      {order.items
-                        .map((i) => `${i.name} x ${i.quantity}`)
-                        .join(", ")}
-                    </p>
-                    <p>
-                      <strong>Total:</strong> Rs {order.totalAmount}
-                    </p>
-                    <p className={`status-text ${order.status}`}>
-                      ● {order.status.toUpperCase()}
-                    </p>
-                  </div>
+                  <p>
+                    <b>User:</b> {order.user?.name}
+                  </p>
+                  <p>
+                    <b>Items:</b>{" "}
+                    {order.items
+                      .map((i) => `${i.name} x ${i.quantity}`)
+                      .join(", ")}
+                  </p>
+                  <p>
+                    <b>Total:</b> Rs {order.totalAmount}
+                  </p>
 
-                  <div className="order-btns">
-                    {order.status === "placed" && (
-                      <>
-                        <button
-                          className="btn-complete"
-                          onClick={() => updateStatus(order._id, "delivered")}
-                        >
-                          Complete
-                        </button>
-                        <button
-                          className="btn-reject"
-                          onClick={() => updateStatus(order._id, "rejected")}
-                        >
-                          Reject
-                        </button>
-                      </>
-                    )}
-                    <button
-                      className="btn-history"
-                      onClick={() =>
-                        navigate(`/admin/user-history/${order.user?._id}`)
-                      }
-                    >
-                      View History
-                    </button>
-                  </div>
+                  {order.status === "placed" && (
+                    <>
+                      <button
+                        onClick={() => updateStatus(order._id, "delivered")}
+                      >
+                        Complete
+                      </button>
+                      <button
+                        onClick={() => updateStatus(order._id, "rejected")}
+                      >
+                        Reject
+                      </button>
+                    </>
+                  )}
+
+                  <button
+                    onClick={() =>
+                      navigate(`/admin/user-history/${order.user?._id}`)
+                    }
+                  >
+                    View History
+                  </button>
                 </div>
               ))}
             </div>
           </section>
         );
       })}
-      <div className="spacer-div">&nbsp;</div>
     </div>
   );
 };

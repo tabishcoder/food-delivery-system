@@ -1,269 +1,226 @@
-/* ================= MAIN CONTAINER ================= */
-
-.list.add.flex-col {
-    padding: 40px;
-    max-width: 1000px;
-    margin: 0 auto;
-    font-family: 'Inter', sans-serif;
-}
-.list-page-wrapper {
-  padding-bottom: 200px; /* This creates the "empty space" at the end */
-  min-height: 100%;
-  display: block;
+/* ================= ROOT LAYOUT ================= */
+.list {
+    padding: 20px;
+    width: 100%;
 }
 
-/* Ensure the parent doesn't squash the content */
-.list.add {
-  display: flex;
-  flex-direction: column;
-  overflow: visible; /* Allow the padding to be seen */
+.add {
+    max-width: 1200px;
+    margin: auto;
 }
 
-.list h2 {
-    font-size: 2rem;
-    color: var(--text-dark, #2b2b2b);
-    margin-bottom: 30px;
-    font-weight: 800;
-    text-align: center;
+.flex-col {
+    display: flex;
+    flex-direction: column;
+}
+
+/* ================= HEADER ================= */
+.list-title-flex {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.list-title-flex h2 {
+    font-size: 24px;
+    font-weight: 600;
+}
+
+/* ================= DATE FILTER ================= */
+.date-filter label {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.date-filter input {
+    margin-left: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    cursor: pointer;
+}
+
+/* ================= COMMON BUTTONS ================= */
+button {
+    cursor: pointer;
+    border: none;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+button:hover {
+    opacity: 0.9;
+}
+
+/* ================= ACTION BUTTONS ================= */
+.refresh-btn {
+    background: #f0f0f0;
+}
+
+.kitchen-list-btn {
+    background: #ff9800;
+    color: #fff;
 }
 
 /* ================= AREA SECTION ================= */
 .area-section {
-    background-color: #f8f9fa;
-    border-radius: 20px;
-    padding: 25px;
-    margin-bottom: 40px;
-    border: 1px solid #e9ecef;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+    margin-bottom: 28px;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 14px;
+    background: #fafafa;
 }
 
 .area-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 20px;
-    padding-bottom: 15px;
-    border-bottom: 2px solid #dee2e6;
-}
-
-.area-header h3 {
-    font-size: 1.4rem;
-    color: var(--primary, #fc7702);
-    margin: 0;
-    font-weight: 700;
-}
-
-/* ================= ORDER CARDS ================= */
-.order-card {
-    background-color: #ffffff;
-    border-radius: 12px;
-    padding: 20px;
-    margin-bottom: 15px;
-    border-left: 5px solid #ddd;
-    /* Default border */
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    /* Two column layout for desktop */
-    gap: 10px 20px;
-    transition: transform 0.2s ease;
-}
-
-.order-card:hover {
-    transform: scale(1.01);
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
-}
-
-/* Dynamic border based on status */
-.order-card:has(.placed) {
-    border-left-color: #fc7702;
-}
-
-.order-card:has(.delivered) {
-    border-left-color: #27ae60;
-}
-
-.order-card p {
-    margin: 0;
-    font-size: 0.95rem;
-    color: #444;
-}
-
-.order-card strong {
-    color: #2b2b2b;
-    font-weight: 600;
-}
-
-/* Status Badge */
-.status {
-    grid-column: span 2;
-    /* Full width */
-    width: fit-content;
-    padding: 5px 15px;
-    border-radius: 20px;
-    font-size: 0.8rem;
-    font-weight: 800;
-    margin-top: 10px !important;
-}
-
-.status.placed {
-    background-color: #fff4e6;
-    color: #fc7702;
-}
-
-.status.delivered {
-    background-color: #e6fcf5;
-    color: #27ae60;
-}
-
-/* ================= BUTTONS ================= */
-.mark-area-btn {
-    background-color: #27ae60;
-    color: white;
-    border: none;
-    padding: 10px 20px;
-    border-radius: 8px;
-    font-weight: 700;
-    cursor: pointer;
-    font-size: 0.9rem;
-    transition: background 0.2s;
-}
-
-.mark-area-btn:hover {
-    background-color: #1e8449;
-}
-
-/* ================= MOBILE OPTIMIZATION ================= */
-@media (max-width: 768px) {
-    .list.add.flex-col {
-        padding: 15px;
-    }
-
-    .area-header {
-        flex-direction: column;
-        gap: 15px;
-        align-items: flex-start;
-    }
-
-    .mark-area-btn {
-        width: 100%;
-    }
-
-    .order-card {
-        grid-template-columns: 1fr;
-        /* Stack everything on mobile */
-        padding: 15px;
-    }
-
-    .status {
-        grid-column: span 1;
-    }
-}
-
-
-.area-actions {
-    display: flex;
-    gap: 10px;
-}
-
-.export-btn {
-    background-color: #1d6f42;
-    /* Excel Green */
-    color: white;
-    border: none;
-    padding: 8px 15px;
-    border-radius: 5px;
-    cursor: pointer;
-}
-
-.order-btns {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    border-left: 1px solid #eee;
-    padding-left: 15px;
-}
-
-.btn-complete {
-    background: #27ae60;
-    color: white;
-    border: none;
-    padding: 5px;
-    border-radius: 4px;
-    cursor: pointer;
-}
-
-.btn-reject {
-    background: #e74c3c;
-    color: white;
-    border: none;
-    padding: 5px;
-    border-radius: 4px;
-    cursor: pointer;
-}
-
-.btn-history {
-    background: #3498db;
-    color: white;
-    border: none;
-    padding: 5px;
-    border-radius: 4px;
-    cursor: pointer;
-}
-
-.status-text.placed {
-    color: #f39c12;
-    font-weight: bold;
-}
-
-.status-text.delivered {
-    color: #27ae60;
-    font-weight: bold;
-}
-
-.status-text.rejected {
-    color: #e74c3c;
-    font-weight: bold;
+    margin-bottom: 14px;
 }
 
 .area-info-title {
     display: flex;
     align-items: center;
-    gap: 15px;
+    gap: 10px;
+}
+
+.area-info-title h3 {
+    font-size: 18px;
+    font-weight: 600;
 }
 
 .order-count-badge {
-    background: #e2e8f0;
-    padding: 2px 10px;
-    border-radius: 12px;
-    font-size: 0.8rem;
-    font-weight: 600;
+    background: #e3f2fd;
+    color: #1565c0;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 13px;
+}
+
+/* ================= AREA ACTIONS ================= */
+.area-actions {
+    display: flex;
+    gap: 8px;
 }
 
 .mark-all-btn {
-    background-color: #27ae60;
-    color: white;
-    border: none;
-    padding: 8px 15px;
-    border-radius: 5px;
+    background: #4caf50;
+    color: #fff;
+}
+
+/* ================= ORDERS GRID ================= */
+.orders-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+}
+
+/* ================= ORDER CARD ================= */
+.order-card {
+    background: #fff;
+    border-radius: 10px;
+    padding: 14px;
+    border-left: 5px solid #ccc;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.order-card.placed {
+    border-left-color: #2196f3;
+}
+
+.order-card.delivered {
+    border-left-color: #4caf50;
+}
+
+.order-card.rejected {
+    border-left-color: #f44336;
+}
+
+/* ================= ORDER INFO ================= */
+.order-info p {
+    font-size: 14px;
+    margin-bottom: 6px;
+}
+
+.order-info strong {
     font-weight: 600;
-    cursor: pointer;
-    transition: 0.2s;
 }
 
-.mark-all-btn:hover {
-    background-color: #1e8449;
-    transform: translateY(-1px);
+.date-highlight {
+    color: #1976d2;
+    font-weight: 500;
 }
 
-.refresh-btn {
-    background: none;
-    border: 1px solid #ddd;
-    padding: 5px 12px;
-    border-radius: 5px;
-    cursor: pointer;
+/* ================= STATUS ================= */
+.status-text {
+    font-weight: 600;
+    margin-top: 8px;
 }
 
+.status-text.placed {
+    color: #1976d2;
+}
+
+.status-text.delivered {
+    color: #2e7d32;
+}
+
+.status-text.rejected {
+    color: #c62828;
+}
+
+/* ================= ORDER BUTTONS ================= */
+.order-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.btn-complete {
+    background: #4caf50;
+    color: #fff;
+}
+
+.btn-reject {
+    background: #f44336;
+    color: #fff;
+}
+
+.btn-history {
+    background: #e0e0e0;
+}
+
+/* ================= LOADING ================= */
+.loading-text {
+    text-align: center;
+    font-size: 16px;
+    margin-top: 40px;
+}
+
+/* ================= SPACER ================= */
 .spacer-div {
-    height: 200px;
-    display: block;
+    height: 40px;
+}
+
+/* ================= RESPONSIVE ================= */
+@media (max-width: 768px) {
+    .list-title-flex {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .area-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+    }
 }
