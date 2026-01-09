@@ -29,7 +29,7 @@ const PlaceOrder = () => {
   const [placingOrder, setPlacingOrder] = useState(false); // 🔒 LOCK
 
   // ================= DELIVERY TIME =================
-  const getDeliveryRange = (timeStr, addMinutes = 30) => {
+  const getDeliveryRange = (timeStr, addMinutes = 60) => {
     if (!timeStr) return "";
     const [time, period] = timeStr.split(" ");
     let [hours, minutes] = time.split(":").map(Number);
