@@ -119,7 +119,7 @@ const MyOrders = () => {
     }
   };
 
-  const getDeliveryRange = (timeStr, addMinutes = 30) => {
+  const getDeliveryRange = (timeStr, addMinutes = 60) => {
     if (!timeStr) return "";
     const [time, period] = timeStr.split(" ");
     let [h, m] = time.split(":").map(Number);
