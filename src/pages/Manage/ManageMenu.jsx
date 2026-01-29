@@ -3,6 +3,7 @@ import axios from "axios";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../context/StoreContext";
 import "./ManageMenu.css";
+import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 
 const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
 const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
@@ -33,6 +34,7 @@ const ManageMenu = ({ url }) => {
   const [imageFile, setImageFile] = useState(null);
   const [preview, setPreview] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [editIndex, setEditIndex] = useState(null); // 🟢 New state for edit mode
 
   const [newItem, setNewItem] = useState({
     name: "",
@@ -50,9 +52,10 @@ const ManageMenu = ({ url }) => {
     form.append("file", file);
     form.append("upload_preset", UPLOAD_PRESET);
 
+    
     const res = await axios.post(
-      `https://api.cloudinary.com/v1_1/dppgxpdue/image/upload`,
-      form
+      `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
+      form,
     );
     return res.data.secure_url;
   };
@@ -61,7 +64,7 @@ const ManageMenu = ({ url }) => {
   const fetchMenu = async () => {
     const res = await axios.get(
       `${url}/api/menu/${selectedDay}/${selectedMeal}`,
-      config
+      config,
     );
     setMenuItems(res.data.data.items || []);
   };
@@ -87,16 +90,17 @@ const ManageMenu = ({ url }) => {
       return;
     }
     if (file.size > MAX_IMAGE_SIZE) {
-      toast.error("Max image size is 2MB");
+      toast.error("Max image size is 5MB");
       return;
     }
 
     setImageFile(file);
     setPreview(URL.createObjectURL(file));
+    e.target.value = null;
   };
 
-  /* ---------------- ADD ITEM ---------------- */
-  const handleAddItem = async () => {
+  /* ---------------- ADD / UPDATE ITEM ---------------- */
+  const handleSubmitItem = async () => {
     if (!newItem.name || !newItem.price || !newItem.category) {
       toast.error("Required fields missing");
       return;
@@ -104,19 +108,33 @@ const ManageMenu = ({ url }) => {
 
     try {
       setLoading(true);
-      let imageUrl = DEFAULT_IMAGE;
+      let imageUrl = newItem.imageUrl || DEFAULT_IMAGE;
 
       if (imageFile) {
         imageUrl = await uploadImage(imageFile);
       }
 
-      const res = await axios.post(
-        `${url}/api/menu/${selectedDay}/${selectedMeal}`,
-        { ...newItem, imageUrl },
-        config
-      );
+      if (editIndex !== null) {
+        // 🟢 UPDATE MODE
+        await axios.put(
+          `${url}/api/menu/${selectedDay}/${selectedMeal}/${editIndex}`,
+          { ...newItem, imageUrl },
+          config,
+        );
+        toast.success("Item updated");
+        fetchMenu();
+      } else {
+        // 🟢 ADD MODE
+        const res = await axios.post(
+          `${url}/api/menu/${selectedDay}/${selectedMeal}`,
+          { ...newItem, imageUrl },
+          config,
+        );
+        setMenuItems(res.data.data.items);
+        toast.success("Item added");
+      }
 
-      setMenuItems(res.data.data.items);
+      // 🔁 RESET FORM
       setNewItem({
         name: "",
         price: "",
@@ -126,33 +144,68 @@ const ManageMenu = ({ url }) => {
       });
       setImageFile(null);
       setPreview(null);
-
-      toast.success("Item added");
+      setEditIndex(null);
     } catch {
-      toast.error("Add failed");
+      toast.error("Operation failed");
     } finally {
       setLoading(false);
     }
   };
 
-  /* ---------------- UPDATE ---------------- */
-  const handleUpdateItem = async (index) => {
-    await axios.put(
-      `${url}/api/menu/${selectedDay}/${selectedMeal}/${index}`,
-      menuItems[index],
-      config
-    );
-    toast.success("Updated");
-  };
-
   /* ---------------- DELETE ---------------- */
   const handleDeleteItem = async (index) => {
+    
     await axios.delete(
       `${url}/api/menu/${selectedDay}/${selectedMeal}/${index}`,
-      config
+      config,
     );
     fetchMenu();
     toast.success("Deleted");
+  };
+
+  /* ---------------- EDIT BUTTON ---------------- */
+  const handleEditClick = (item, index) => {
+    setNewItem({
+      name: item.name,
+      price: item.price,
+      description: item.description,
+      category: item.category,
+      imageUrl: item.imageUrl || DEFAULT_IMAGE,
+    });
+    setPreview(item.imageUrl || null);
+    setImageFile(null);
+    setEditIndex(index);
+  };
+
+  /* ---------------- DRAG & DROP ---------------- */
+  const handleDragEnd = async (result) => {
+    if (!result.destination) return;
+
+    const items = Array.from(menuItems);
+    const [moved] = items.splice(result.source.index, 1);
+    items.splice(result.destination.index, 0, moved);
+
+    // assign new order
+    const updated = items.map((item, index) => ({
+      ...item,
+      order: index + 1,
+    }));
+
+    setMenuItems(updated);
+
+    // send to backend
+    await axios.put(
+      `${url}/api/menu/${selectedDay}/${selectedMeal}/reorder`,
+      {
+        items: updated.map((i) => ({
+          _id: i._id,
+          order: i.order,
+        })),
+      },
+      config,
+    );
+
+    toast.success("Order updated");
   };
 
   return (
@@ -180,21 +233,19 @@ const ManageMenu = ({ url }) => {
         </select>
       </div>
 
-      {/* Add Item */}
+      {/* Add / Update Form */}
       <div className="add-form">
         <input
           placeholder="Name"
           value={newItem.name}
           onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
         />
-
         <input
           type="number"
           placeholder="Price"
           value={newItem.price}
           onChange={(e) => setNewItem({ ...newItem, price: e.target.value })}
         />
-
         <input
           placeholder="Description"
           value={newItem.description}
@@ -202,7 +253,6 @@ const ManageMenu = ({ url }) => {
             setNewItem({ ...newItem, description: e.target.value })
           }
         />
-
         <select
           value={newItem.category}
           onChange={(e) => setNewItem({ ...newItem, category: e.target.value })}
@@ -216,50 +266,75 @@ const ManageMenu = ({ url }) => {
 
         {preview && <img className="preview" src={preview} />}
 
-        <button onClick={handleAddItem} disabled={loading}>
-          {loading ? "Uploading..." : "Add Item"}
+        <button onClick={handleSubmitItem} disabled={loading}>
+          {loading
+            ? "Saving..."
+            : editIndex !== null
+              ? "Update Item"
+              : "Add Item"}
         </button>
       </div>
 
-      {/* Table */}
+      {/* Menu Table */}
       <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Image</th>
-              <th>Name</th>
-              <th>Price</th>
-              <th>Category</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {menuItems.map((item, i) => (
-              <tr key={i}>
-                <td>
-                  <img src={item.imageUrl || DEFAULT_IMAGE} />
-                </td>
-                <td>{item.name}</td>
-                <td>Rs.{item.price}</td>
-                <td>{item.category}</td>
-                <td>
-                  {/* <button onClick={() => handleUpdateItem(i)}>Update</button> */}
-                  <button
-                    className="danger"
-                    onClick={() => handleDeleteItem(i)}
-                  >
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {menuItems.length === 0 && (
+        <DragDropContext onDragEnd={handleDragEnd}>
+          <table>
+            <thead>
               <tr>
-                <td colSpan="5">No items</td>
+                <th>Image</th>
+                <th>Name</th>
+                <th>Price</th>
+                <th>Category</th>
+                <th>Actions</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <Droppable droppableId="menu">
+              {(provided) => (
+                <tbody ref={provided.innerRef} {...provided.droppableProps}>
+                  {menuItems.map((item, i) => (
+                    <Draggable key={item._id} draggableId={item._id} index={i}>
+                      {(provided) => (
+                        <tr
+                          ref={provided.innerRef}
+                          {...provided.draggableProps}
+                          {...provided.dragHandleProps}
+                          style={{
+                            cursor: "grab",
+                            ...provided.draggableProps.style,
+                          }}
+                        >
+                          <td>
+                            <img src={item.imageUrl || DEFAULT_IMAGE} />
+                          </td>
+                          <td>{item.name}</td>
+                          <td>Rs.{item.price}</td>
+                          <td>{item.category}</td>
+                          <td>
+                            <button onClick={() => handleEditClick(item, i)}>
+                              Update
+                            </button>
+                            <button
+                              className="danger"
+                              onClick={() => handleDeleteItem(i)}
+                            >
+                              Delete
+                            </button>
+                          </td>
+                        </tr>
+                      )}
+                    </Draggable>
+                  ))}
+                  {provided.placeholder}
+                  {menuItems.length === 0 && (
+                    <tr>
+                      <td colSpan="5">No items</td>
+                    </tr>
+                  )}
+                </tbody>
+              )}
+            </Droppable>
+          </table>
+        </DragDropContext>
       </div>
     </div>
   );

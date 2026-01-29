@@ -131,7 +131,12 @@ const List = ({ url }) => {
       reason = prompt("Enter rejection reason:");
       if (!reason) return;
     }
-
+    if (status === "placed"){
+      reason = alert("Are You Sure to mark it done");
+      if(!reason){
+        return;
+      }
+    }
     try {
       const res = await axios.put(
         `${url}/api/admin/orders/status/${id}`,
