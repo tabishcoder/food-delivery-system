@@ -48,7 +48,7 @@ const ModernHero = () => {
         </div>
 
         {/* WhatsApp Help */}
-        {/* <a
+        <a
           href={getWhatsAppLink(whatsappNumber)}
           target="_blank"
           rel="noopener noreferrer"
@@ -56,7 +56,7 @@ const ModernHero = () => {
         >
           <span className="wa-text">For Weekly Deals / Any Help</span>
           <span className="wa-number">WhatsApp: 0370-6027652</span>
-        </a> */}
+        </a>
       </div>
     </section>
   );
