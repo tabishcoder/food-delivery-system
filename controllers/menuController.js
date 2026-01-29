@@ -46,6 +46,7 @@ export const getMealItems = async (req, res) => {
   try {
     const { day, meal } = req.params;
     const menu = await Menu.findOne({ day, meal });
+    menu.items.sort((a, b) => a.order - b.order);
     res.json({ success: true, data: menu || { items: [] } });
   } catch (err) {
     res
@@ -107,6 +108,34 @@ export const updateMealItem = async (req, res) => {
   }
 };
 
+//Update Meal Item's Order
+export const updateMealItemsOrder = async (req, res) => {
+  try {
+    const { day, meal } = req.params;
+    const { items } = req.body;
+    // items = [{ _id, order }]
+
+    const menu = await Menu.findOne({ day, meal });
+    if (!menu) {
+      return res
+        .status(404)
+        .json({ success: false, message: "Menu not found" });
+    }
+
+    items.forEach(({ _id, order }) => {
+      const item = menu.items.id(_id);
+      if (item) item.order = order;
+    });
+
+    await menu.save();
+
+    res.json({ success: true, message: "Order updated" });
+  } catch (err) {
+    res.status(500).json({ success: false, message: "Order update failed" });
+  }
+};
+
+
 // Delete item
 export const deleteMealItem = async (req, res) => {
   try {
@@ -134,7 +163,7 @@ export const getCurrentDinner = async (req, res) => {
   try {
     /* ---------------- TIME (PAKISTAN) ---------------- */
     const pkNow = new Date(
-      new Date().toLocaleString("en-US", { timeZone: "Asia/Karachi" })
+      new Date().toLocaleString("en-US", { timeZone: "Asia/Karachi" }),
     );
     const currentHour = pkNow.getHours();
     const currentMinute = pkNow.getMinutes();
@@ -146,7 +175,7 @@ export const getCurrentDinner = async (req, res) => {
     // fallback (safety)
     if (!config) {
       config = {
-        orderClosingHour: 13,      // 1 PM
+        orderClosingHour: 13, // 1 PM
         nextDinnerDisplayHour: 15, // 3 PM
         showCurrDinner: true,
       };
@@ -210,7 +239,7 @@ export const getCurrentDinner = async (req, res) => {
     baseDate.setHours(0, 0, 0, 0);
 
     const dinnerDate = new Date(
-      baseDate.getTime() + dayOffset * 24 * 60 * 60 * 1000
+      baseDate.getTime() + dayOffset * 24 * 60 * 60 * 1000,
     );
 
     /* ---------------- DAY NAME (WEEKLY MENU) ---------------- */
@@ -232,6 +261,10 @@ export const getCurrentDinner = async (req, res) => {
       meal: "dinner",
     });
 
+    /* ---------------- SORT ITEMS BY ORDER ---------------- */
+    const sortedItems = menu?.items
+      ? [...menu.items].sort((a, b) => (a.order || 0) - (b.order || 0))
+      : [];
     /* ---------------- FORMAT DATE (FOR UI ONLY) ---------------- */
     const formattedDate = dinnerDate.toLocaleDateString("en-US", {
       weekday: "long",
@@ -244,7 +277,7 @@ export const getCurrentDinner = async (req, res) => {
     /* ---------------- RESPONSE (UNCHANGED) + SERVER TIME ---------------- */
     return res.json({
       success: true,
-      data: menu?.items || [],
+      data: sortedItems,
       dinnerDate: formattedDate,
       orderClosingHour,
       nextDinnerDisplayHour,

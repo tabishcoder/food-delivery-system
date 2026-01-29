@@ -24,6 +24,10 @@ const itemSchema = new mongoose.Schema({
     default: "",
     required: false,
   },
+  order: {
+    type: Number,
+    default: 0,
+  },
 });
 
 const menuSchema = new mongoose.Schema({
