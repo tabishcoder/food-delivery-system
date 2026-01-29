@@ -92,6 +92,38 @@ button.danger {
     th,
     td {
         font-size: 12px;
-        padding: 6px;
+        padding: 2px;
+    }
+}
+
+
+
+
+.tips-block {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    background: #f0f4f8;
+    
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    font-size: 14px;
+    color: #1a3f8b;
+    
+    text-align: center;
+}
+
+.tips-block div {
+    flex: 1 1 120px;
+    background: #e1eaff;
+    border-radius: 1px;
+    padding: 6px 10px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    transition: transform 0.2s;
+}
+
+
+@media (max-width: 500px) {
+    .tips-block div {
+        flex: 1 1 100%;
     }
 }

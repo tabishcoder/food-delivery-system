@@ -44,6 +44,37 @@ const All_Users = ({ url }) => {
     return acc;
   }, {});
 
+  // ✅ Toggle block/unblock a specific user
+  const toggleBlock = async (userId, isCurrentlyBlocked) => {
+    if (
+      !window.confirm(
+        `Are you sure you want to ${isCurrentlyBlocked ? "Unblock" : "Block"} this user?`,
+      )
+    )
+      return;
+
+    try {
+      const res = await axios.post(
+        `${url}/api/admin/user/toggle-block/${userId}`,
+        {},
+        { headers: { token } },
+      );
+
+      if (res.data.success) {
+        toast.info(res.data.message);
+        // Update the users array locally
+        setUsers((prev) =>
+          prev.map((u) =>
+            u._id === userId ? { ...u, isBlocked: res.data.isBlocked } : u,
+          ),
+        );
+      }
+    } catch (err) {
+      console.error(err);
+      toast.error("Block action failed");
+    }
+  };
+
   if (loading) return <p className="loading-text">Loading users...</p>;
 
   return (
@@ -102,6 +133,14 @@ const All_Users = ({ url }) => {
                   onClick={() => navigate(`/admin/user-history/${user._id}`)}
                 >
                   👁️ See History
+                </button>
+
+                {/* BLOCK / UNBLOCK BUTTON */}
+                <button
+                  className={user.isBlocked ? "unblock-btn" : "block-btn"}
+                  onClick={() => toggleBlock(user._id, user.isBlocked)}
+                >
+                  {user.isBlocked ? "🔓 Unblock Customer" : "🚫 Block Customer"}
                 </button>
               </div>
             ))}

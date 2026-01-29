@@ -1,20 +1,24 @@
 .all-users {
-    padding: 20px;
+    padding: 15px;
     font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    background-color: #f5f6fa;
 }
 
 .all-users h2 {
     text-align: center;
-    margin-bottom: 30px;
+    margin-bottom: 25px;
     color: #222;
+    font-size: 24px;
+    letter-spacing: 0.5px;
 }
 
 .area-section {
-    margin-bottom: 40px;
-    border: 1px solid #ddd;
+    margin-bottom: 30px;
+    border: 1px solid #e0e0e0;
     border-radius: 10px;
     padding: 15px;
-    background-color: #fafafa;
+    background-color: #ffffff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
 }
 
 .area-section h3 {
@@ -22,32 +26,41 @@
     color: #333;
     border-bottom: 1px solid #ccc;
     padding-bottom: 5px;
+    font-size: 18px;
 }
 
 .users-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-    gap: 15px;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 12px;
 }
 
 .user-card {
     background-color: #fff;
-    padding: 15px;
+    padding: 12px;
     border-radius: 8px;
     border: 1px solid #ddd;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
     transition: transform 0.2s ease, box-shadow 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    font-size: 13px;
 }
 
 .user-card:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
 }
 
 .user-card p {
-    margin: 5px 0;
-    font-size: 14px;
+    margin: 4px 0;
     color: #333;
+}
+
+.user-card p strong {
+    width: 70px;
+    display: inline-block;
 }
 
 .role-admin {
@@ -70,9 +83,86 @@
     font-weight: bold;
 }
 
+/* BUTTONS */
+.user-card button {
+    margin-top: 6px;
+    padding: 6px 10px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.user-card button:hover {
+    transform: translateY(-1px);
+}
+
+.history-btn {
+    background-color: #5bc0de;
+    color: #fff;
+}
+
+.history-btn:hover {
+    background-color: #31b0d5;
+}
+
+.block-btn {
+    background-color: #dc3545;
+    color: #fff;
+}
+
+.block-btn:hover {
+    background-color: #c12e2a;
+}
+
+.unblock-btn {
+    background-color: #28a745;
+    color: #fff;
+}
+
+.unblock-btn:hover {
+    background-color: #218838;
+}
+
 .loading-text {
     text-align: center;
-    margin-top: 50px;
-    font-size: 18px;
+    margin-top: 40px;
+    font-size: 16px;
     color: #555;
+}
+
+/* ===================== RESPONSIVE ===================== */
+@media (max-width: 1200px) {
+    .users-grid {
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    }
+
+    .user-card {
+        font-size: 12px;
+        padding: 10px;
+    }
+}
+
+@media (max-width: 900px) {
+    .users-grid {
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    }
+
+    .user-card {
+        font-size: 11px;
+        padding: 8px;
+    }
+}
+
+@media (max-width: 600px) {
+    .users-grid {
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 10px;
+    }
+
+    .user-card {
+        font-size: 10px;
+        padding: 6px;
+    }
 }

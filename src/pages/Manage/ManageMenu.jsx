@@ -154,7 +154,10 @@ const ManageMenu = ({ url }) => {
 
   /* ---------------- DELETE ---------------- */
   const handleDeleteItem = async (index) => {
-    
+    const confirmDelete = window.confirm(
+      "Are you sure you want to delete this item?",
+    );
+    if (!confirmDelete) return; // stop if user cancels
     await axios.delete(
       `${url}/api/menu/${selectedDay}/${selectedMeal}/${index}`,
       config,
@@ -335,6 +338,12 @@ const ManageMenu = ({ url }) => {
             </Droppable>
           </table>
         </DragDropContext>
+      </div>
+      <div className="tips-block">
+        <div>📅 All the Weeks Menu</div>
+        <div>🖐️ Drag and Drop</div>
+        <div>✏️ Add or Update Items</div>
+        <div>🎉 Best Wishes</div>
       </div>
     </div>
   );
