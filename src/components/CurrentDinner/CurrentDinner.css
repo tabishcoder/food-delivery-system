@@ -9,6 +9,27 @@
     --shadow: rgba(0, 0, 0, 0.08);
 }
 
+
+.dinner-title-card {
+    background: #FC7702;
+    color: #fff;
+    font-size: 1.15rem;
+    font-weight: 800;
+    padding: 10px 14px;
+    border-radius: 12px;
+    text-align: center;
+    margin: 8px 0 12px;
+    box-shadow: 0 6px 16px rgba(252, 119, 2, 0.35);
+}
+
+.dinner-title-card span {
+    font-weight: 900;
+    background: rgba(255, 255, 255, 0.15);
+    padding: 3px 8px;
+    border-radius: 8px;
+    margin-left: 6px;
+}
+
 /* Main Container */
 .current-dinner {
     padding: 10px;

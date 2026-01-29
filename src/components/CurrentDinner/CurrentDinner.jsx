@@ -132,7 +132,10 @@ const CurrentDinner = () => {
 
   return (
     <section className="current-dinner">
-      <h2 className="dinner-title">🍽 Dinner for {date}</h2>
+      <h2 className="dinner-title-card">
+        🍽 Dinner for <span>{date}</span>
+      </h2>
+
       <h3 className="order-close-time">
         Order close time: {formatAMPM(orderClosingHour, date)}{" "}
         <span className="timer">{timer}</span>
@@ -140,9 +143,10 @@ const CurrentDinner = () => {
 
       {isLocked && (
         <div className="locked-banner">
-          🔒 You already placed today’s order
+          🔒 Your order has been successfully placed and will be delivered on
+          time.
           <div>
-            Go to <strong>My Orders → Edit</strong> to modify
+            Need to make changes? Go to <strong>My Orders → Edit</strong>.
           </div>
         </div>
       )}
