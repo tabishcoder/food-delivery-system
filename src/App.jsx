@@ -12,7 +12,7 @@ import All_Users from "./pages/All_Users/All_Users.jsx";
 
 const App = () => {
   const url =
-    "http://localhost:4000";
+    "https://gharkaakhana-api-b6bdaaawcya9avhe.centralindia-01.azurewebsites.net";
 
   return (
     <>
