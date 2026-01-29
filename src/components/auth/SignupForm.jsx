@@ -63,6 +63,10 @@ const SignupForm = ({ url, setShowLogin, setCurrentView }) => {
       toast.error("All fields including Area are required!");
       return;
     }
+    if(phone.length < 11 || phone.length > 15){
+      toast.error("Please Enter Correct Phone Number")
+      return;
+    }
 
     try {
       setSendingOtp(true);
