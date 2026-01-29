@@ -8,9 +8,9 @@ const Footer = () => {
       <div className="footer-container">
         {/* LEFT - Logo & Description */}
         <div className="footer-left">
-          <h2 className="footer-logo">GharKaKhana</h2>
+          <h2 className="footer-logo">GharKaaKhana</h2>
           <p className="footer-description">
-            HomeMadeFoods – Homemade meals delivered straight to your hostel
+            Home-made delivered straight to your hostel
             with love and care. Fresh, tasty, and affordable every day!
           </p>
         </div>
@@ -55,7 +55,7 @@ const Footer = () => {
 
       <div className="footer-bottom">
         <p className="footer-copy">
-          &copy; {new Date().getFullYear()} <strong className="dev-link">GharKaKhana</strong>. All
+          &copy; {new Date().getFullYear()} <strong className="dev-link">GharKaaKhana</strong>. All
           Rights Reserved.
         </p>
         
