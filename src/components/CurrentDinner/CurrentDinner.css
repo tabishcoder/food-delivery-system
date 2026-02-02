@@ -270,3 +270,30 @@
         font-size: 0.9rem;
     }
 }
+
+.no-dinner {
+    margin: 2.5rem auto;
+    padding: 1.25rem 1.5rem;
+    max-width: 520px;
+
+    text-align: center;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.6;
+
+    color: #92400e;
+    /* warm warning text */
+    background-color: #fff7ed;
+    /* soft amber background */
+    border: 1px solid #fed7aa;
+    border-radius: 10px;
+
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
+}
+@media (max-width: 480px) {
+    .no-dinner {
+        margin: 2rem 1rem;
+        padding: 1rem;
+        font-size: 0.95rem;
+    }
+}
