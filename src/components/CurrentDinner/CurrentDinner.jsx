@@ -29,6 +29,7 @@ const CurrentDinner = () => {
   const [orderClosingHour, setOrderClosingHour] = useState("");
   const [timer, setTimer] = useState("");
   const isLocked = activeOrder !== null;
+  const [backendMessage, setBackendMessage] = useState("");
 
   const requireLogin = (action) => {
     if (!token) {
@@ -42,7 +43,8 @@ const CurrentDinner = () => {
     try {
       setLoading(true);
       const res = await axios.get(`${url}/api/menu/currentDinner`);
-     
+      setBackendMessage(res.data.message || "");
+      console.log(res);
       const items = res.data.data || [];
       const closingHour = res.data.orderClosingHour; // ✅ Correct
 
@@ -128,7 +130,7 @@ const CurrentDinner = () => {
 
   if (loading) return <p className="loading">Loading dinner...</p>;
   if (!dinnerItems.length)
-    return <p className="no-dinner">No dinner available today</p>;
+    return <p className="no-dinner">{backendMessage}</p>;
 
   return (
     <section className="current-dinner">
