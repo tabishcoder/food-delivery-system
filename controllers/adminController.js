@@ -106,16 +106,31 @@ export const listOrders = async (req, res) => {
     const { status, areaId, deliveryDate } = req.query;
 
     const filter = {};
-
-    if (status) filter.status = status;
-    if (deliveryDate) filter.deliveryDate = deliveryDate;
-
-    if (areaId) {
-      filter.areaId = areaId; // if areaId is stored directly
-      // OR filter["user.areaId"] if nested
+    if(! deliveryDate){
+       return "please Enter Delivery Date";
+    }
+    // 1️⃣ Status filter
+    if (status) {
+      filter.status = status;
     }
 
-    const orders = await orderModel
+    // 2️⃣ Delivery date filter (STRING MATCH)
+    if (deliveryDate) {
+      const dateObj = new Date(deliveryDate);
+
+      const readableDate = dateObj.toLocaleDateString("en-US", {
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      });
+
+      filter.deliveryDate = { $regex: readableDate };
+    }
+
+
+    // 3️⃣ Fetch orders
+    let orders = await orderModel
       .find(filter)
       .populate({
         path: "user",
@@ -127,7 +142,20 @@ export const listOrders = async (req, res) => {
       })
       .sort({ createdAt: -1 });
 
-    res.json({ success: true, data: orders });
+    // 4️⃣ Area filter (because area is inside user)
+    if (areaId) {
+      orders = orders.filter(
+        (order) =>
+          order.user &&
+          order.user.areaId &&
+          order.user.areaId._id.toString() === areaId,
+      );
+    }
+
+    res.json({
+      success: true,
+      data: orders,
+    });
   } catch (error) {
     console.error(error);
     res.status(500).json({
@@ -136,6 +164,7 @@ export const listOrders = async (req, res) => {
     });
   }
 };
+
 
 
 
@@ -189,53 +218,61 @@ export const updateOrderStatus = async (req, res) => {
   }
 };
 
+
 export const bulkUpdateOrderStatus = async (req, res) => {
   try {
-    const { areaId, fromStatus, toStatus } = req.body;
+    const { areaId, fromStatus, toStatus, deliveryDate } = req.body;
 
-    // 1. Find all orders with the target status and POPULATE the user
-    const orders = await orderModel
-      .find({ status: fromStatus })
-      .populate("user");
+    if (!areaId || !fromStatus || !toStatus || !deliveryDate) {
+      return res.status(400).json({
+        success: false,
+        message: "Missing required fields",
+      });
+    }
 
-    // 2. Filter the orders in memory based on the user's areaId
-    const targetOrders = orders.filter((order) => {
-      // Check if user exists and if their areaId matches the one from the request
-      return (
-        order.user &&
-        order.user.areaId &&
-        order.user.areaId.toString() === areaId
-      );
+    // Convert deliveryDate to readable string (matches stored format)
+    const dateObj = new Date(deliveryDate);
+    const readableDate = dateObj.toLocaleDateString("en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
     });
 
-    if (targetOrders.length === 0) {
+    // First, find user IDs that belong to this area
+    const usersInArea = await userModel.find({ areaId }).select("_id");
+
+    if (!usersInArea.length) {
       return res.json({
         success: true,
-        message: "No orders found for this specific area",
+        message: "No users found in this area",
         updatedCount: 0,
       });
     }
 
-    let updatedCount = 0;
-    for (const order of targetOrders) {
-      // Use your transition check
-      if (!isValidTransition(order.status, toStatus)) continue;
+    const userIds = usersInArea.map((u) => u._id);
 
-      order.status = toStatus;
-      await order.save();
-      updatedCount++;
-    }
+    // Update all orders at once
+    const result = await orderModel.updateMany(
+      {
+        user: { $in: userIds },
+        status: fromStatus,
+        deliveryDate: { $regex: readableDate },
+      },
+      { status: toStatus },
+    );
 
     res.json({
       success: true,
       message: "Bulk update successful",
-      updatedCount,
+      updatedCount: result.modifiedCount, // number of orders updated
     });
   } catch (error) {
     console.error(error);
-    res
-      .status(500)
-      .json({ success: false, message: "Server error during bulk update" });
+    res.status(500).json({
+      success: false,
+      message: "Server error during bulk update",
+    });
   }
 };
 
