@@ -13,17 +13,24 @@ const List = ({ url }) => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedDate, setSelectedDate] = useState(
-    new Date().toISOString().split("T")[0]
+    new Date().toISOString().split("T")[0],
   );
 
   // ================= FETCH ORDERS =================
   const fetchOrders = async () => {
     try {
       setLoading(true);
-      const res = await axios.get(`${url}/api/admin/orders`, {
-        headers: { token },
-      });
-      if (res.data.success) setOrders(res.data.data);
+      const res = await axios.get(
+        `${url}/api/admin/orders?deliveryDate=${selectedDate}`,
+        { headers: { token } },
+      );
+
+      if (res.data.success) {
+        if (res.data.data.length === 0) {
+          toast.info("No orders for selected date");
+        }
+        setOrders(res.data.data);
+      }
     } catch {
       toast.error("Error fetching orders");
     } finally {
@@ -32,24 +39,15 @@ const List = ({ url }) => {
   };
 
   useEffect(() => {
-    if (!admin || !token) navigate("/");
+    if (!admin || !token) {
+      navigate("/");
+      return;
+    }
     fetchOrders();
-  }, [admin, token]);
-
-  // ================= FILTER BY DATE =================
-  const filteredOrders = orders.filter((order) => {
-    if (!order.deliveryDate) return false;
-
-    const d = new Date(order.deliveryDate);
-    const [y, m, day] = selectedDate.split("-").map(Number);
-
-    return (
-      d.getFullYear() === y && d.getMonth() + 1 === m && d.getDate() === day
-    );
-  });
+  }, [admin, token, selectedDate]);
 
   // ================= GROUP BY AREA =================
-  const groupedByArea = filteredOrders.reduce((acc, order) => {
+  const groupedByArea = orders.reduce((acc, order) => {
     if (!order.user || !order.user.areaId) return acc;
 
     const areaId = order.user.areaId._id;
@@ -73,14 +71,15 @@ const List = ({ url }) => {
       return;
     }
 
-    const data = dataOrders.map((order) => ({
+    const data = dataOrders.map((order, idx) => ({
+      "#": idx + 1,
       Customer: order.user?.name,
       Phone: order.user?.phone,
       Address: order.user?.address,
       Items: order.items.map((i) => `${i.name} x ${i.quantity}`).join(", "),
       Total: order.totalAmount,
       Status: order.status.toUpperCase(),
-      "Delivery Date": order.deliveryDate,
+      "Delivery Date": selectedDate,
     }));
 
     const sheet = XLSX.utils.json_to_sheet(data);
@@ -89,13 +88,13 @@ const List = ({ url }) => {
 
     XLSX.writeFile(
       wb,
-      `${areaName}_${onlyPlaced ? "PLACED_ONLY" : "ALL"}_${selectedDate}.xlsx`
+      `${areaName}_${onlyPlaced ? "PLACED_ONLY" : "ALL"}_${selectedDate}.xlsx`,
     );
   };
 
-  // ================= KITCHEN LIST (CORRECTED) =================
+  // ================= KITCHEN LIST =================
   const exportKitchenList = () => {
-    const placedOrders = filteredOrders.filter((o) => o.status === "placed");
+    const placedOrders = orders.filter((o) => o.status === "placed");
 
     if (placedOrders.length === 0) {
       toast.error("No placed orders for selected date");
@@ -103,7 +102,6 @@ const List = ({ url }) => {
     }
 
     const itemMap = new Map();
-
     placedOrders.forEach((order) => {
       order.items.forEach((item) => {
         const prev = itemMap.get(item.name) || 0;
@@ -124,25 +122,27 @@ const List = ({ url }) => {
     toast.success("Kitchen list generated");
   };
 
-  // ================= UPDATE STATUS =================
+  // ================= UPDATE SINGLE ORDER STATUS =================
   const updateStatus = async (id, status) => {
     let reason = "";
+
     if (status === "rejected") {
       reason = prompt("Enter rejection reason:");
       if (!reason) return;
     }
-    if (status === "placed"){
-      reason = alert("Are You Sure to mark it done");
-      if(!reason){
+
+    if (status === "delivered") {
+      if (!window.confirm("Are you sure you want to complete this order?"))
         return;
-      }
     }
+
     try {
       const res = await axios.put(
         `${url}/api/admin/orders/status/${id}`,
         { status, reason },
-        { headers: { token } }
+        { headers: { token } },
       );
+
       if (res.data.success) {
         toast.success(`Order ${status}`);
         fetchOrders();
@@ -152,16 +152,27 @@ const List = ({ url }) => {
     }
   };
 
-  // ================= MARK AREA DELIVERED =================
+  // ================= BULK UPDATE (AREA + DATE) =================
   const markAreaAsDelivered = async (areaId, areaName) => {
-    if (!window.confirm(`Mark all placed orders in ${areaName}?`)) return;
+    if (
+      !window.confirm(
+        `Mark all placed orders in ${areaName} for ${selectedDate}?`,
+      )
+    )
+      return;
 
     try {
       const res = await axios.post(
         `${url}/api/admin/orders/bulk-update`,
-        { areaId, fromStatus: "placed", toStatus: "delivered" },
-        { headers: { token } }
+        {
+          areaId,
+          fromStatus: "placed",
+          toStatus: "delivered",
+          deliveryDate: selectedDate,
+        },
+        { headers: { token } },
       );
+
       if (res.data.success) {
         toast.success(`${res.data.updatedCount} orders updated`);
         fetchOrders();
@@ -190,13 +201,22 @@ const List = ({ url }) => {
         </button>
       </div>
 
+      {orders.length === 0 && (
+        <p style={{ marginTop: "20px", color: "red" }}>
+          No orders for selected date
+        </p>
+      )}
+
       {Object.entries(groupedByArea).map(([areaId, area]) => {
         const hasPlaced = area.orders.some((o) => o.status === "placed");
+        const totalOrders = area.orders.length;
 
         return (
           <section key={areaId} className="area-section">
             <div className="area-header">
-              <h3>{area.areaName}</h3>
+              <h3>
+                {area.areaName} ({totalOrders} orders)
+              </h3>
 
               {hasPlaced && (
                 <button
@@ -220,8 +240,11 @@ const List = ({ url }) => {
             </div>
 
             <div className="orders-grid">
-              {area.orders.map((order) => (
+              {area.orders.map((order, idx) => (
                 <div key={order._id} className={`order-card ${order.status}`}>
+                  <p>
+                    <b>Order #:</b> {idx + 1}
+                  </p>
                   <p>
                     <b>User:</b> {order.user?.name}
                   </p>
