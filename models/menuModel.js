@@ -1,23 +1,13 @@
 import mongoose from "mongoose";
 
-// Hardcoded categories
-export const CATEGORIES = [
-  "Beverages",
-  "Dishes",
-  "Desserts",
-  "Salads",
-  "Sides",
-  "Others",
-];
-
 const itemSchema = new mongoose.Schema({
   name: { type: String, required: true },
   price: { type: Number, required: true },
   description: String,
   category: {
-    type: String,
-    enum: CATEGORIES,
-    default: "Others",
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Category",
+    default: null,
   },
   imageUrl: {
     type: String, // Cloudinary URL

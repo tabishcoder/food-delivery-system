@@ -1,18 +1,9 @@
 
 import Config from "../models/configModel.js";
 // Load full day menu
-import Menu, { CATEGORIES } from "../models/menuModel.js";
+import Menu from "../models/menuModel.js";
+import Category from "../models/categoryModel.js";
 
-// Get all categories
-export const getCategories = async (req, res) => {
-  try {
-    res.json({ success: true, data: CATEGORIES });
-  } catch (err) {
-    res
-      .status(500)
-      .json({ success: false, message: "Failed to fetch categories" });
-  }
-};
 export const getConfig = async (req, res) => {
   try {
     let config = await Config.findOne();
@@ -45,10 +36,18 @@ export const getMenuByDay = async (req, res) => {
 export const getMealItems = async (req, res) => {
   try {
     const { day, meal } = req.params;
-    const menu = await Menu.findOne({ day, meal });
-    menu.items.sort((a, b) => a.order - b.order);
-    res.json({ success: true, data: menu || { items: [] } });
+
+    const menu = await Menu.findOne({ day, meal }).populate("items.category");
+
+    if (!menu) {
+      return res.json({ success: true, data: { items: [] } });
+    }
+
+    menu.items.sort((a, b) => (a.order || 0) - (b.order || 0));
+
+    res.json({ success: true, data: menu });
   } catch (err) {
+    console.error(err);
     res
       .status(500)
       .json({ success: false, message: "Failed to load meal items" });
@@ -61,10 +60,14 @@ export const addMealItem = async (req, res) => {
     const { day, meal } = req.params;
     const { name, price, description, category, imageUrl } = req.body;
 
-    if (!CATEGORIES.includes(category)) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Invalid category" });
+    if (category) {
+      const exists = await Category.findById(category);
+      if (!exists) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid category",
+        });
+      }
     }
 
     let menu = await Menu.findOne({ day, meal });
@@ -77,6 +80,7 @@ export const addMealItem = async (req, res) => {
 
     res.json({ success: true, message: "Item added", data: menu });
   } catch (err) {
+    console.log(err)
     res.status(500).json({ success: false, message: "Add failed" });
   }
 };
@@ -84,14 +88,8 @@ export const addMealItem = async (req, res) => {
 // Update item at index
 export const updateMealItem = async (req, res) => {
   try {
-    const { day, meal, index } = req.params;
+    const { day, meal, id } = req.params; // ⚡ use id
     const { name, price, description, category, imageUrl } = req.body;
-
-    if (!CATEGORIES.includes(category)) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Invalid category" });
-    }
 
     const menu = await Menu.findOne({ day, meal });
     if (!menu)
@@ -99,11 +97,23 @@ export const updateMealItem = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Meal not found" });
 
-    menu.items[index] = { name, price, description, category, imageUrl };
+    const item = menu.items.id(id);
+    if (!item)
+      return res
+        .status(404)
+        .json({ success: false, message: "Item not found" });
+
+    item.name = name;
+    item.price = price;
+    item.description = description || "";
+    item.category = category || null;
+    item.imageUrl = imageUrl;
+
     await menu.save();
 
     res.json({ success: true, message: "Item updated", data: menu });
   } catch (err) {
+    console.error(err);
     res.status(500).json({ success: false, message: "Update failed" });
   }
 };
@@ -139,7 +149,7 @@ export const updateMealItemsOrder = async (req, res) => {
 // Delete item
 export const deleteMealItem = async (req, res) => {
   try {
-    const { day, meal, index } = req.params;
+    const { day, meal, id } = req.params;
 
     const menu = await Menu.findOne({ day, meal });
     if (!menu)
@@ -147,11 +157,21 @@ export const deleteMealItem = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Meal not found" });
 
-    menu.items.splice(index, 1);
+    // ⚡ Find subdocument by _id
+    const item = menu.items.id(id);
+    if (!item)
+      return res
+        .status(404)
+        .json({ success: false, message: "Item not found" });
+
+    // ⚡ Remove subdocument from array
+    menu.items.pull(item._id);
+
     await menu.save();
 
     res.json({ success: true, message: "Item deleted", data: menu });
   } catch (err) {
+    console.error(err);
     res.status(500).json({ success: false, message: "Delete failed" });
   }
 };

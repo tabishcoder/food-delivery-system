@@ -6,12 +6,13 @@ import { fileURLToPath } from "url";
 import { connectDB } from "./config/db.js";
 
 // Route Imports
-import userRouter from "./routes/userRoute.js";
-import adminRouter from "./routes/adminRouter.js";
-import orderRouter from "./routes/orderRouter.js";
-import menuRouter from "./routes/menuRouter.js";
-import configRouter from "./routes/configRoutes.js";
-import areaRouter from "./routes/areaRoutes.js";
+import userRoutes from "./routes/userRoutes.js";
+import adminRoutes from "./routes/adminRoutes.js";
+import orderRoutes from "./routes/orderRoutes.js";
+import menuRoutes from "./routes/menuRoutes.js";
+import configRoutes from "./routes/configRoutes.js";
+import areaRoutes from "./routes/areaRoutes.js";
+import categoryRoutes from "./routes/categoryRoutes.js";
 
 
 const app = express();
@@ -36,12 +37,13 @@ connectDB()
   });
 
 // 4. API Endpoints
-app.use("/api/user", userRouter);
-app.use("/api/admin", adminRouter);
-app.use("/api/orders", orderRouter);
-app.use("/api/menu", menuRouter);
-app.use("/api/config", configRouter);
-app.use("/api/areas", areaRouter);
+app.use("/api/user", userRoutes);
+app.use("/api/admin", adminRoutes);
+app.use("/api/orders", orderRoutes);
+app.use("/api/menu", menuRoutes);
+app.use("/api/config", configRoutes);
+app.use("/api/areas", areaRoutes);
+app.use("/api/categories",categoryRoutes );
 
 // 5. Root Route (Health Check)
 app.get("/", (req, res) => {

@@ -8,7 +8,6 @@ import {
   deleteMealItem,
   getAllMenus,
   getCurrentDinner,
-  getCategories,
   updateMealItemsOrder,
 } from "../controllers/menuController.js";
 
@@ -19,8 +18,6 @@ const router = express.Router();
 router.get("/currentDinner", getCurrentDinner);
 router.get("/allMenus", getAllMenus);
 
-
-router.get("/categories", getCategories);
 
 
 // FULL DAY MENU
@@ -36,10 +33,10 @@ router.post("/:day/:meal", adminAuth, addMealItem);
 router.put("/:day/:meal/reorder", adminAuth, updateMealItemsOrder);
 
 // UPDATE ITEM
-router.put("/:day/:meal/:index", adminAuth, updateMealItem);
+router.put("/:day/:meal/:id", adminAuth, updateMealItem);
 
 // DELETE ITEM
-router.delete("/:day/:meal/:index", adminAuth, deleteMealItem);
+router.delete("/:day/:meal/:id", adminAuth, deleteMealItem);
 
 
 export default router;
