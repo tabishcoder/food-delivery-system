@@ -5,6 +5,7 @@ import CurrentDinner from "../../components/CurrentDinner/CurrentDinner";
 import AnnouncementBanner from "../../components/AnnouncementBanner/AnnouncementBanner";
 import axios from "axios";
 import { useSelector } from "react-redux";
+import GiveFeedback from "../../components/GiveFeedback/GiveFeedback";
 
 const Home = () => {
   const currDinnerRef = useRef(null);
@@ -74,6 +75,8 @@ const Home = () => {
         </svg>
         <span className="tooltip">Chat with us</span>
       </a>
+
+      <GiveFeedback/>
     </div>
   );
 };

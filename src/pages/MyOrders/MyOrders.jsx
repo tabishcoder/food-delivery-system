@@ -11,6 +11,7 @@ import {
 } from "../../redux/slices/orderSlice";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
+import GiveFeedback from "../../components/GiveFeedback/GiveFeedback";
 
 const MyOrders = () => {
   const dispatch = useDispatch();
@@ -274,6 +275,8 @@ const MyOrders = () => {
           </div>
         )}
       </main>
+
+      <GiveFeedback/>
     </div>
   );
 };

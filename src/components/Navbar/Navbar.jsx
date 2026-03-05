@@ -80,7 +80,6 @@ const Navbar = ({ setShowLogin }) => {
           <Link to="/myorders">
             <img src={assets.fast_ship} alt="orders" />
           </Link>
-          {totalCartAmount !== 0 && <div className="dot"></div>}
         </div>
         {/* Cart icon */}
         <div className="navbar-cart">

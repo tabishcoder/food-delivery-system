@@ -2,8 +2,7 @@ import { createSlice } from "@reduxjs/toolkit";
 
 const initialState = {
   token: localStorage.getItem("token"), // <-- FIX
-  backendUrl:
-    "https://gharkaakhana-api-b6bdaaawcya9avhe.centralindia-01.azurewebsites.net",
+  backendUrl: import.meta.env.VITE_API_URL,
 };
 
 const authSlice = createSlice({

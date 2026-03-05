@@ -14,6 +14,7 @@ const Cart = () => {
   const food_list = useSelector((state) => state.food.food_list);
   const currentDinner = useSelector((state) => state.food.currentDinner);
   const { token, backendUrl } = useSelector((state) => state.auth);
+  
 
   const [bill, setBill] = useState(null);
   const [loadingBill, setLoadingBill] = useState(false);

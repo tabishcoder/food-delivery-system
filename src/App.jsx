@@ -26,7 +26,6 @@ const App = () => {
       <AppLoader />
       {showLogin ? <AuthPopup setShowLogin={setShowLogin} /> : <></>}
       <div className="app">
-        {/* <Toaster position="top-right" richColors closeButton /> */}
         <Navbar setShowLogin={setShowLogin} />
         <ScrollToTop />
         <Routes>

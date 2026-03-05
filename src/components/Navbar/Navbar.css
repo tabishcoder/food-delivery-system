@@ -22,12 +22,15 @@
     align-items: center;
     text-decoration: none;
     outline: none;
+    
 }
 
 .logo-container .logo {
     height: 50px;
     width: auto;
-    border: none;
+    border: white;
+    border-radius: 5px;
+    
     /* Explicitly remove borders */
     outline: none;
     /* Explicitly remove outlines */
