@@ -13,6 +13,7 @@ import menuRoutes from "./routes/menuRoutes.js";
 import configRoutes from "./routes/configRoutes.js";
 import areaRoutes from "./routes/areaRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
+import reviewRoutes from "./routes/reviewRoutes.js";
 
 
 const app = express();
@@ -44,6 +45,7 @@ app.use("/api/menu", menuRoutes);
 app.use("/api/config", configRoutes);
 app.use("/api/areas", areaRoutes);
 app.use("/api/categories",categoryRoutes );
+app.use("/api/reviews", reviewRoutes);
 
 // 5. Root Route (Health Check)
 app.get("/", (req, res) => {
