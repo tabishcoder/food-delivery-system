@@ -42,7 +42,7 @@ const App = () => {
             </ProtectedRoute>
           }
         >
-          <Route path="/home" element={<Home />} />
+          <Route path="/home" element={<Home url={url} />} />
           <Route path="/add" element={<ManageMenu url={url} />} />
           <Route path="/list" element={<List url={url} />} />
           <Route path="/settings" element={<ConfigSettings url={url} />} />

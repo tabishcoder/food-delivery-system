@@ -181,8 +181,7 @@ const Home = ({ url }) => {
 
   return (
     <div className="adm-root">
-      <AdminReviews url="http://localhost:4000"/>
-      {console.log(url)}
+      <AdminReviews url={url}/>
       <div className="adm-top">
         <h1>Admin Dashboard</h1>
       
