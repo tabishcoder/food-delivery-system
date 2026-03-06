@@ -1,4 +1,4 @@
-name: Deploy Node.js API to Azure
+name: Deploy Node.js
 
 on:
   push:
