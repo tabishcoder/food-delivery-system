@@ -88,8 +88,7 @@ const GiveFeedback = () => {
 
           <h3>Thank you —Your feedback matters!</h3>
           <p className="small-muted">
-            ⭐ We read every feedback carefully to improve meals for hostel
-            students.
+            ⭐ We read every feedback carefully and will act upon your concerns
           </p>
         </div>
       </section>
