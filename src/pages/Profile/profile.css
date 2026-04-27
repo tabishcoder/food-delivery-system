@@ -36,11 +36,11 @@
     align-items: center;
     padding: 20px 0;
     border-bottom: 1px solid var(--background-light);
-    transition: all 0.2s ease;
+    transition: transform var(--transition-base);
 }
 
 .profile-section:hover {
-    padding-left: 10px;
+    transform: translateX(6px);
 }
 
 .profile-section p {

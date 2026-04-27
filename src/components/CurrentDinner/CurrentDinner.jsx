@@ -98,6 +98,8 @@ const CurrentDinner = () => {
   // Categories
   const categories = useMemo(() => {
     const cats = [...new Set(dinnerItems.map((i) => i.category))];
+    console.log(cats);
+    console.log(dinnerItems)
     return ["All", ...cats];
   }, [dinnerItems]);
 
@@ -127,7 +129,21 @@ const CurrentDinner = () => {
     return dinnerItems.filter((i) => i.category === activeCategory);
   }, [dinnerItems, activeCategory]);
 
-  if (loading) return <p className="loading">Loading dinner...</p>;
+  if (loading)
+    return (
+      <section
+        className="current-dinner current-dinner-loading"
+        aria-busy="true"
+        aria-label="Loading today’s menu"
+      >
+        <p className="loading-label">Loading today’s menu…</p>
+        <div className="dinner-skeleton-grid">
+          {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div key={i} className="dinner-card-skeleton" />
+          ))}
+        </div>
+      </section>
+    );
   if (!dinnerItems.length)
     return <p className="no-dinner">{backendMessage}</p>;
 

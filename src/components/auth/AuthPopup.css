@@ -115,9 +115,9 @@
 }
 
 .auth-form button:hover {
-    background-color: var(--text-dark);
+    background-color: var(--primary-dark);
     transform: translateY(-2px);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+    box-shadow: var(--shadow-primary);
 }
 
 .auth-form button.secondary {

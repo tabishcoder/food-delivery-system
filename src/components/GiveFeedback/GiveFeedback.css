@@ -1,20 +1,9 @@
-:root {
-    --card-bg: #ffffff;
-    --surface: #f8fafc;
-    --primary: #FC7702;
-    --accent: #ffc107;
-    --muted: #6b7280;
-    --success: #10b981;
-    --error: #ef4444;
-    --shadow: 0 8px 30px rgba(16, 24, 40, 0.08);
-}
-
 /* Container */
 .feedback-section {
     padding: 28px 16px;
     display: flex;
     justify-content: center;
-    background: linear-gradient(180deg, rgba(11, 116, 255, 0.02), transparent 40%);
+    background: linear-gradient(180deg, rgba(252, 119, 2, 0.06), transparent 45%);
 }
 
 /* Card */
@@ -23,7 +12,7 @@
     max-width: 720px;
     background: var(--card-bg);
     border-radius: 14px;
-    box-shadow: var(--shadow);
+    box-shadow: var(--shadow-md);
     padding: 20px;
     border: 1px solid rgba(15, 23, 42, 0.04);
     transition: transform 220ms ease, box-shadow 220ms ease;
@@ -67,7 +56,7 @@
 }
 
 .star-btn:focus {
-    outline: 3px solid rgba(11, 116, 255, 0.14);
+    outline: 2px solid rgba(252, 119, 2, 0.45);
     outline-offset: 3px;
 }
 
@@ -78,7 +67,7 @@
 
 /* On/off states */
 .star-btn.on .star {
-    color: var(--accent);
+    color: var(--star-rating);
     text-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
     transform: translateY(-2px);
 }
@@ -112,8 +101,8 @@
 }
 
 .feedback-textarea:focus {
-    box-shadow: 0 6px 22px rgba(11, 116, 255, 0.06);
-    border-color: rgba(11, 116, 255, 0.28);
+    box-shadow: 0 0 0 3px rgba(252, 119, 2, 0.15);
+    border-color: var(--primary);
     outline: none;
 }
 
@@ -127,7 +116,7 @@
 }
 
 .submit-btn {
-    background: linear-gradient(90deg, var(--primary), #0061d8);
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
     color: white;
     padding: 10px 16px;
     border-radius: 10px;
@@ -135,7 +124,7 @@
     font-weight: 600;
     cursor: pointer;
     transition: transform 160ms ease, opacity 160ms ease;
-    box-shadow: 0 6px 18px rgba(11, 116, 255, 0.12);
+    box-shadow: var(--shadow-primary);
 }
 
 .submit-btn:active {

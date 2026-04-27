@@ -14,7 +14,6 @@ const Cart = () => {
   const food_list = useSelector((state) => state.food.food_list);
   const currentDinner = useSelector((state) => state.food.currentDinner);
   const { token, backendUrl } = useSelector((state) => state.auth);
-  
 
   const [bill, setBill] = useState(null);
   const [loadingBill, setLoadingBill] = useState(false);
@@ -24,50 +23,48 @@ const Cart = () => {
   );
   const allItems = [...food_list, ...currentDinner, ...orderEditItems];
 
-  // ================= CALCULATE BILL =================
- useEffect(() => {
-   const calculateBill = async () => {
-     if (!token || Object.keys(cartItems).length === 0) {
-       setBill(null);
-       return;
-     }
+  const isCartEmpty = Object.keys(cartItems).length === 0;
 
-     try {
-       setLoadingBill(true);
-       const res = await axios.post(
-         `${backendUrl}/api/orders/calculate`,
-         { cartItems },
-         { headers: { token } }
-       );
+  useEffect(() => {
+    const calculateBill = async () => {
+      if (!token || Object.keys(cartItems).length === 0) {
+        setBill(null);
+        return;
+      }
 
-       if (res.data.success) {
-         setBill(res.data.bill);
-       } else {
-         toast.error(res.data.message || "Failed to calculate bill");
-         setBill(null); // reset bill if error occurs
-       }
-     } catch (err) {
-       // Show exact backend message if available
-       if (err.response && err.response.data && err.response.data.message) {
-         toast.error(err.response.data.message);
-       } else {
-         toast.error("Failed to calculate bill");
-       }
-       setBill(null);
-     } finally {
-       setLoadingBill(false);
-     }
-   };
+      try {
+        setLoadingBill(true);
+        const res = await axios.post(
+          `${backendUrl}/api/orders/calculate`,
+          { cartItems },
+          { headers: { token } }
+        );
 
-   calculateBill();
- }, [cartItems, token, backendUrl]);
+        if (res.data.success) {
+          setBill(res.data.bill);
+        } else {
+          toast.error(res.data.message || "Failed to calculate bill");
+          setBill(null);
+        }
+      } catch (err) {
+        if (err.response && err.response.data && err.response.data.message) {
+          toast.error(err.response.data.message);
+        } else {
+          toast.error("Failed to calculate bill");
+        }
+        setBill(null);
+      } finally {
+        setLoadingBill(false);
+      }
+    };
 
+    calculateBill();
+  }, [cartItems, token, backendUrl]);
 
-  // ================= CHECKOUT =================
   const handleCheckout = () => {
     if (!token) {
       toast.info("Please sign in first to proceed to checkout");
-      
+
       return;
     }
     if (Object.keys(cartItems).length === 0) {
@@ -83,7 +80,6 @@ const Cart = () => {
     });
   };
 
-  // ================= APPLIED OFFERS =================
   const visibleOffers = bill
     ? [
         bill.discounts.items.amount > 0 && bill.discounts.items.label,
@@ -92,11 +88,34 @@ const Cart = () => {
       ].filter(Boolean)
     : [];
 
+  if (isCartEmpty) {
+    return (
+      <div className="cart">
+        <div className="cart-empty" role="status">
+          <span className="cart-empty-icon" aria-hidden="true">
+            🛒
+          </span>
+          <h3>Your cart is empty</h3>
+          <p>
+            Browse today&apos;s menu and add something delicious. Your picks will
+            show up here.
+          </p>
+          <button
+            type="button"
+            className="cart-empty-btn"
+            onClick={() => navigate("/menu")}
+          >
+            Browse menu
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="cart">
       <div className="cart-items">
         <div className="cart-items-title">
-          
           <p>Title</p>
           <p>Price</p>
           <p>Qty</p>
@@ -110,28 +129,35 @@ const Cart = () => {
           .map((item) => (
             <div key={item._id} className="cart-item-wrapper">
               <div className="cart-items-item">
-                {/* <img src={`/images/${item.image}`} alt={item.name} /> */}
                 <p>{item.name}</p>
                 <p>Rs {item.price}</p>
 
                 <div className="cart-counter">
-                  <button onClick={() => dispatch(removeFromCart(item._id))}>
+                  <button
+                    type="button"
+                    onClick={() => dispatch(removeFromCart(item._id))}
+                  >
                     -
                   </button>
                   <span>{cartItems[item._id]}</span>
-                  <button onClick={() => dispatch(addToCart(item._id))}>
+                  <button
+                    type="button"
+                    onClick={() => dispatch(addToCart(item._id))}
+                  >
                     +
                   </button>
                 </div>
 
                 <p>Rs {item.price * cartItems[item._id]}</p>
 
-                <p
+                <button
+                  type="button"
                   onClick={() => dispatch(removeFromCart(item._id))}
                   className="cross"
+                  aria-label={`Remove ${item.name} from cart`}
                 >
                   ✕
-                </p>
+                </button>
               </div>
               <hr />
             </div>
@@ -147,13 +173,11 @@ const Cart = () => {
 
           {bill && (
             <>
-              {/* Subtotal */}
               <div className="cart-total-details">
                 <p>Subtotal</p>
                 <p>Rs {bill.subtotal}</p>
               </div>
 
-              {/* Item discount */}
               {bill.discounts.items.amount > 0 && (
                 <div className="cart-total-details discount">
                   <p>{bill.discounts.items.label}</p>
@@ -164,7 +188,6 @@ const Cart = () => {
                 </div>
               )}
 
-              {/* Delivery fee */}
               <div className="cart-total-details">
                 <p>Delivery Fee</p>
                 <p>
@@ -181,13 +204,11 @@ const Cart = () => {
 
               <hr />
 
-              {/* Total */}
               <div className="cart-total-details total">
                 <b>Total</b>
                 <b>Rs {bill.total}</b>
               </div>
 
-              {/* Applied offers */}
               {visibleOffers.length > 0 && (
                 <div className="cart-offers">
                   <p>Applied Offers:</p>
@@ -201,7 +222,11 @@ const Cart = () => {
             </>
           )}
 
-          <button onClick={handleCheckout} className="checkout-btn">
+          <button
+            type="button"
+            onClick={handleCheckout}
+            className="checkout-btn"
+          >
             PROCEED TO CHECKOUT
           </button>
         </div>

@@ -1,26 +1,57 @@
 .announcement-wrapper {
     max-width: 1100px;
-    margin: 10px auto;
-    padding: 0 12px;
+    margin: 16px auto;
+    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
 }
 
 .announcement-banner {
-    padding: 12px 16px;
-    border-radius: 6px;
-    margin-bottom: 8px;
-    font-size: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 18px;
+    border-radius: var(--radius-md);
+    font-size: 0.95rem;
     font-weight: 500;
-    text-align: center;
+    line-height: 1.5;
+    animation: announcementSlideDown 0.35s ease;
+    border-left: 4px solid currentColor;
+    box-shadow: var(--shadow-sm);
+}
+
+@keyframes announcementSlideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.announcement-icon {
+    font-size: 1.15rem;
+    flex-shrink: 0;
+    margin-top: 1px;
+    line-height: 1.2;
+}
+
+.announcement-text {
+    flex: 1;
+    text-align: left;
 }
 
 .announcement-blocked {
-    background-color: #ffe6e6;
-    color: #b30000;
-    border: 1px solid #ff4d4d;
+    background: #fff1f0;
+    color: #c0392b;
+    border-color: #e74c3c;
 }
 
 .announcement-info {
-    background-color: #e6f0ff;
-    color: #003d99;
-    border: 1px solid #4d88ff;
+    background: #fff8ed;
+    color: #9a5c00;
+    border-color: var(--primary);
 }
