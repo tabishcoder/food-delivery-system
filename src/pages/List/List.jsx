@@ -1,10 +1,11 @@
-import React, { useEffect, useState, useContext } from "react";
+import React, { useEffect, useState, useContext, useCallback } from "react";
 import "./List.css";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../context/StoreContext";
 import { useNavigate } from "react-router-dom";
 import * as XLSX from "xlsx";
+import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 
 const List = ({ url }) => {
   const navigate = useNavigate();
@@ -12,12 +13,18 @@ const List = ({ url }) => {
 
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [selectedDate, setSelectedDate] = useState(
     new Date().toISOString().split("T")[0],
   );
 
-  // ================= FETCH ORDERS =================
-  const fetchOrders = async () => {
+  const [rejectForId, setRejectForId] = useState(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [completeForId, setCompleteForId] = useState(null);
+  const [bulkDeliver, setBulkDeliver] = useState(null);
+
+  const fetchOrders = useCallback(async () => {
+    if (!token) return;
     try {
       setLoading(true);
       const res = await axios.get(
@@ -26,9 +33,6 @@ const List = ({ url }) => {
       );
 
       if (res.data.success) {
-        if (res.data.data.length === 0) {
-          toast.info("No orders for selected date");
-        }
         setOrders(res.data.data);
       }
     } catch {
@@ -36,17 +40,16 @@ const List = ({ url }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [url, token, selectedDate]);
 
   useEffect(() => {
     if (!admin || !token) {
-      navigate("/");
+      navigate("/login", { replace: true });
       return;
     }
     fetchOrders();
-  }, [admin, token, selectedDate]);
+  }, [admin, token, selectedDate, navigate, fetchOrders]);
 
-  // ================= GROUP BY AREA =================
   const groupedByArea = orders.reduce((acc, order) => {
     if (!order.user || !order.user.areaId) return acc;
 
@@ -60,7 +63,8 @@ const List = ({ url }) => {
     return acc;
   }, {});
 
-  // ================= EXPORT AREA EXCEL =================
+  const orphanOrders = orders.filter((o) => !o.user || !o.user.areaId);
+
   const exportToExcel = (areaName, areaOrders, onlyPlaced) => {
     const dataOrders = onlyPlaced
       ? areaOrders.filter((o) => o.status === "placed")
@@ -92,7 +96,6 @@ const List = ({ url }) => {
     );
   };
 
-  // ================= KITCHEN LIST =================
   const exportKitchenList = () => {
     const placedOrders = orders.filter((o) => o.status === "placed");
 
@@ -122,21 +125,9 @@ const List = ({ url }) => {
     toast.success("Kitchen list generated");
   };
 
-  // ================= UPDATE SINGLE ORDER STATUS =================
-  const updateStatus = async (id, status) => {
-    let reason = "";
-
-    if (status === "rejected") {
-      reason = prompt("Enter rejection reason:");
-      if (!reason) return;
-    }
-
-    if (status === "delivered") {
-      if (!window.confirm("Are you sure you want to complete this order?"))
-        return;
-    }
-
+  const runStatusUpdate = async (id, status, reason = "") => {
     try {
+      setSubmitting(true);
       const res = await axios.put(
         `${url}/api/admin/orders/status/${id}`,
         { status, reason },
@@ -145,23 +136,39 @@ const List = ({ url }) => {
 
       if (res.data.success) {
         toast.success(`Order ${status}`);
-        fetchOrders();
+        await fetchOrders();
       }
     } catch {
       toast.error("Update failed");
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  // ================= BULK UPDATE (AREA + DATE) =================
-  const markAreaAsDelivered = async (areaId, areaName) => {
-    if (
-      !window.confirm(
-        `Mark all placed orders in ${areaName} for ${selectedDate}?`,
-      )
-    )
+  const confirmReject = async () => {
+    const trimmed = rejectReason.trim();
+    if (!trimmed) {
+      toast.warning("Please enter a rejection reason");
       return;
+    }
+    const id = rejectForId;
+    setRejectForId(null);
+    setRejectReason("");
+    await runStatusUpdate(id, "rejected", trimmed);
+  };
 
+  const confirmComplete = async () => {
+    const id = completeForId;
+    setCompleteForId(null);
+    await runStatusUpdate(id, "delivered", "");
+  };
+
+  const confirmBulkDeliver = async () => {
+    if (!bulkDeliver) return;
+    const { areaId } = bulkDeliver;
+    setBulkDeliver(null);
     try {
+      setSubmitting(true);
       const res = await axios.post(
         `${url}/api/admin/orders/bulk-update`,
         {
@@ -175,37 +182,239 @@ const List = ({ url }) => {
 
       if (res.data.success) {
         toast.success(`${res.data.updatedCount} orders updated`);
-        fetchOrders();
+        await fetchOrders();
       }
     } catch {
       toast.error("Bulk update failed");
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  if (loading) return <p>Loading...</p>;
+  const closeReject = () => {
+    if (submitting) return;
+    setRejectForId(null);
+    setRejectReason("");
+  };
+
+  if (loading && orders.length === 0) {
+    return (
+      <div
+        className="list add flex-col list-order-page"
+        aria-busy="true"
+        aria-live="polite"
+      >
+        <div className="list-skeleton-header">
+          <div className="list-skeleton-line list-skeleton-line--lg" />
+          <div className="list-skeleton-line list-skeleton-line--sm" />
+        </div>
+        <div className="list-skeleton-cards">
+          <div className="list-skeleton-card" />
+          <div className="list-skeleton-card" />
+          <div className="list-skeleton-card" />
+        </div>
+        <p className="list-loading-caption">Loading orders…</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="list add flex-col">
-      <div className="list-title-flex">
-        <h2>Admin Order Management</h2>
-
-        <input
-          type="date"
-          value={selectedDate}
-          onChange={(e) => setSelectedDate(e.target.value)}
+    <div className="list add flex-col list-order-page">
+      <ConfirmDialog
+        open={Boolean(rejectForId)}
+        title="Reject order"
+        message="Customers will see this reason. Be clear and professional."
+        confirmText="Reject order"
+        cancelText="Cancel"
+        variant="danger"
+        onCancel={closeReject}
+        onConfirm={confirmReject}
+        confirmDisabled={submitting}
+      >
+        <label htmlFor="reject-reason" className="adm-dialog-label">
+          Reason
+        </label>
+        <textarea
+          id="reject-reason"
+          data-dialog-initial-focus
+          className="adm-dialog-input"
+          value={rejectReason}
+          onChange={(e) => setRejectReason(e.target.value)}
+          placeholder="e.g. Item unavailable for this date"
+          rows={4}
         />
+      </ConfirmDialog>
 
-        <button onClick={fetchOrders}>🔄 Refresh</button>
-        <button className="kitchen-list-btn" onClick={exportKitchenList}>
-          🍳 Kitchen List
-        </button>
-      </div>
+      <ConfirmDialog
+        open={Boolean(completeForId)}
+        title="Complete order"
+        message="Mark this order as delivered? This updates order status for the customer."
+        confirmText="Mark delivered"
+        cancelText="Cancel"
+        variant="primary"
+        onCancel={() => !submitting && setCompleteForId(null)}
+        onConfirm={confirmComplete}
+        confirmDisabled={submitting}
+      />
 
-      {orders.length === 0 && (
-        <p style={{ marginTop: "20px", color: "red" }}>
-          No orders for selected date
+      <ConfirmDialog
+        open={Boolean(bulkDeliver)}
+        title="Mark area as delivered"
+        message={
+          bulkDeliver
+            ? `Mark all placed orders in ${bulkDeliver.areaName} for ${selectedDate} as delivered?`
+            : ""
+        }
+        confirmText="Mark all delivered"
+        cancelText="Cancel"
+        variant="primary"
+        onCancel={() => !submitting && setBulkDeliver(null)}
+        onConfirm={confirmBulkDeliver}
+        confirmDisabled={submitting}
+      />
+
+      <header className="list-title-flex">
+        <div className="list-heading-block">
+          <h2 id="orders-page-title">Order management</h2>
+          <p className="list-subtitle">
+            Filter by delivery date, export, and update status.
+          </p>
+        </div>
+
+        <div className="list-toolbar">
+          <label className="list-date-field">
+            <span className="list-date-label">Delivery date</span>
+            <input
+              type="date"
+              value={selectedDate}
+              onChange={(e) => setSelectedDate(e.target.value)}
+              aria-describedby="orders-page-title"
+            />
+          </label>
+          <button
+            type="button"
+            className="list-btn list-btn--secondary"
+            onClick={() => fetchOrders()}
+            disabled={loading}
+          >
+            {loading ? "Refreshing…" : "Refresh"}
+          </button>
+          <button
+            type="button"
+            className="list-btn list-btn--accent"
+            onClick={exportKitchenList}
+          >
+            Kitchen list
+          </button>
+        </div>
+      </header>
+
+      {loading && orders.length > 0 ? (
+        <p className="list-inline-loading" aria-live="polite">
+          Updating…
         </p>
-      )}
+      ) : null}
+
+      {!loading && orders.length === 0 ? (
+        <div className="list-empty" role="status">
+          <div className="list-empty-icon" aria-hidden />
+          <h3 className="list-empty-title">No orders for this date</h3>
+          <p className="list-empty-text">
+            Try another delivery date or refresh after new orders arrive.
+          </p>
+          <button
+            type="button"
+            className="list-btn list-btn--primary"
+            onClick={() => fetchOrders()}
+          >
+            Refresh
+          </button>
+        </div>
+      ) : null}
+
+      {orphanOrders.length > 0 ? (
+        <section className="area-section list-orphan-section">
+          <div className="area-header">
+            <h3 className="area-title">
+              Unassigned area{" "}
+              <span className="order-count-badge">{orphanOrders.length}</span>
+            </h3>
+            <div className="area-actions">
+              <button
+                type="button"
+                className="list-btn list-btn--secondary"
+                onClick={() =>
+                  exportToExcel("Unassigned", orphanOrders, true)
+                }
+              >
+                Export placed
+              </button>
+              <button
+                type="button"
+                className="list-btn list-btn--secondary"
+                onClick={() =>
+                  exportToExcel("Unassigned", orphanOrders, false)
+                }
+              >
+                Export all
+              </button>
+            </div>
+          </div>
+          <div className="orders-grid">
+            {orphanOrders.map((order) => (
+              <article
+                key={order._id}
+                className={`order-card ${order.status}`}
+              >
+                <p className="order-status-pill" data-status={order.status}>
+                  {order.status}
+                </p>
+                <p>
+                  <b>User:</b> {order.user?.name ?? "—"}
+                </p>
+                <p>
+                  <b>Items:</b>{" "}
+                  {order.items
+                    .map((i) => `${i.name} x ${i.quantity}`)
+                    .join(", ")}
+                </p>
+                <p>
+                  <b>Total:</b> Rs {order.totalAmount}
+                </p>
+                <div className="order-btns">
+                  {order.status === "placed" ? (
+                    <>
+                      <button
+                        type="button"
+                        className="list-btn list-btn--success"
+                        onClick={() => setCompleteForId(order._id)}
+                      >
+                        Complete
+                      </button>
+                      <button
+                        type="button"
+                        className="list-btn list-btn--danger"
+                        onClick={() => setRejectForId(order._id)}
+                      >
+                        Reject
+                      </button>
+                    </>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="list-btn list-btn--ghost"
+                    onClick={() =>
+                      navigate(`/admin/user-history/${order.user?._id}`)
+                    }
+                  >
+                    View history
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {Object.entries(groupedByArea).map(([areaId, area]) => {
         const hasPlaced = area.orders.some((o) => o.status === "placed");
@@ -214,36 +423,55 @@ const List = ({ url }) => {
         return (
           <section key={areaId} className="area-section">
             <div className="area-header">
-              <h3>
-                {area.areaName} ({totalOrders} orders)
+              <h3 className="area-title">
+                {area.areaName}{" "}
+                <span className="order-count-badge">{totalOrders}</span>
               </h3>
 
-              {hasPlaced && (
+              <div className="area-actions">
+                {hasPlaced ? (
+                  <button
+                    type="button"
+                    className="list-btn list-btn--success"
+                    onClick={() =>
+                      setBulkDeliver({
+                        areaId,
+                        areaName: area.areaName,
+                      })
+                    }
+                  >
+                    Mark all delivered
+                  </button>
+                ) : null}
+
                 <button
-                  onClick={() => markAreaAsDelivered(areaId, area.areaName)}
+                  type="button"
+                  className="list-btn list-btn--secondary"
+                  onClick={() => exportToExcel(area.areaName, area.orders, true)}
                 >
-                  ✅ Mark All Delivered
+                  Export placed
                 </button>
-              )}
 
-              <button
-                onClick={() => exportToExcel(area.areaName, area.orders, true)}
-              >
-                📝 Export Placed
-              </button>
-
-              <button
-                onClick={() => exportToExcel(area.areaName, area.orders, false)}
-              >
-                📥 Export All
-              </button>
+                <button
+                  type="button"
+                  className="list-btn list-btn--secondary"
+                  onClick={() =>
+                    exportToExcel(area.areaName, area.orders, false)
+                  }
+                >
+                  Export all
+                </button>
+              </div>
             </div>
 
             <div className="orders-grid">
-              {area.orders.map((order, idx) => (
-                <div key={order._id} className={`order-card ${order.status}`}>
-                  <p>
-                    <b>Order #:</b> {idx + 1}
+              {area.orders.map((order) => (
+                <article
+                  key={order._id}
+                  className={`order-card ${order.status}`}
+                >
+                  <p className="order-status-pill" data-status={order.status}>
+                    {order.status}
                   </p>
                   <p>
                     <b>User:</b> {order.user?.name}
@@ -258,29 +486,37 @@ const List = ({ url }) => {
                     <b>Total:</b> Rs {order.totalAmount}
                   </p>
 
-                  {order.status === "placed" && (
-                    <>
-                      <button
-                        onClick={() => updateStatus(order._id, "delivered")}
-                      >
-                        Complete
-                      </button>
-                      <button
-                        onClick={() => updateStatus(order._id, "rejected")}
-                      >
-                        Reject
-                      </button>
-                    </>
-                  )}
+                  <div className="order-btns">
+                    {order.status === "placed" ? (
+                      <>
+                        <button
+                          type="button"
+                          className="list-btn list-btn--success"
+                          onClick={() => setCompleteForId(order._id)}
+                        >
+                          Complete
+                        </button>
+                        <button
+                          type="button"
+                          className="list-btn list-btn--danger"
+                          onClick={() => setRejectForId(order._id)}
+                        >
+                          Reject
+                        </button>
+                      </>
+                    ) : null}
 
-                  <button
-                    onClick={() =>
-                      navigate(`/admin/user-history/${order.user?._id}`)
-                    }
-                  >
-                    View History
-                  </button>
-                </div>
+                    <button
+                      type="button"
+                      className="list-btn list-btn--ghost"
+                      onClick={() =>
+                        navigate(`/admin/user-history/${order.user?._id}`)
+                      }
+                    >
+                      View history
+                    </button>
+                  </div>
+                </article>
               ))}
             </div>
           </section>

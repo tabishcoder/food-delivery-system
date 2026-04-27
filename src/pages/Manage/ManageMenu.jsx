@@ -1,17 +1,18 @@
-import React, { useEffect, useState, useContext } from "react";
+import React, { useEffect, useState, useContext, useCallback } from "react";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { StoreContext } from "../../context/StoreContext";
 import "./ManageMenu.css";
 import { DragDropContext, Droppable, Draggable } from "react-beautiful-dnd";
 import HandleCategories from "./HandleCategories";
+import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 
 const CLOUD_NAME = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
 const UPLOAD_PRESET = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
 
 const DEFAULT_IMAGE =
   "https://img.icons8.com/emoji/96/shallow-pan-of-food-emoji.png";
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5MB
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 const days = [
   "Monday",
@@ -24,6 +25,8 @@ const days = [
 ];
 const meals = ["breakfast", "lunch", "dinner"];
 
+const labelMeal = (m) => m.charAt(0).toUpperCase() + m.slice(1);
+
 const ManageMenu = ({ url }) => {
   const { token } = useContext(StoreContext);
 
@@ -33,8 +36,12 @@ const ManageMenu = ({ url }) => {
   const [categories, setCategories] = useState([]);
   const [imageFile, setImageFile] = useState(null);
   const [preview, setPreview] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [editId, setEditId] = useState(null); // store _id for update
+  const [savingItem, setSavingItem] = useState(false);
+  const [listLoading, setListLoading] = useState(true);
+  const [categoriesLoading, setCategoriesLoading] = useState(true);
+  const [editId, setEditId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deletingItem, setDeletingItem] = useState(false);
 
   const [newItem, setNewItem] = useState({
     name: "",
@@ -46,7 +53,6 @@ const ManageMenu = ({ url }) => {
 
   const config = { headers: { token } };
 
-  /* ---------------- CLOUDINARY ---------------- */
   const uploadImage = async (file) => {
     const form = new FormData();
     form.append("file", file);
@@ -58,27 +64,53 @@ const ManageMenu = ({ url }) => {
     return res.data.secure_url;
   };
 
-  /* ---------------- FETCH DATA ---------------- */
-  const fetchMenu = async () => {
-    const res = await axios.get(
-      `${url}/api/menu/${selectedDay}/${selectedMeal}`,
-      config,
-    );
-    setMenuItems(res.data.data.items || []);
-  };
+  const fetchMenu = useCallback(async () => {
+    try {
+      setListLoading(true);
+      const res = await axios.get(
+        `${url}/api/menu/${selectedDay}/${selectedMeal}`,
+        config,
+      );
+      setMenuItems(res.data.data.items || []);
+    } catch (err) {
+      console.error(err);
+      toast.error("Could not load menu for this slot");
+      setMenuItems([]);
+    } finally {
+      setListLoading(false);
+    }
+  }, [url, selectedDay, selectedMeal, token]);
 
-  const fetchCategories = async () => {
-    const res = await axios.get(`${url}/api/categories`, config);
-    setCategories(res.data.data);
-    setNewItem((p) => ({ ...p, category: res.data.data[0]?._id || "" }));
-  };
+  const fetchCategories = useCallback(async () => {
+    try {
+      setCategoriesLoading(true);
+      const res = await axios.get(`${url}/api/categories`, config);
+      const list = res.data.data || [];
+      setCategories(list);
+      setNewItem((p) => {
+        if (!list.length) return { ...p, category: "" };
+        const stillValid = list.some((c) => c._id === p.category);
+        if (stillValid) return { ...p };
+        if (p.category === "") return { ...p };
+        return { ...p, category: list[0]._id };
+      });
+    } catch (err) {
+      console.error(err);
+      toast.error("Could not load categories");
+      setCategories([]);
+    } finally {
+      setCategoriesLoading(false);
+    }
+  }, [url, token]);
 
   useEffect(() => {
     fetchCategories();
-    fetchMenu();
-  }, [selectedDay, selectedMeal]);
+  }, [fetchCategories]);
 
-  /* ---------------- IMAGE HANDLING ---------------- */
+  useEffect(() => {
+    fetchMenu();
+  }, [fetchMenu]);
+
   const handleImageSelect = (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -91,13 +123,25 @@ const ManageMenu = ({ url }) => {
     e.target.value = null;
   };
 
-  /* ---------------- ADD / UPDATE ITEM ---------------- */
+  const resetForm = () => {
+    setNewItem({
+      name: "",
+      price: "",
+      description: "",
+      category: categories[0]?._id || "",
+      imageUrl: DEFAULT_IMAGE,
+    });
+    setImageFile(null);
+    setPreview(null);
+    setEditId(null);
+  };
+
   const handleSubmitItem = async () => {
     if (!newItem.name || !newItem.price)
-      return toast.error("Name and Price are required");
+      return toast.error("Name and price are required");
 
     try {
-      setLoading(true);
+      setSavingItem(true);
       let imageUrl = newItem.imageUrl || DEFAULT_IMAGE;
       if (imageFile) imageUrl = await uploadImage(imageFile);
 
@@ -110,7 +154,6 @@ const ManageMenu = ({ url }) => {
       };
 
       if (editId) {
-        // UPDATE MODE
         await axios.put(
           `${url}/api/menu/${selectedDay}/${selectedMeal}/${editId}`,
           payload,
@@ -118,7 +161,6 @@ const ManageMenu = ({ url }) => {
         );
         toast.success("Item updated");
       } else {
-        // ADD MODE
         const res = await axios.post(
           `${url}/api/menu/${selectedDay}/${selectedMeal}`,
           payload,
@@ -128,38 +170,37 @@ const ManageMenu = ({ url }) => {
         toast.success("Item added");
       }
 
-      // Reset form
-      setNewItem({
-        name: "",
-        price: "",
-        description: "",
-        category: categories[0]?._id || "",
-        imageUrl: DEFAULT_IMAGE,
-      });
-      setImageFile(null);
-      setPreview(null);
-      setEditId(null);
-      fetchMenu(); // refresh menu
+      resetForm();
+      fetchMenu();
     } catch (err) {
       console.error(err);
       toast.error("Operation failed");
     } finally {
-      setLoading(false);
+      setSavingItem(false);
     }
   };
 
-  /* ---------------- DELETE ---------------- */
-  const handleDeleteItem = async (itemId) => {
-    if (!window.confirm("Are you sure you want to delete this item?")) return;
-    await axios.delete(
-      `${url}/api/menu/${selectedDay}/${selectedMeal}/${itemId}`,
-      config,
-    );
-    fetchMenu();
-    toast.success("Deleted");
+  const confirmDeleteItem = async () => {
+    if (!deleteTarget) return;
+    const itemId = deleteTarget.id;
+    try {
+      setDeletingItem(true);
+      await axios.delete(
+        `${url}/api/menu/${selectedDay}/${selectedMeal}/${itemId}`,
+        config,
+      );
+      setDeleteTarget(null);
+      await fetchMenu();
+      toast.success("Deleted");
+      if (editId === itemId) resetForm();
+    } catch (err) {
+      console.error(err);
+      toast.error("Delete failed");
+    } finally {
+      setDeletingItem(false);
+    }
   };
 
-  /* ---------------- EDIT BUTTON ---------------- */
   const handleEditClick = (item) => {
     const categoryId =
       typeof item.category === "string"
@@ -174,13 +215,13 @@ const ManageMenu = ({ url }) => {
     });
     setPreview(item.imageUrl || null);
     setImageFile(null);
-    setEditId(item._id); // store _id for update
+    setEditId(item._id);
   };
 
-  /* ---------------- DRAG & DROP ---------------- */
   const handleDragEnd = async (result) => {
     if (!result.destination) return;
 
+    const previous = menuItems;
     const items = Array.from(menuItems);
     const [moved] = items.splice(result.source.index, 1);
     items.splice(result.destination.index, 0, moved);
@@ -188,165 +229,359 @@ const ManageMenu = ({ url }) => {
     const updated = items.map((item, index) => ({ ...item, order: index + 1 }));
     setMenuItems(updated);
 
-    await axios.put(
-      `${url}/api/menu/${selectedDay}/${selectedMeal}/reorder`,
-      {
-        items: updated.map((i) => ({ _id: i._id, order: i.order })),
-      },
-      config,
-    );
+    try {
+      await axios.put(
+        `${url}/api/menu/${selectedDay}/${selectedMeal}/reorder`,
+        {
+          items: updated.map((i) => ({ _id: i._id, order: i.order })),
+        },
+        config,
+      );
+      toast.success("Order updated");
+    } catch (err) {
+      console.error(err);
+      setMenuItems(previous);
+      toast.error("Could not save order");
+    }
+  };
 
-    toast.success("Order updated");
+  const categoryNameForItem = (item) => {
+    if (!item.category) return "—";
+    if (typeof item.category === "string")
+      return categories.find((c) => c._id === item.category)?.name || "—";
+    return item.category.name || "—";
   };
 
   return (
     <div className="manage-menu">
-      <h2>Weekly Menu Management</h2>
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete menu item"
+        message={
+          deleteTarget
+            ? `Remove “${deleteTarget.name}” from ${selectedDay} · ${labelMeal(selectedMeal)}? This cannot be undone.`
+            : ""
+        }
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="danger"
+        onCancel={() => !deletingItem && setDeleteTarget(null)}
+        onConfirm={confirmDeleteItem}
+        confirmDisabled={deletingItem}
+      />
 
-      <div className="selectors">
-        <select
-          value={selectedDay}
-          onChange={(e) => setSelectedDay(e.target.value)}
+      <header className="manage-menu__header">
+        <div>
+          <h1 className="manage-menu__title">Weekly menu</h1>
+          <p className="manage-menu__lede">
+            Pick a day and meal, then add items or drag rows to reorder how
+            customers see them.
+          </p>
+        </div>
+      </header>
+
+      <section
+        className="manage-menu__toolbar"
+        aria-label="Day and meal"
+      >
+        <div className="manage-menu__field">
+          <label htmlFor="menu-day">Day</label>
+          <select
+            id="menu-day"
+            value={selectedDay}
+            onChange={(e) => setSelectedDay(e.target.value)}
+          >
+            {days.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="manage-menu__field">
+          <label htmlFor="menu-meal">Meal</label>
+          <select
+            id="menu-meal"
+            value={selectedMeal}
+            onChange={(e) => setSelectedMeal(e.target.value)}
+          >
+            {meals.map((m) => (
+              <option key={m} value={m}>
+                {labelMeal(m)}
+              </option>
+            ))}
+          </select>
+        </div>
+      </section>
+
+      <div className="manage-menu__layout">
+        <section
+          className="manage-menu__form-panel"
+          aria-labelledby="menu-form-heading"
         >
-          {days.map((d) => (
-            <option key={d}>{d}</option>
-          ))}
-        </select>
+          <h2 id="menu-form-heading" className="manage-menu__panel-title">
+            {editId ? "Edit item" : "Add item"}
+          </h2>
+          {editId ? (
+            <p className="manage-menu__edit-hint">
+              Updating this slot.{" "}
+              <button
+                type="button"
+                className="manage-menu__link-btn"
+                onClick={resetForm}
+              >
+                Cancel edit
+              </button>
+            </p>
+          ) : null}
 
-        <select
-          value={selectedMeal}
-          onChange={(e) => setSelectedMeal(e.target.value)}
+          <div className="manage-menu__form">
+            <div className="manage-menu__field">
+              <label htmlFor="item-name">Name</label>
+              <input
+                id="item-name"
+                placeholder="e.g. Chicken karahi"
+                value={newItem.name}
+                onChange={(e) =>
+                  setNewItem({ ...newItem, name: e.target.value })
+                }
+                autoComplete="off"
+              />
+            </div>
+            <div className="manage-menu__field">
+              <label htmlFor="item-price">Price (Rs)</label>
+              <input
+                id="item-price"
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="any"
+                placeholder="0"
+                value={newItem.price}
+                onChange={(e) =>
+                  setNewItem({ ...newItem, price: e.target.value })
+                }
+              />
+            </div>
+            <div className="manage-menu__field manage-menu__field--full">
+              <label htmlFor="item-desc">Description</label>
+              <input
+                id="item-desc"
+                placeholder="Optional short description"
+                value={newItem.description}
+                onChange={(e) =>
+                  setNewItem({ ...newItem, description: e.target.value })
+                }
+              />
+            </div>
+            <div className="manage-menu__field manage-menu__field--full">
+              <label htmlFor="item-category">Category</label>
+              <select
+                id="item-category"
+                value={newItem.category}
+                onChange={(e) =>
+                  setNewItem({ ...newItem, category: e.target.value })
+                }
+                disabled={categoriesLoading}
+              >
+                <option value="">No category</option>
+                {categories.map((c) => (
+                  <option key={c._id} value={c._id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+              {categories.length === 0 && !categoriesLoading ? (
+                <p className="manage-menu__field-hint">
+                  Add categories in the section below first.
+                </p>
+              ) : null}
+            </div>
+
+            <div className="manage-menu__field manage-menu__field--full">
+              <span className="manage-menu__label-static" id="photo-label">
+                Photo
+              </span>
+              <div className="manage-menu__upload-row">
+                <label className="manage-menu__file-btn">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="visually-hidden"
+                    onChange={handleImageSelect}
+                    aria-labelledby="photo-label"
+                  />
+                  Choose image
+                </label>
+                {preview ? (
+                  <img
+                    className="manage-menu__preview"
+                    src={preview}
+                    alt=""
+                  />
+                ) : (
+                  <span className="manage-menu__upload-hint">
+                    PNG or JPG, max 5 MB
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="manage-menu__form-actions">
+              <button
+                type="button"
+                className="manage-menu__btn manage-menu__btn--primary"
+                onClick={handleSubmitItem}
+                disabled={savingItem || categoriesLoading}
+              >
+                {savingItem
+                  ? "Saving…"
+                  : editId
+                    ? "Save changes"
+                    : "Add to menu"}
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section
+          className="manage-menu__list-panel"
+          aria-labelledby="menu-list-heading"
         >
-          {meals.map((m) => (
-            <option key={m}>{m}</option>
-          ))}
-        </select>
-      </div>
+          <div className="manage-menu__list-head">
+            <h2 id="menu-list-heading" className="manage-menu__panel-title">
+              Items for {selectedDay} · {labelMeal(selectedMeal)}
+            </h2>
+            <p className="manage-menu__list-hint">
+              Drag the handle column to reorder. Use actions to edit or remove.
+            </p>
+          </div>
 
-      <div className="add-form">
-        <input
-          placeholder="Name"
-          value={newItem.name}
-          onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
-        />
-        <input
-          type="number"
-          placeholder="Price"
-          value={newItem.price}
-          onChange={(e) => setNewItem({ ...newItem, price: e.target.value })}
-        />
-        <input
-          placeholder="Description"
-          value={newItem.description}
-          onChange={(e) =>
-            setNewItem({ ...newItem, description: e.target.value })
-          }
-        />
-        <select
-          value={newItem.category}
-          onChange={(e) => setNewItem({ ...newItem, category: e.target.value })}
-        >
-          <option value="">-- No Category --</option>
-          {categories.map((c) => (
-            <option key={c._id} value={c._id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-
-        <input type="file" accept="image/*" onChange={handleImageSelect} />
-        {preview && <img className="preview" src={preview} />}
-
-        <button onClick={handleSubmitItem} disabled={loading}>
-          {loading ? "Saving..." : editId ? "Update Item" : "Add Item"}
-        </button>
-      </div>
-
-      <div className="table-wrap">
-        <DragDropContext onDragEnd={handleDragEnd}>
-          <table>
-            <thead>
-              <tr>
-                <th>Image</th>
-                <th>Name</th>
-                <th>Price</th>
-                <th>Category</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <Droppable droppableId="menu">
-              {(provided) => (
-                <tbody ref={provided.innerRef} {...provided.droppableProps}>
-                  {menuItems.map((item, i) => (
-                    <Draggable key={item._id} draggableId={item._id} index={i}>
-                      {(provided) => (
-                        <tr
-                          ref={provided.innerRef}
-                          {...provided.draggableProps}
-                          {...provided.dragHandleProps}
-                          style={{
-                            cursor: "grab",
-                            ...provided.draggableProps.style,
-                          }}
-                        >
-                          <td>
-                            <img src={item.imageUrl || DEFAULT_IMAGE} />
-                          </td>
-                          <td>{item.name}</td>
-                          <td>Rs.{item.price}</td>
-                          <td>
-                            {item.category
-                              ? typeof item.category === "string"
-                                ? categories.find(
-                                    (c) => c._id === item.category,
-                                  )?.name || "-"
-                                : item.category.name || "-"
-                              : "-"}
-                          </td>
-                          <td>
-                            <button onClick={() => handleEditClick(item)}>
-                              Update
-                            </button>
-                            <button
-                              className="danger"
-                              onClick={() => handleDeleteItem(item._id)}
-                            >
-                              Delete
-                            </button>
-                          </td>
-                        </tr>
-                      )}
-                    </Draggable>
-                  ))}
-                  {provided.placeholder}
-                  {menuItems.length === 0 && (
+          {listLoading ? (
+            <div className="manage-menu__skeleton" aria-busy="true">
+              <div className="manage-menu__skeleton-row" />
+              <div className="manage-menu__skeleton-row" />
+              <div className="manage-menu__skeleton-row" />
+            </div>
+          ) : menuItems.length === 0 ? (
+            <div className="manage-menu__empty" role="status">
+              <p className="manage-menu__empty-title">No items yet</p>
+              <p className="manage-menu__empty-text">
+                Add your first dish for this day and meal using the form on the
+                left.
+              </p>
+            </div>
+          ) : (
+            <div className="manage-menu__table-wrap">
+              <DragDropContext onDragEnd={handleDragEnd}>
+                <table className="manage-menu__table">
+                  <thead>
                     <tr>
-                      <td colSpan="5">No items</td>
+                      <th className="manage-menu__th--drag" scope="col">
+                        <span className="visually-hidden">Reorder</span>
+                      </th>
+                      <th scope="col">Image</th>
+                      <th scope="col">Name</th>
+                      <th scope="col">Price</th>
+                      <th scope="col">Category</th>
+                      <th scope="col">Actions</th>
                     </tr>
-                  )}
-                </tbody>
-              )}
-            </Droppable>
-          </table>
-        </DragDropContext>
-      </div>
+                  </thead>
+                  <Droppable droppableId="menu">
+                    {(provided) => (
+                      <tbody
+                        ref={provided.innerRef}
+                        {...provided.droppableProps}
+                      >
+                        {menuItems.map((item, i) => (
+                          <Draggable
+                            key={item._id}
+                            draggableId={String(item._id)}
+                            index={i}
+                          >
+                            {(dragProvided) => (
+                              <tr
+                                ref={dragProvided.innerRef}
+                                {...dragProvided.draggableProps}
+                                className="manage-menu__row"
+                              >
+                                <td
+                                  className="manage-menu__drag-cell"
+                                  {...dragProvided.dragHandleProps}
+                                >
+                                  <span
+                                    className="manage-menu__drag-handle"
+                                    aria-hidden
+                                  >
+                                    ⋮⋮
+                                  </span>
+                                  <span className="visually-hidden">
+                                    Drag to reorder
+                                  </span>
+                                </td>
+                                <td>
+                                  <img
+                                    className="manage-menu__thumb"
+                                    src={item.imageUrl || DEFAULT_IMAGE}
+                                    alt=""
+                                  />
+                                </td>
+                                <td className="manage-menu__cell-name">
+                                  {item.name}
+                                </td>
+                                <td>Rs {item.price}</td>
+                                <td>{categoryNameForItem(item)}</td>
+                                <td>
+                                  <div className="manage-menu__row-actions">
+                                    <button
+                                      type="button"
+                                      className="manage-menu__btn manage-menu__btn--ghost"
+                                      onClick={() => handleEditClick(item)}
+                                    >
+                                      Edit
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="manage-menu__btn manage-menu__btn--danger"
+                                      onClick={() =>
+                                        setDeleteTarget({
+                                          id: item._id,
+                                          name: item.name,
+                                        })
+                                      }
+                                    >
+                                      Delete
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </Draggable>
+                        ))}
+                        {provided.placeholder}
+                      </tbody>
+                    )}
+                  </Droppable>
+                </table>
+              </DragDropContext>
+            </div>
+          )}
 
-      <div className="tips-block">
-        <div>📅 All the Weeks Menu</div>
-        <div>🖐️ Drag and Drop</div>
-        <div>✏️ Add or Update Items</div>
-        <div>🎉 Best Wishes</div>
+          <ul className="manage-menu__tips">
+            <li>Menus are per day and meal type.</li>
+            <li>Reorder saves automatically after you drop a row.</li>
+            <li>Categories are shared across all menu slots.</li>
+          </ul>
+        </section>
       </div>
 
       <HandleCategories
         url={url}
         onCategoriesChange={() => {
-          fetchCategories(); // refresh dropdown
-          fetchMenu(); // refresh menu items if needed
+          fetchCategories();
+          fetchMenu();
         }}
       />
-
-      
     </div>
   );
 };

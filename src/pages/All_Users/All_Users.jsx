@@ -1,18 +1,20 @@
-import React, { useEffect, useState, useContext } from "react";
+import React, { useEffect, useState, useContext, useCallback } from "react";
 import { StoreContext } from "../../context/StoreContext";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { toast } from "react-toastify";
 import "./All_Users.css";
+import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 
 const All_Users = ({ url }) => {
   const { token } = useContext(StoreContext);
   const navigate = useNavigate();
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [confirmBlock, setConfirmBlock] = useState(null);
 
-  // Fetch all users
-  const fetchUsers = async () => {
+  const fetchUsers = useCallback(async () => {
     if (!token) return;
     try {
       setLoading(true);
@@ -30,13 +32,12 @@ const All_Users = ({ url }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [url, token]);
 
   useEffect(() => {
     fetchUsers();
-  }, [token]);
+  }, [fetchUsers]);
 
-  // Group users by area
   const groupedByArea = users.reduce((acc, user) => {
     const areaName = user.area || "Unknown Area";
     if (!acc[areaName]) acc[areaName] = [];
@@ -44,16 +45,9 @@ const All_Users = ({ url }) => {
     return acc;
   }, {});
 
-  // ✅ Toggle block/unblock a specific user
-  const toggleBlock = async (userId, isCurrentlyBlocked) => {
-    if (
-      !window.confirm(
-        `Are you sure you want to ${isCurrentlyBlocked ? "Unblock" : "Block"} this user?`,
-      )
-    )
-      return;
-
+  const runToggleBlock = async (userId, isCurrentlyBlocked) => {
     try {
+      setSubmitting(true);
       const res = await axios.post(
         `${url}/api/admin/user/toggle-block/${userId}`,
         {},
@@ -62,7 +56,6 @@ const All_Users = ({ url }) => {
 
       if (res.data.success) {
         toast.info(res.data.message);
-        // Update the users array locally
         setUsers((prev) =>
           prev.map((u) =>
             u._id === userId ? { ...u, isBlocked: res.data.isBlocked } : u,
@@ -72,42 +65,123 @@ const All_Users = ({ url }) => {
     } catch (err) {
       console.error(err);
       toast.error("Block action failed");
+    } finally {
+      setSubmitting(false);
+      setConfirmBlock(null);
     }
   };
 
-  if (loading) return <p className="loading-text">Loading users...</p>;
+  if (loading && users.length === 0) {
+    return (
+      <div
+        className="all-users all-users--loading"
+        aria-busy="true"
+        aria-live="polite"
+      >
+        <div className="users-skeleton-title" />
+        <div className="users-skeleton-grid">
+          <div className="users-skeleton-card" />
+          <div className="users-skeleton-card" />
+          <div className="users-skeleton-card" />
+        </div>
+        <p className="users-loading-caption">Loading users…</p>
+      </div>
+    );
+  }
 
   return (
     <div className="all-users">
-      <h2>All Users Management</h2>
+      <ConfirmDialog
+        open={Boolean(confirmBlock)}
+        title={
+          confirmBlock?.isCurrentlyBlocked ? "Unblock customer" : "Block customer"
+        }
+        message={
+          confirmBlock
+            ? confirmBlock.isCurrentlyBlocked
+              ? `${confirmBlock.name} will be able to place orders again.`
+              : `${confirmBlock.name} will not be able to place orders until unblocked.`
+            : ""
+        }
+        confirmText={
+          confirmBlock?.isCurrentlyBlocked ? "Unblock" : "Block"
+        }
+        cancelText="Cancel"
+        variant={confirmBlock?.isCurrentlyBlocked ? "primary" : "danger"}
+        onCancel={() => !submitting && setConfirmBlock(null)}
+        onConfirm={() =>
+          confirmBlock &&
+          runToggleBlock(confirmBlock.userId, confirmBlock.isCurrentlyBlocked)
+        }
+        confirmDisabled={submitting}
+      />
+
+      <header className="users-page-header">
+        <h1 className="users-page-title">Customers</h1>
+        <p className="users-page-subtitle">
+          View accounts by area, open order history, or block access.
+        </p>
+        <button
+          type="button"
+          className="users-refresh-btn"
+          onClick={() => fetchUsers()}
+          disabled={loading}
+        >
+          {loading ? "Refreshing…" : "Refresh list"}
+        </button>
+      </header>
+
+      {loading && users.length > 0 ? (
+        <p className="users-inline-loading" aria-live="polite">
+          Updating…
+        </p>
+      ) : null}
+
+      {!loading && users.length === 0 ? (
+        <div className="users-empty" role="status">
+          <h2 className="users-empty-title">No users yet</h2>
+          <p className="users-empty-text">
+            When customers register, they will appear here grouped by delivery
+            area.
+          </p>
+          <button
+            type="button"
+            className="users-primary-btn"
+            onClick={() => fetchUsers()}
+          >
+            Try again
+          </button>
+        </div>
+      ) : null}
 
       {Object.entries(groupedByArea).map(([areaName, areaUsers]) => (
         <section key={areaName} className="area-section">
-          <h3>
-            {areaName} ({areaUsers.length})
-          </h3>
+          <h2 className="area-heading">
+            {areaName}{" "}
+            <span className="users-count-badge">{areaUsers.length}</span>
+          </h2>
 
           <div className="users-grid">
             {areaUsers.map((user) => (
-              <div key={user._id} className="user-card">
+              <article key={user._id} className="user-card">
                 <p>
-                  <strong>Name:</strong> {user.name}
+                  <strong>Name</strong> {user.name}
                 </p>
                 <p>
-                  <strong>Email:</strong> {user.email}
+                  <strong>Email</strong> {user.email}
                 </p>
-                {user.phone && (
+                {user.phone ? (
                   <p>
-                    <strong>Phone:</strong> {user.phone}
+                    <strong>Phone</strong> {user.phone}
                   </p>
-                )}
-                {user.address && (
+                ) : null}
+                {user.address ? (
                   <p>
-                    <strong>Address:</strong> {user.address}
+                    <strong>Address</strong> {user.address}
                   </p>
-                )}
+                ) : null}
                 <p>
-                  <strong>Role:</strong>{" "}
+                  <strong>Role</strong>{" "}
                   <span
                     className={
                       user.role === "admin" ? "role-admin" : "role-user"
@@ -117,32 +191,39 @@ const All_Users = ({ url }) => {
                   </span>
                 </p>
                 <p>
-                  <strong>Status:</strong>{" "}
+                  <strong>Status</strong>{" "}
                   <span className={user.isBlocked ? "blocked" : "active"}>
-                    {user.isBlocked ? "BLOCKED" : "ACTIVE"}
+                    {user.isBlocked ? "Blocked" : "Active"}
                   </span>
                 </p>
                 <p>
-                  <strong>Joined:</strong>{" "}
+                  <strong>Joined</strong>{" "}
                   {new Date(user.createdAt).toLocaleDateString()}
                 </p>
 
-                {/* SEE HISTORY BUTTON */}
-                <button
-                  className="history-btn"
-                  onClick={() => navigate(`/admin/user-history/${user._id}`)}
-                >
-                  👁️ See History
-                </button>
-
-                {/* BLOCK / UNBLOCK BUTTON */}
-                <button
-                  className={user.isBlocked ? "unblock-btn" : "block-btn"}
-                  onClick={() => toggleBlock(user._id, user.isBlocked)}
-                >
-                  {user.isBlocked ? "🔓 Unblock Customer" : "🚫 Block Customer"}
-                </button>
-              </div>
+                <div className="user-card-actions">
+                  <button
+                    type="button"
+                    className="history-btn"
+                    onClick={() => navigate(`/admin/user-history/${user._id}`)}
+                  >
+                    Order history
+                  </button>
+                  <button
+                    type="button"
+                    className={user.isBlocked ? "unblock-btn" : "block-btn"}
+                    onClick={() =>
+                      setConfirmBlock({
+                        userId: user._id,
+                        isCurrentlyBlocked: user.isBlocked,
+                        name: user.name || user.email || "This customer",
+                      })
+                    }
+                  >
+                    {user.isBlocked ? "Unblock" : "Block"}
+                  </button>
+                </div>
+              </article>
             ))}
           </div>
         </section>
