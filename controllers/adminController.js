@@ -6,6 +6,44 @@ import { ORDER_STATUSES, isValidTransition } from "../utils/orderStatus.js";
 import userModel from "../models/userModel.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import Review from "../models/reviewModel.js";
+import Config from "../models/configModel.js";
+
+/** Pakistan-local calendar date key YYYY-MM-DD */
+function dateKeyPK(d) {
+  return new Date(d).toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
+}
+
+/** Readable delivery date string matching customer orders & listOrders filter */
+async function resolveFocusDeliveryDateString() {
+  let config = await Config.findOne().lean();
+  if (!config) {
+    config = {
+      orderClosingHour: 13,
+      nextDinnerDisplayHour: 15,
+      showCurrDinner: true,
+    };
+  }
+  const pkNow = new Date(
+    new Date().toLocaleString("en-US", { timeZone: "Asia/Karachi" }),
+  );
+  const currentHour = pkNow.getHours();
+  let dayOffset = currentHour >= config.nextDinnerDisplayHour ? 1 : 0;
+  if (!config.showCurrDinner) {
+    dayOffset = 0;
+  }
+  const baseDate = new Date(pkNow);
+  baseDate.setHours(0, 0, 0, 0);
+  const dinnerDateObj = new Date(
+    baseDate.getTime() + dayOffset * 24 * 60 * 60 * 1000,
+  );
+  return dinnerDateObj.toLocaleDateString("en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
 
 
 
@@ -44,12 +82,220 @@ export const loginAdmin = async (req, res) => {
 
 export const getAllUsers = async(req, res)=>{
   try {
-      const users = await userModel.find();
+      const users = await userModel.find().select("-password");
       res.json({success: true, data: users});
   } catch (error) {
     res.status(500).json({ success: false, message: "Failed to fetch users" });
   }
 }
+
+/**
+ * Single endpoint for admin Home dashboard — uses existing collections only.
+ */
+export const getDashboardStats = async (req, res) => {
+  try {
+    const focusDeliveryDate = await resolveFocusDeliveryDateString();
+
+    const todayOrders = await orderModel
+      .find({ deliveryDate: focusDeliveryDate })
+      .lean();
+
+    const ordersToday = todayOrders.length;
+    const revenueToday = todayOrders.reduce((s, o) => s + (o.totalAmount || 0), 0);
+    const activeOrders = todayOrders.filter((o) =>
+      ["placed", "approved"].includes(o.status),
+    ).length;
+    const avgOrderValue =
+      ordersToday > 0 ? Math.round(revenueToday / ordersToday) : 0;
+
+    const terminalToday = todayOrders.filter((o) =>
+      ["delivered", "rejected"].includes(o.status),
+    );
+    const deliveredToday = terminalToday.filter((o) => o.status === "delivered").length;
+    const rejectedToday = terminalToday.filter((o) => o.status === "rejected").length;
+    const fulfillmentRateToday =
+      deliveredToday + rejectedToday > 0
+        ? Math.round(
+            (100 * deliveredToday) / (deliveredToday + rejectedToday),
+          )
+        : null;
+
+    const totalCustomers = await userModel.countDocuments({ role: "user" });
+
+    const [reviewAgg] = await Review.aggregate([
+      {
+        $group: {
+          _id: null,
+          total: { $sum: 1 },
+          avgRating: { $avg: "$rating" },
+        },
+      },
+    ]);
+    const reviewsTotal = reviewAgg?.total ?? 0;
+    const avgRating = reviewAgg?.avgRating
+      ? Math.round(reviewAgg.avgRating * 10) / 10
+      : 0;
+
+    const pkNow = new Date(
+      new Date().toLocaleString("en-US", { timeZone: "Asia/Karachi" }),
+    );
+    pkNow.setHours(12, 0, 0, 0);
+    const dayKeys = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(pkNow);
+      d.setDate(d.getDate() - i);
+      dayKeys.push(
+        d.toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" }),
+      );
+    }
+
+    const weekStart = new Date(pkNow);
+    weekStart.setDate(weekStart.getDate() - 7);
+    weekStart.setHours(0, 0, 0, 0);
+
+    const ordersForWeek = await orderModel
+      .find({ createdAt: { $gte: weekStart } })
+      .select("totalAmount createdAt")
+      .lean();
+
+    const revenueByKey = Object.fromEntries(dayKeys.map((k) => [k, 0]));
+    for (const o of ordersForWeek) {
+      const k = dateKeyPK(o.createdAt);
+      if (revenueByKey[k] !== undefined) {
+        revenueByKey[k] += o.totalAmount || 0;
+      }
+    }
+    const revenueLast7Days = {
+      labels: dayKeys.map((k) => {
+        const [y, m, d] = k.split("-").map(Number);
+        const local = new Date(y, m - 1, d);
+        return local.toLocaleDateString("en-US", {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+        });
+      }),
+      values: dayKeys.map((k) => revenueByKey[k]),
+    };
+
+    const ordersByStatusToday = {
+      placed: todayOrders.filter((o) => o.status === "placed").length,
+      approved: todayOrders.filter((o) => o.status === "approved").length,
+      delivered: todayOrders.filter((o) => o.status === "delivered").length,
+      rejected: todayOrders.filter((o) => o.status === "rejected").length,
+    };
+
+    const itemHorizon = new Date();
+    itemHorizon.setDate(itemHorizon.getDate() - 30);
+    const itemOrders = await orderModel
+      .find({ createdAt: { $gte: itemHorizon } })
+      .select("items")
+      .lean();
+
+    const itemCounts = {};
+    for (const o of itemOrders) {
+      for (const it of o.items || []) {
+        const name = it.name || "Item";
+        const qty = Number(it.quantity) || 0;
+        itemCounts[name] = (itemCounts[name] || 0) + qty;
+      }
+    }
+    const topItems = Object.entries(itemCounts)
+      .map(([name, quantity]) => ({ name, quantity }))
+      .sort((a, b) => b.quantity - a.quantity)
+      .slice(0, 8);
+
+    const recentOrdersRaw = await orderModel
+      .find()
+      .populate("user", "name email phone")
+      .sort({ createdAt: -1 })
+      .limit(12)
+      .lean();
+
+    const recentOrders = recentOrdersRaw.map((o) => ({
+      id: o._id.toString(),
+      shortId: o._id.toString().slice(-6),
+      customer: o.user?.name || "—",
+      total: o.totalAmount,
+      status: o.status,
+      deliveryDate: o.deliveryDate,
+      createdAt: o.createdAt,
+    }));
+
+    const recentReviews = await Review.find()
+      .sort({ createdAt: -1 })
+      .limit(6)
+      .populate("userId", "name")
+      .lean();
+
+    const activity = [
+      ...recentOrdersRaw.slice(0, 6).map((o) => ({
+        type: "order",
+        at: o.createdAt,
+        text: `Order …${o._id.toString().slice(-6)} — ${
+          o.user?.name || "Customer"
+        } — ${o.status}`,
+      })),
+      ...recentReviews.map((r) => ({
+        type: "review",
+        at: r.createdAt,
+        text: `Review ${r.rating}★ — ${
+          r.userId?.name || "Customer"
+        }${r.comment ? `: ${String(r.comment).slice(0, 60)}${r.comment.length > 60 ? "…" : ""}` : ""}`,
+      })),
+    ]
+      .sort((a, b) => new Date(b.at) - new Date(a.at))
+      .slice(0, 10);
+
+    const thirtyAgo = new Date();
+    thirtyAgo.setDate(thirtyAgo.getDate() - 30);
+    const terminalMonth = await orderModel
+      .find({
+        createdAt: { $gte: thirtyAgo },
+        status: { $in: ["delivered", "rejected"] },
+      })
+      .select("status")
+      .lean();
+    const delM = terminalMonth.filter((o) => o.status === "delivered").length;
+    const rejM = terminalMonth.filter((o) => o.status === "rejected").length;
+    const fulfillmentRate30d =
+      delM + rejM > 0 ? Math.round((100 * delM) / (delM + rejM)) : null;
+
+    res.json({
+      success: true,
+      data: {
+        asOf: new Date().toISOString(),
+        focusDeliveryDate,
+        kpis: {
+          ordersToday,
+          revenueToday,
+          activeOrders,
+          avgOrderValue,
+          totalCustomers,
+          fulfillmentRateToday,
+          fulfillmentRate30d,
+          reviewsTotal,
+          avgRating,
+          deliveredToday,
+          rejectedToday,
+        },
+        charts: {
+          revenueLast7Days,
+          ordersByStatusToday,
+          topItems,
+        },
+        recentOrders,
+        activity,
+      },
+    });
+  } catch (error) {
+    console.error("getDashboardStats", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to load dashboard stats",
+    });
+  }
+};
 
 
 
@@ -106,8 +352,8 @@ export const listOrders = async (req, res) => {
     const { status, areaId, deliveryDate } = req.query;
 
     const filter = {};
-    if(! deliveryDate){
-       return "please Enter Delivery Date";
+    if (!deliveryDate) {
+      return res.status(400).json({ success: false, message: "Please provide a delivery date" });
     }
     // 1️⃣ Status filter
     if (status) {

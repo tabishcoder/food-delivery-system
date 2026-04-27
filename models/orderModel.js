@@ -30,6 +30,7 @@ const orderSchema = new mongoose.Schema(
       enum: ["placed", "approved", "rejected", "delivered"],
       default: "placed",
     },
+    rejectionReason: { type: String, default: "" },
   },
   { timestamps: true }
 );

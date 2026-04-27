@@ -1,4 +1,4 @@
-import Review from "../models/reviewModal.js";
+import Review from "../models/reviewModel.js";
 import User from "../models/userModel.js";
 
 export const submitGeneralFeedback = async (req, res) => {

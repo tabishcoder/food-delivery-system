@@ -12,7 +12,7 @@ import {
   getUserOrderHistory,
   toggleBlockUser,
   getAllUsers,
- 
+  getDashboardStats,
 } from "../controllers/adminController.js";
 import { updateDinnerConfig } from "../controllers/configController.js";
 
@@ -21,6 +21,7 @@ const adminRouter = express.Router();
 
 adminRouter.post("/login", loginAdmin);
 adminRouter.get("/all-users", adminAuth, getAllUsers);
+adminRouter.get("/dashboard-stats", adminAuth, getDashboardStats);
 // Menu management
 adminRouter.post("/menu", adminAuth, addMenu);
 adminRouter.patch("/menu/:id", adminAuth, updateMenu);
