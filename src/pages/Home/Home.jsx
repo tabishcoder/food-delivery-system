@@ -197,7 +197,6 @@ const Home = ({ url }) => {
 
   return (
     <div className="adm-root">
-      <AdminReviews url={url} />
 
       <div className="adm-top">
         <div>

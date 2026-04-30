@@ -36,7 +36,7 @@ const Sidebar = () => {
             className={navClass}
             onClick={handleNavClick}
           >
-            <img src={assets.order_icon} alt="" aria-hidden="true" />
+            <img src={assets.dashboard} alt="" aria-hidden="true" />
             <p>Dashboard</p>
           </NavLink>
 
@@ -46,7 +46,7 @@ const Sidebar = () => {
           </NavLink>
 
           <NavLink to="/users" className={navClass} onClick={handleNavClick}>
-            <img src={assets.admin} alt="" aria-hidden="true" />
+            <img src={assets.users} alt="" aria-hidden="true" />
             <p>Users</p>
           </NavLink>
 
@@ -55,12 +55,22 @@ const Sidebar = () => {
             <p>List Orders</p>
           </NavLink>
 
+          <NavLink to="/reviews" className={navClass} onClick={handleNavClick}>
+            <img src={assets.star} alt="" aria-hidden="true" />
+            <p>Reviews</p>
+          </NavLink>
+
+          <NavLink to="/coupons" className={navClass} onClick={handleNavClick}>
+            <img src={assets.coupons} alt="" aria-hidden="true" />
+            <p>Coupons</p>
+          </NavLink>
+
           <NavLink
             to="/settings"
             className={navClass}
             onClick={handleNavClick}
           >
-            <img src={assets.admin} alt="" aria-hidden="true" />
+            <img src={assets.setting} alt="" aria-hidden="true" />
             <p>Settings</p>
           </NavLink>
         </nav>

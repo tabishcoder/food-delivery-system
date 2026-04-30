@@ -13,6 +13,7 @@ import Home from "./pages/Home/Home";
 
 import ProtectedRoute from "./components/ProtectedRoute";
 import PublicRoute from "./components/PublicRoute";
+import AdminReviews from "./pages/AdminReviews/AdminReviews";
 
 const App = () => {
   const url = import.meta.env.VITE_BACKEND_URL;
@@ -47,6 +48,7 @@ const App = () => {
           <Route path="/list" element={<List url={url} />} />
           <Route path="/settings" element={<ConfigSettings url={url} />} />
           <Route path="/users" element={<All_Users url={url} />} />
+          <Route path="/reviews" element={<AdminReviews url={url} />} />
           <Route
             path="/admin/user-history/:userId"
             element={<UserHistory url={url} />}

@@ -5,8 +5,17 @@ import profile_image from './profile_image.png'
 import upload_area from './upload_area.png'
 import parcel_icon from './parcel_icon.png'
 import admin from "./admin.png";
-
+import star from './star.png'
+import setting from './setting.png'
+import users from './users.png'
+import dashboard from './dashboard.png'
+import coupons from './coupons.png'
 export const assets ={
+    coupons,
+    dashboard,
+    users,
+    star,
+    setting,
     admin,
     logo,
     add_icon,
