@@ -54,16 +54,22 @@ export const loginAdmin = async (req, res) => {
     if (!isMatch)
       return res.status(400).json({ success: false, message: "Incorrect password" });
 
-    // generate token
-    const token = jwt.sign({ id: admin._id }, process.env.JWT_SECRET, {
-      expiresIn: "1d",
-    });
+    // 🔥 INCLUDE tokenVersion
+    const token = jwt.sign(
+      {
+        id: admin._id,
+        tv: admin.tokenVersion,
+      },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" }
+    );
 
     res.json({
       success: true,
       message: "Login successful",
       data: { token, admin: true },
     });
+
   } catch (error) {
     console.log(error);
     res.status(500).json({ success: false, message: "Server error" });
