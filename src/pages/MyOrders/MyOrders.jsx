@@ -184,6 +184,21 @@ const MyOrders = () => {
 
   return (
     <div className="my-orders">
+      <button
+        onClick={() => navigate(-1)}
+        style={{
+          padding: "10px 16px",
+          border: "1px solid #cbd5e1",
+          borderRadius: "10px",
+          background: "#f3f4f6",
+          color: "#1f2937",
+          fontWeight: "600",
+          cursor: "pointer",
+          boxShadow: "inset 0 1px 0 #ffffff, 0 4px 10px rgba(0,0,0,0.06)"
+        }}
+      >
+        ← Back
+      </button>
       <header className="orders-header">
         <div>
           <h2>My Orders</h2>

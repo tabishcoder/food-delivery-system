@@ -1,8 +1,6 @@
-import React, { useRef, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import "./Home.css";
 import Header from "../../components/Header/Header";
-import CurrentDinner from "../../components/CurrentDinner/CurrentDinner";
-import CurrentLunch from "../../components/CurrentLunch/CurrentLunch";
 import AnnouncementBanner from "../../components/AnnouncementBanner/AnnouncementBanner";
 import axios from "axios";
 import { useDispatch, useSelector } from "react-redux";
@@ -10,9 +8,6 @@ import GiveFeedback from "../../components/GiveFeedback/GiveFeedback";
 import { setSelectedAreaId } from "../../redux/slices/areaSlice";
 
 const Home = () => {
-  const [orderingStarted, setOrderingStarted] = useState(false);
-  const [homeMeal, setHomeMeal] = useState("dinner");
-
   // Redux
   const dispatch = useDispatch();
   const token = useSelector((state) => state.auth.token);
@@ -66,12 +61,6 @@ const Home = () => {
   const canStartOrdering =
     !isServiceBlocked && (Boolean(token) || Boolean(selectedAreaId));
 
-  const startOrdering = (meal) => {
-    if (!canStartOrdering) return;
-    setOrderingStarted(true);
-    setHomeMeal(meal);
-  };
-
   // WhatsApp Support
   const phoneNumber = "923706027652";
   const message = "Hi! I want help with ...";
@@ -79,9 +68,6 @@ const Home = () => {
   return (
     <div className="home-container">
       <Header
-        onStartOrdering={startOrdering}
-        activeMeal={homeMeal}
-        orderingStarted={orderingStarted}
         canStartOrdering={canStartOrdering}
         startOrderingDisabledReason={
           isServiceBlocked
@@ -113,50 +99,6 @@ const Home = () => {
             ))}
           </select>
         </div>
-      )}
-
-      {/* 🍽️ Today’s ordering flow (start from hero) */}
-      {!isServiceBlocked && orderingStarted && (
-        <>
-          <div className="home-meal-tabs" role="tablist" aria-label="Meal">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={homeMeal === "dinner"}
-              className={`home-meal-tab ${homeMeal === "dinner" ? "active" : ""}`}
-              onClick={() => setHomeMeal("dinner")}
-            >
-              Dinner
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={homeMeal === "lunch"}
-              className={`home-meal-tab ${homeMeal === "lunch" ? "active" : ""}`}
-              onClick={() => setHomeMeal("lunch")}
-            >
-              Lunch
-            </button>
-          </div>
-
-          <div className="home-menu-box" data-active-meal={homeMeal}>
-            <div
-              className={`meal-pane ${
-                homeMeal === "dinner" ? "is-active" : "is-hidden"
-              }`}
-            >
-              <CurrentDinner />
-            </div>
-
-            <div
-              className={`meal-pane ${
-                homeMeal === "lunch" ? "is-active" : "is-hidden"
-              }`}
-            >
-              <CurrentLunch />
-            </div>
-          </div>
-        </>
       )}
 
       {/* 💬 WhatsApp Button */}

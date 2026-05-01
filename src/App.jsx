@@ -12,6 +12,8 @@ import AuthPopup from "./components/auth/AuthPopup.jsx";
 import Profile from "./pages/Profile/Profile.jsx";
 import AppLoader from "./components/AppLoader.jsx";
 import ExploreMenu from "./pages/ExploreMenu/ExploreMenu.jsx";
+import DinnerMenu from "./pages/DinnerMenu/DinnerMenu.jsx";
+import LunchMenu from "./pages/LunchMenu/LunchMenu.jsx";
 import { useSelector } from "react-redux";
 
 import { Toaster } from "sonner";
@@ -30,6 +32,8 @@ const App = () => {
         <ScrollToTop />
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/dinner" element={<DinnerMenu />} />
+          <Route path="/lunch" element={<LunchMenu />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/order" element={<PlaceOrder />} />
           <Route path="/verify" element={<Verify />} />

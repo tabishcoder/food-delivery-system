@@ -200,6 +200,21 @@ const CurrentLunch = () => {
 
   return (
     <section className="current-dinner">
+      <button
+        onClick={() => navigate(-1)}
+        style={{
+          padding: "10px 16px",
+          border: "1px solid #cbd5e1",
+          borderRadius: "10px",
+          background: "#f3f4f6",
+          color: "#1f2937",
+          fontWeight: "600",
+          cursor: "pointer",
+          boxShadow: "inset 0 1px 0 #ffffff, 0 4px 10px rgba(0,0,0,0.06)"
+        }}
+      >
+        ← Back
+      </button>
       <h2 className="dinner-title-card">
         🥪 Lunch for <span>{date}</span>
       </h2>
@@ -213,17 +228,7 @@ const CurrentLunch = () => {
         <span className="timer">{timer}</span>
       </h3>
 
-      {typeof nextPreviewHour === "number" && (
-        <p className="meal-preview-hint">
-          After orders close, the next lunch listing usually appears from about{" "}
-          <strong>{formatPlainPkClock(nextPreviewHour, nextPreviewMinute)}</strong>{" "}
-          Pakistan time.
-          That value is your admin setting{" "}
-          <strong>next lunch display time</strong> ({nextPreviewHour}:
-          {String(nextPreviewMinute).padStart(2, "0")} on a 24-hour clock)—it is{" "}
-          <em>not</em> the same as the order closing time above.
-        </p>
-      )}
+      
 
       {previewClosesSameDay ? (
         <p className="meal-preview-hint">

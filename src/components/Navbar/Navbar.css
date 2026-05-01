@@ -348,3 +348,138 @@
     font-size: 0.8rem;
   }
 }
+
+/* ==========================================
+   NAVBAR ICONS WITH LABELS
+========================================== */
+
+.navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.navbar-icon-item,
+.navbar-profile {
+  position: relative;
+}
+
+.navbar-icon-item a,
+.navbar-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.navbar-icon-item img,
+.navbar-profile > img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  transition: transform 0.3s ease;
+}
+
+.navbar-icon-item:hover img,
+.navbar-profile:hover > img {
+  transform: translateY(-3px) scale(1.08);
+}
+
+.navbar-icon-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #4b5563;
+  line-height: 1;
+  transition: color 0.3s ease;
+  user-select: none;
+}
+
+.navbar-icon-item:hover .navbar-icon-label,
+.navbar-profile:hover .navbar-icon-label {
+  color: var(--primary);
+}
+
+/* ==========================================
+ CART BADGE
+========================================== */
+
+.navbar-cart {
+  position: relative;
+}
+
+.cart-item-count {
+  position: absolute;
+  top: -6px;
+  right: 6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(239, 68, 68, 0.35);
+  z-index: 10;
+}
+
+/* ==========================================
+ PROFILE DROPDOWN FIX
+========================================== */
+
+.navbar-profile {
+  position: relative;
+}
+
+.nav-profile-dropdown {
+  position: absolute;
+  top: calc(100% + 14px);
+  right: 0;
+  z-index: 1000;
+}
+
+/* ==========================================
+ MOBILE RESPONSIVE
+========================================== */
+
+@media (max-width: 768px) {
+  .navbar-right {
+      gap: 16px;
+  }
+
+  .navbar-icon-item img,
+  .navbar-profile > img {
+      width: 24px;
+      height: 24px;
+  }
+
+  .navbar-icon-label {
+      font-size: 0.65rem;
+  }
+
+  .cart-item-count {
+      top: -5px;
+      right: 4px;
+      min-width: 18px;
+      height: 18px;
+      font-size: 0.65rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .navbar-right {
+      gap: 12px;
+  }
+
+  .navbar-icon-label {
+      font-size: 0.6rem;
+  }
+}
+

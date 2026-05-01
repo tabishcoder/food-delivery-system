@@ -80,6 +80,7 @@ const Navbar = ({ setShowLogin }) => {
     >
       <Link to="/" className="logo-container" onClick={closeMobileMenu}>
         <img src={logo} alt="Ghar Ka Khana home" className="logo" />
+        
       </Link>
 
       <ul className="navbar-menu">
@@ -117,9 +118,24 @@ const Navbar = ({ setShowLogin }) => {
           <NavLink to="/" className={navLinkClass} end onClick={closeMobileMenu}>
             Home
           </NavLink>
+          
+
+          <NavLink to="/dinner" className={navLinkClass} onClick={closeMobileMenu}>
+            Order Dinner
+          </NavLink>
+
+          <NavLink to="/lunch" className={navLinkClass} onClick={closeMobileMenu}>
+            Order Lunch
+          </NavLink>
+
+
+          
+
           <NavLink to="/menu" className={navLinkClass} onClick={closeMobileMenu}>
             Weekly Menus
           </NavLink>
+
+          
           <a
             href="#footer"
             className="navbar-contact-link"
@@ -131,107 +147,119 @@ const Navbar = ({ setShowLogin }) => {
       </div>
 
       <div className="navbar-right">
-        <button
-          type="button"
-          className={`hamburger ${mobileMenuOpen ? "is-open" : ""}`}
-          aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-          aria-expanded={mobileMenuOpen}
-          aria-controls="mobile-nav"
-          onClick={() => setMobileMenuOpen((o) => !o)}
-        >
-          <span aria-hidden="true" />
-          <span aria-hidden="true" />
-          <span aria-hidden="true" />
-        </button>
+  <button
+    type="button"
+    className={`hamburger ${mobileMenuOpen ? "is-open" : ""}`}
+    aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+    aria-expanded={mobileMenuOpen}
+    aria-controls="mobile-nav"
+    onClick={() => setMobileMenuOpen((o) => !o)}
+  >
+    <span aria-hidden="true" />
+    <span aria-hidden="true" />
+    <span aria-hidden="true" />
+  </button>
 
-        <div className="navbar-cart">
-          <Link to="/myorders" aria-label="My orders">
-            <img src={assets.fast_ship} alt="" role="presentation" />
-          </Link>
-        </div>
-        <div className="navbar-cart">
-          <Link
-            to={cartHref}
-            aria-label={
-              totalItemsCount > 0
-                ? `Shopping cart — ${dinnerQty} dinner and ${lunchQty} lunch items (${totalItemsCount} total)`
-                : "Shopping cart"
-            }
-          >
-            <img src={assets.orders_now} alt="" role="presentation" />
-          </Link>
-          {totalItemsCount > 0 && (
-            <div className="cart-item-count" aria-hidden="true">
-              {totalItemsCount}
-            </div>
-          )}
-        </div>
+  {/* Orders */}
+  <div className="navbar-icon-item">
+    <Link to="/myorders" aria-label="My Orders">
+      <img src={assets.fast_ship} alt="" role="presentation" />
+      <span className="navbar-icon-label">Orders</span>
+    </Link>
+  </div>
 
-        {!token ? (
-          <button
-            type="button"
-            className="login-btn"
-            onClick={() => setShowLogin(true)}
-          >
-            Sign In
-          </button>
-        ) : (
-          <div
-            className="navbar-profile"
-            tabIndex={0}
-            aria-label="Account menu"
-            aria-haspopup="true"
-          >
-            <img src={assets.user} alt="" aria-hidden="true" />
-            <ul className="nav-profile-dropdown" role="menu">
-              <li
-                role="menuitem"
-                tabIndex={0}
-                onClick={() => navigate("/profile")}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    navigate("/profile");
-                  }
-                }}
-              >
-                <img src={assets.profile_icon} alt="" aria-hidden="true" />
-                <p>Profile</p>
-              </li>
-              <hr />
-              <li
-                role="menuitem"
-                tabIndex={0}
-                onClick={() => navigate("/myorders")}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    navigate("/myorders");
-                  }
-                }}
-              >
-                <img src={assets.bag_icon} alt="" aria-hidden="true" />
-                <p>Orders</p>
-              </li>
-              <hr />
-              <li
-                role="menuitem"
-                tabIndex={0}
-                onClick={logout}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    logout();
-                  }
-                }}
-              >
-                <img src={assets.logout_icon} alt="" aria-hidden="true" />
-                <p>Logout</p>
-              </li>
-            </ul>
-          </div>
-        )}
+  {/* Cart */}
+  <div className="navbar-icon-item navbar-cart">
+    <Link
+      to={cartHref}
+      aria-label={
+        totalItemsCount > 0
+          ? `Shopping cart — ${dinnerQty} dinner and ${lunchQty} lunch items (${totalItemsCount} total)`
+          : "Shopping cart"
+      }
+    >
+      <img src={assets.orders_now} alt="" role="presentation" />
+      <span className="navbar-icon-label">Cart</span>
+    </Link>
+
+    {totalItemsCount > 0 && (
+      <div className="cart-item-count" aria-hidden="true">
+        {totalItemsCount}
       </div>
+    )}
+  </div>
+
+  {!token ? (
+    <button
+      type="button"
+      className="login-btn"
+      onClick={() => setShowLogin(true)}
+    >
+      Sign In
+    </button>
+  ) : (
+    <div
+      className="navbar-profile"
+      tabIndex={0}
+      aria-label="Account menu"
+      aria-haspopup="true"
+    >
+      <img src={assets.user} alt="" aria-hidden="true" />
+      <span className="navbar-icon-label">Profile</span>
+
+      <ul className="nav-profile-dropdown" role="menu">
+        <li
+          role="menuitem"
+          tabIndex={0}
+          onClick={() => navigate("/profile")}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              navigate("/profile");
+            }
+          }}
+        >
+          <img src={assets.profile_icon} alt="" aria-hidden="true" />
+          <p>Profile</p>
+        </li>
+
+        <hr />
+
+        <li
+          role="menuitem"
+          tabIndex={0}
+          onClick={() => navigate("/myorders")}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              navigate("/myorders");
+            }
+          }}
+        >
+          <img src={assets.bag_icon} alt="" aria-hidden="true" />
+          <p>Orders</p>
+        </li>
+
+        <hr />
+
+        <li
+          role="menuitem"
+          tabIndex={0}
+          onClick={logout}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              logout();
+            }
+          }}
+        >
+          <img src={assets.logout_icon} alt="" aria-hidden="true" />
+          <p>Logout</p>
+        </li>
+      </ul>
+    </div>
+  )}
+</div>
     </nav>
   );
 };

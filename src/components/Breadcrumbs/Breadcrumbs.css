@@ -1,0 +1,37 @@
+.breadcrumbs {
+  max-width: 1000px;
+  margin: 10px auto 0;
+  padding: 0 10px;
+  font-size: 14px;
+}
+
+.breadcrumbs__list {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  color: #555;
+}
+
+.breadcrumbs__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.breadcrumbs__item a {
+  color: #fc7702;
+  text-decoration: none;
+  font-weight: 700;
+}
+
+.breadcrumbs__item a:hover {
+  text-decoration: underline;
+}
+
+.breadcrumbs__sep {
+  opacity: 0.6;
+}
+

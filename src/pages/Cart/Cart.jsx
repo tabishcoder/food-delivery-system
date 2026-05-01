@@ -10,6 +10,32 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useEffect, useState, useMemo } from "react";
 import axios from "axios";
+import Breadcrumbs from "../../components/Breadcrumbs/Breadcrumbs";
+
+// #region agent log
+const agentLog = (location, message, data) => {
+  try {
+    fetch("http://127.0.0.1:7522/ingest/cde3bf43-46fc-41c1-8ad8-9fdafce003c7", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Debug-Session-Id": "c737a2",
+      },
+      body: JSON.stringify({
+        sessionId: "c737a2",
+        runId: "pre-fix",
+        hypothesisId: "C1-C4",
+        location,
+        message,
+        data,
+        timestamp: Date.now(),
+      }),
+    }).catch(() => {});
+  } catch {
+    /* ignore */
+  }
+};
+// #endregion
 
 const sumQty = (obj) =>
   Object.values(obj || {}).reduce((acc, q) => acc + Number(q || 0), 0);
@@ -60,9 +86,13 @@ const Cart = () => {
   const [couponDraft, setCouponDraft] = useState("");
   const [appliedCouponCode, setAppliedCouponCode] = useState("");
 
-  const orderEditItems = JSON.parse(
-    localStorage.getItem("orderEditItems") || "[]"
-  );
+  const orderEditItems = useMemo(() => {
+    try {
+      return JSON.parse(localStorage.getItem("orderEditItems") || "[]");
+    } catch {
+      return [];
+    }
+  }, []);
 
   const currentMealList = meal === "lunch" ? currentLunch : currentDinner;
   const allItems = useMemo(
@@ -111,6 +141,19 @@ const Cart = () => {
         return;
       }
 
+      // #region agent log
+      const startedAt = Date.now();
+      agentLog("Cart.jsx:calculateBill", "start", {
+        meal,
+        tokenPresent: Boolean(token),
+        backendUrlPresent: Boolean(backendUrl),
+        backendUrl: backendUrl ? String(backendUrl) : "",
+        cartKeys: Object.keys(cartItems || {}).length,
+        cartLines: Array.isArray(cartLines) ? cartLines.length : -1,
+        appliedCouponLen: String(appliedCouponCode || "").length,
+      });
+      // #endregion
+
       try {
         setLoadingBill(true);
         const res = await axios.post(
@@ -136,6 +179,14 @@ const Cart = () => {
           setBill(null);
         }
       } catch (err) {
+        // #region agent log
+        agentLog("Cart.jsx:calculateBill", "error", {
+          meal,
+          ms: Date.now() - startedAt,
+          status: err?.response?.status ?? null,
+          hasResponse: Boolean(err?.response),
+        });
+        // #endregion
         const msg = err.response?.data?.message;
         const status = err.response?.status;
         if (msg) toast.error(msg);
@@ -153,6 +204,13 @@ const Cart = () => {
         setBill(null);
       } finally {
         setLoadingBill(false);
+        // #region agent log
+        agentLog("Cart.jsx:calculateBill", "finally", {
+          meal,
+          ms: Date.now() - startedAt,
+          loadingBillNext: false,
+        });
+        // #endregion
       }
     };
 
@@ -229,6 +287,7 @@ const Cart = () => {
   if (dinnerTotalQty === 0 && lunchTotalQty === 0) {
     return (
       <div className="cart">
+        <Breadcrumbs />
         {mealTabs}
         <div className="cart-empty" role="status">
           <span className="cart-empty-icon" aria-hidden="true">
@@ -257,6 +316,7 @@ const Cart = () => {
 
     return (
       <div className="cart">
+        <Breadcrumbs />
         {mealTabs}
         <div className="cart-empty cart-empty-other-tab" role="status">
           <span className="cart-empty-icon" aria-hidden="true">
@@ -296,6 +356,7 @@ const Cart = () => {
 
   return (
     <div className="cart">
+      <Breadcrumbs />
       {mealTabs}
       <div className="cart-items">
         <div className="cart-items-title">

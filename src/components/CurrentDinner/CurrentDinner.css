@@ -386,3 +386,42 @@
         font-size: 0.95rem;
     }
 }
+
+.back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 24px;
+  margin-bottom: 24px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ff6b35, #f7931e);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(255, 107, 53, 0.3);
+  transition: all 0.3s ease;
+}
+
+.back-button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgba(255, 107, 53, 0.4);
+}
+
+.back-button:active {
+  transform: translateY(0);
+}
+
+.back-button:focus {
+  outline: 3px solid rgba(255, 107, 53, 0.25);
+  outline-offset: 3px;
+}
+
+@media (max-width: 768px) {
+  .back-button {
+    width: 100%;
+    justify-content: center;
+    padding: 14px 20px;
+  }
+}

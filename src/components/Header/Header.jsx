@@ -4,9 +4,6 @@ import "./Header.css";
 
 /* eslint-disable react/prop-types -- Home provides hero callbacks */
 const ModernHero = ({
-  onStartOrdering,
-  activeMeal = "dinner",
-  orderingStarted = false,
   canStartOrdering = true,
   startOrderingDisabledReason = "",
 }) => {
@@ -39,8 +36,8 @@ const ModernHero = ({
         <div className="hero-buttons">
           <button
             type="button"
-            className={activeMeal === "dinner" && orderingStarted ? "btn-primary" : "btn-outline"}
-            onClick={() => onStartOrdering?.("dinner")}
+            className="btn-primary"
+            onClick={() => (canStartOrdering ? navigate("/dinner") : null)}
             disabled={!canStartOrdering}
           >
             Order Dinner
@@ -48,8 +45,8 @@ const ModernHero = ({
 
           <button
             type="button"
-            className={activeMeal === "lunch" && orderingStarted ? "btn-primary" : "btn-outline"}
-            onClick={() => onStartOrdering?.("lunch")}
+            className="btn-primary"
+            onClick={() => (canStartOrdering ? navigate("/lunch") : null)}
             disabled={!canStartOrdering}
           >
             Order Lunch
