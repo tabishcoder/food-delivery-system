@@ -198,6 +198,53 @@
     margin: 4px 0;
 }
 
+.price-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 6px 0 2px;
+}
+
+.price-chip {
+    display: inline-flex;
+    gap: 6px;
+    align-items: baseline;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background: #fff3e0;
+    color: #222;
+    font-size: 0.85rem;
+    font-weight: 700;
+    border: 1px solid rgba(252, 119, 2, 0.25);
+}
+
+.size-counters {
+    display: grid;
+    gap: 10px;
+    padding: 10px 10px 12px;
+    border-top: 1px solid #eee;
+    background: #fff;
+    border-radius: 0 0 16px 16px;
+}
+
+.size-counter .size-label {
+    font-size: 0.82rem;
+    font-weight: 900;
+    color: #333;
+    margin-bottom: 6px;
+}
+
+/* Size add buttons should look like the existing add button */
+.size-counters .btn.add {
+    border-radius: 12px;
+}
+
+/* Counter inside size section */
+.size-counters .counter {
+    border-top: none;
+    padding: 6px 0;
+}
+
 /* 🔹 Action Area */
 .btn {
     border: none;

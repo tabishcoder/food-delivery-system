@@ -46,6 +46,7 @@ const CurrentDinner = () => {
   const activeOrder = useSelector((state) => state.orders.activeOrder);
   const token = useSelector((state) => state.auth.token);
   const url = import.meta.env.VITE_API_URL;
+  const selectedAreaId = useSelector((state) => state.area.selectedAreaId);
 
   const [dinnerItems, setDinnerItems] = useState([]);
   const [activeCategory, setActiveCategory] = useState("All");
@@ -57,6 +58,7 @@ const CurrentDinner = () => {
   const [timer, setTimer] = useState("");
   const isLocked = activeOrder !== null;
   const [backendMessage, setBackendMessage] = useState("");
+  const [previewClosesSameDay, setPreviewClosesSameDay] = useState(false);
 
   const requireLogin = (action) => {
     if (!token) {
@@ -69,7 +71,9 @@ const CurrentDinner = () => {
   const fetchDinner = async () => {
     try {
       setLoading(true);
-      const res = await axios.get(`${url}/api/menu/currentDinner`);
+      const res = await axios.get(`${url}/api/menu/currentDinner`, {
+        params: { areaId: selectedAreaId || undefined },
+      });
       setBackendMessage(res.data.message || "");
       const items = res.data.data || [];
       const closingHourRaw =
@@ -86,6 +90,7 @@ const CurrentDinner = () => {
       const nh = Number(res.data.nextDinnerDisplayHour);
       setNextPreviewHour(Number.isFinite(nh) ? nh : null);
       setClosingAtIso(typeof isoRaw === "string" ? isoRaw : null);
+      setPreviewClosesSameDay(res.data.previewClosesSameDay === true);
 
       // Clean cart
       const validItemIds = new Set(items.map((i) => i._id));
@@ -102,8 +107,8 @@ const CurrentDinner = () => {
 
   useEffect(() => {
     fetchDinner();
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- load menu once on mount
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch when area changes
+  }, [selectedAreaId]);
 
   // ================== TIMER ==================
   useEffect(() => {
@@ -227,6 +232,13 @@ const CurrentDinner = () => {
         </p>
       )}
 
+      {previewClosesSameDay ? (
+        <p className="meal-preview-hint">
+          Note: In your selected area, tomorrow’s dinner may be visible earlier,
+          but the <strong>preview closes the same day (tonight)</strong>.
+        </p>
+      ) : null}
+
       {isLocked && (
         <div className="locked-banner">
           🔒 Your order has been successfully placed and will be delivered on
@@ -266,39 +278,115 @@ const CurrentDinner = () => {
             <div className="dinner-info">
               <h3>{item.name}</h3>
               <p className="desc">{item.description || "Fresh & delicious"}</p>
-              <p className="price">Rs {item.price}</p>
+              {Number.isFinite(Number(item.priceHalf)) && Number(item.priceHalf) > 0 ? (
+                <div className="price-row" aria-label="Pricing">
+                  <span className="price-chip">
+                    Half <strong>Rs {Number(item.priceHalf)}</strong>
+                  </span>
+                  <span className="price-chip">
+                    Full{" "}
+                    <strong>
+                      Rs {Number(item.priceFull ?? item.price)}
+                    </strong>
+                  </span>
+                </div>
+              ) : (
+                <div className="price-row" aria-label="Price">
+                  <span className="price-chip">
+                    Price{" "}
+                    <strong>
+                      Rs {Number(item.priceFull ?? item.price)}
+                    </strong>
+                  </span>
+                </div>
+              )}
             </div>
 
             {isLocked ? (
               <button className="btn locked" disabled>
                 Order Placed
               </button>
-            ) : !cartItems[item._id] ? (
-              <button
-                className="btn add"
-                onClick={() =>
-                  requireLogin(() => dispatch(addToCart(item._id)))
-                }
-              >
-                + Add
-              </button>
             ) : (
-              <div className="counter">
-                <button
-                  onClick={() =>
-                    requireLogin(() => dispatch(removeFromCart(item._id)))
-                  }
-                >
-                  −
-                </button>
-                <span>{cartItems[item._id]}</span>
-                <button
-                  onClick={() =>
-                    requireLogin(() => dispatch(addToCart(item._id)))
-                  }
-                >
-                  +
-                </button>
+              <div className="size-counters" role="group" aria-label="Select size and quantity">
+                {Number.isFinite(Number(item.priceHalf)) && Number(item.priceHalf) > 0 ? (
+                  <div className="size-counter">
+                    <div className="size-label">Half</div>
+                    {!cartItems[`${item._id}|half`] ? (
+                      <button
+                        type="button"
+                        className="btn add"
+                        onClick={() =>
+                          requireLogin(() => dispatch(addToCart({ id: item._id, size: "half" })))
+                        }
+                      >
+                        + Add Half
+                      </button>
+                    ) : (
+                      <div className="counter">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            requireLogin(() =>
+                              dispatch(removeFromCart({ id: item._id, size: "half" }))
+                            )
+                          }
+                        >
+                          −
+                        </button>
+                        <span>{cartItems[`${item._id}|half`]}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            requireLogin(() =>
+                              dispatch(addToCart({ id: item._id, size: "half" }))
+                            )
+                          }
+                        >
+                          +
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+
+                <div className="size-counter">
+                  <div className="size-label">Full</div>
+                  {!cartItems[`${item._id}|full`] ? (
+                    <button
+                      type="button"
+                      className="btn add"
+                      onClick={() =>
+                        requireLogin(() => dispatch(addToCart({ id: item._id, size: "full" })))
+                      }
+                    >
+                      + Add Full
+                    </button>
+                  ) : (
+                    <div className="counter">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          requireLogin(() =>
+                            dispatch(removeFromCart({ id: item._id, size: "full" }))
+                          )
+                        }
+                      >
+                        −
+                      </button>
+                      <span>{cartItems[`${item._id}|full`]}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          requireLogin(() =>
+                            dispatch(addToCart({ id: item._id, size: "full" }))
+                          )
+                        }
+                      >
+                        +
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>

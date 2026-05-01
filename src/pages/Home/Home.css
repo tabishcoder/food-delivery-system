@@ -95,17 +95,47 @@
 }
 
 .home-meal-tab {
-    padding: 10px 20px;
-    border-radius: 10px;
-    border: 2px solid var(--text-dark, #333);
-    background: transparent;
-    font-weight: 700;
+    padding: 14px 22px;
+    border-radius: 14px;
+    border: 2px solid #fc7702;
+    background: #fff;
+    font-weight: 800;
     cursor: pointer;
-    color: var(--text-dark, #333);
+    color: #fc7702;
+    min-width: 180px;
 }
 
 .home-meal-tab.active {
     background: #fc7702;
     border-color: #fc7702;
     color: #fff;
+}
+
+@media (max-width: 540px) {
+    .home-meal-tabs {
+        padding: 12px 12px 0;
+        gap: 10px;
+    }
+
+    .home-meal-tab {
+        flex: 1;
+        min-width: 0;
+        padding: 14px 12px;
+    }
+}
+
+/* Single menu box (Dinner/Lunch swaps inside) */
+.home-menu-box {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 10px 10px 18px;
+}
+
+.meal-pane.is-hidden {
+    display: none;
+}
+
+/* Avoid “full-screen” feel inside the single box */
+.home-menu-box .current-dinner {
+    min-height: auto;
 }

@@ -1,9 +1,11 @@
 import axios from "axios";
 import { toast } from "sonner";
 import { useState, useEffect } from "react";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
+import { setSelectedAreaId } from "../../redux/slices/areaSlice";
 
 const UpdateAreaModal = ({ user, close, refresh }) => {
+  const dispatch = useDispatch();
   const { token, backendUrl: url } = useSelector((state) => state.auth);
 
   const [areas, setAreas] = useState([]);
@@ -34,6 +36,7 @@ const UpdateAreaModal = ({ user, close, refresh }) => {
 
       if (res.data.success) {
         toast.success("Area updated");
+        dispatch(setSelectedAreaId(selectedAreaId));
 
         refresh((prev) => ({
           ...prev,

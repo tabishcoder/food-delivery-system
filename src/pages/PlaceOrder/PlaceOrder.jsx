@@ -130,13 +130,24 @@ const PlaceOrder = () => {
 
     const orderItems = Object.entries(cartItems)
       .filter(([, qty]) => qty > 0)
-      .map(([id, qty]) => {
+      .map(([key, qty]) => {
+        const s = String(key);
+        const idx = s.lastIndexOf("|");
+        const id = idx > 0 ? s.slice(0, idx) : s;
+        const size = idx > 0 && s.slice(idx + 1) === "half" ? "half" : "full";
         const product = allFoods.find((f) => String(f._id) === id);
+        const full = Number(product?.priceFull ?? product?.price ?? 0);
+        const half =
+          product?.priceHalf === undefined || product?.priceHalf === null
+            ? null
+            : Number(product?.priceHalf);
+        const unit = size === "half" ? Number(half ?? 0) : full;
         return {
           _id: id,
           name: product?.name || "Unknown Item",
+          size,
           quantity: qty,
-          price: product?.price || 0,
+          price: unit || 0,
         };
       });
 
@@ -157,15 +168,20 @@ const PlaceOrder = () => {
       });
 
       if (response.data.success) {
+        const placed = response.data.data;
+        const ref = placed?.orderNumber;
         toast.success(
-          meal === "lunch"
-            ? "Lunch order placed successfully!"
-            : "Order placed successfully!"
+          ref
+            ? meal === "lunch"
+              ? `Lunch order placed! ${ref}`
+              : `Order placed! ${ref}`
+            : meal === "lunch"
+              ? "Lunch order placed successfully!"
+              : "Order placed successfully!"
         );
         if (meal === "lunch") dispatch(clearLunchCart());
         else dispatch(clearCart());
 
-        const placed = response.data.data;
         if (meal === "lunch") {
           dispatch(setActiveLunchOrder(placed || null));
         } else {
@@ -228,14 +244,24 @@ const PlaceOrder = () => {
           <div className="order-items">
             {Object.entries(cartItems)
               .filter(([, qty]) => qty > 0)
-              .map(([id, qty]) => {
+              .map(([key, qty]) => {
+                const s = String(key);
+                const idx = s.lastIndexOf("|");
+                const id = idx > 0 ? s.slice(0, idx) : s;
                 const product = [...food_list, ...currentMealMenu].find(
                   (f) => String(f._id) === id
                 );
+                const halfOk =
+                  Number.isFinite(Number(product?.priceHalf)) &&
+                  Number(product?.priceHalf) > 0;
+                const size =
+                  idx > 0 && s.slice(idx + 1) === "half" ? "Half" : "Full";
                 return (
-                  <div className="summary-item" key={id}>
+                  <div className="summary-item" key={key}>
                     <span>
-                      {product?.name || "Item"} × {qty}
+                      {product?.name || "Item"}{" "}
+                      {halfOk ? `(${size}) ` : ""}
+                      × {qty}
                     </span>
                   </div>
                 );

@@ -5,18 +5,22 @@ import CurrentDinner from "../../components/CurrentDinner/CurrentDinner";
 import CurrentLunch from "../../components/CurrentLunch/CurrentLunch";
 import AnnouncementBanner from "../../components/AnnouncementBanner/AnnouncementBanner";
 import axios from "axios";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import GiveFeedback from "../../components/GiveFeedback/GiveFeedback";
+import { setSelectedAreaId } from "../../redux/slices/areaSlice";
 
 const Home = () => {
-  const currDinnerRef = useRef(null);
+  const [orderingStarted, setOrderingStarted] = useState(false);
   const [homeMeal, setHomeMeal] = useState("dinner");
 
   // Redux
+  const dispatch = useDispatch();
   const token = useSelector((state) => state.auth.token);
   const url = useSelector((state) => state.auth.backendUrl);
+  const selectedAreaId = useSelector((state) => state.area.selectedAreaId);
 
   const [announcements, setAnnouncements] = useState([]);
+  const [areas, setAreas] = useState([]);
 
   useEffect(() => {
     const fetchAnnouncements = async () => {
@@ -39,8 +43,34 @@ const Home = () => {
     if (token && url) fetchAnnouncements();
   }, [token, url]);
 
+  useEffect(() => {
+    const fetchAreas = async () => {
+      try {
+        const res = await axios.get(`${url}/api/user/areas`);
+        if (res.data?.success) {
+          setAreas(res.data.areas || []);
+        } else {
+          setAreas([]);
+        }
+      } catch {
+        setAreas([]);
+      }
+    };
+
+    if (url) fetchAreas();
+  }, [url]);
+
   // 🚫 Check if service is blocked
   const isServiceBlocked = announcements.some((msg) => msg.type === "blocked");
+
+  const canStartOrdering =
+    !isServiceBlocked && (Boolean(token) || Boolean(selectedAreaId));
+
+  const startOrdering = (meal) => {
+    if (!canStartOrdering) return;
+    setOrderingStarted(true);
+    setHomeMeal(meal);
+  };
 
   // WhatsApp Support
   const phoneNumber = "923706027652";
@@ -48,14 +78,46 @@ const Home = () => {
 
   return (
     <div className="home-container">
-      <Header currDinnerRef={currDinnerRef} />
+      <Header
+        onStartOrdering={startOrdering}
+        activeMeal={homeMeal}
+        orderingStarted={orderingStarted}
+        canStartOrdering={canStartOrdering}
+        startOrderingDisabledReason={
+          isServiceBlocked
+            ? "Ordering is currently unavailable."
+            : "Please select an area to view today’s menu."
+        }
+      />
 
       {/* 🔔 Announcements */}
       <AnnouncementBanner messages={announcements} />
 
-      {/* 🍽️ Lunch / Dinner (only if service available) */}
-      {!isServiceBlocked && (
-        <div ref={currDinnerRef}>
+      {!token && !selectedAreaId && (
+        <div className="section" style={{ maxWidth: 900, margin: "0 auto" }}>
+          <h3 style={{ marginBottom: 6 }}>Choose your delivery area</h3>
+          <p className="section-hint" style={{ marginTop: 0 }}>
+            Please select an area to see the correct lunch/dinner closing times and
+            availability.
+          </p>
+          <select
+            value={selectedAreaId}
+            onChange={(e) => dispatch(setSelectedAreaId(e.target.value))}
+            style={{ width: "100%", padding: 10, borderRadius: 8 }}
+          >
+            <option value="">Select Area</option>
+            {areas.map((a) => (
+              <option key={a._id} value={a._id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {/* 🍽️ Today’s ordering flow (start from hero) */}
+      {!isServiceBlocked && orderingStarted && (
+        <>
           <div className="home-meal-tabs" role="tablist" aria-label="Meal">
             <button
               type="button"
@@ -76,8 +138,25 @@ const Home = () => {
               Lunch
             </button>
           </div>
-          {homeMeal === "dinner" ? <CurrentDinner /> : <CurrentLunch />}
-        </div>
+
+          <div className="home-menu-box" data-active-meal={homeMeal}>
+            <div
+              className={`meal-pane ${
+                homeMeal === "dinner" ? "is-active" : "is-hidden"
+              }`}
+            >
+              <CurrentDinner />
+            </div>
+
+            <div
+              className={`meal-pane ${
+                homeMeal === "lunch" ? "is-active" : "is-hidden"
+              }`}
+            >
+              <CurrentLunch />
+            </div>
+          </div>
+        </>
       )}
 
       {/* 💬 WhatsApp Button */}
@@ -98,7 +177,7 @@ const Home = () => {
         <span className="tooltip">Chat with us</span>
       </a>
 
-      <GiveFeedback/>
+      <GiveFeedback />
     </div>
   );
 };

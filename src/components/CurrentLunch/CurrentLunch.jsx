@@ -44,6 +44,7 @@ const CurrentLunch = () => {
   const cartItems = useSelector((state) => state.cart.lunchCartItems);
   const activeOrder = useSelector((state) => state.orders.activeLunchOrder);
   const token = useSelector((state) => state.auth.token);
+  const selectedAreaId = useSelector((state) => state.area.selectedAreaId);
   const url =
     useSelector((state) => state.auth.backendUrl) ||
     import.meta.env.VITE_API_URL ||
@@ -59,6 +60,7 @@ const CurrentLunch = () => {
   const [timer, setTimer] = useState("");
   const isLocked = activeOrder !== null;
   const [backendMessage, setBackendMessage] = useState("");
+  const [previewClosesSameDay, setPreviewClosesSameDay] = useState(false);
 
   const requireLogin = (action) => {
     if (!token) {
@@ -72,7 +74,9 @@ const CurrentLunch = () => {
     if (!url) return;
     try {
       setLoading(true);
-      const res = await axios.get(`${url}/api/menu/currentLunch`);
+      const res = await axios.get(`${url}/api/menu/currentLunch`, {
+        params: { areaId: selectedAreaId || undefined },
+      });
       console.log(res);
       setBackendMessage(res.data.message || "");
       const items = res.data.data || [];
@@ -101,6 +105,7 @@ const CurrentLunch = () => {
       );
       setNextPreviewHour(Number.isFinite(nh) ? nh : null);
       setClosingAtIso(typeof isoRaw === "string" ? isoRaw : null);
+      setPreviewClosesSameDay(res.data.previewClosesSameDay === true);
 
       const validItemIds = new Set(items.map((i) => i._id));
       const cleanedCart = Object.entries(cartItems)
@@ -117,7 +122,7 @@ const CurrentLunch = () => {
   useEffect(() => {
     fetchLunch();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch when API base is known
-  }, [url]);
+  }, [selectedAreaId, url]);
 
   useEffect(() => {
     const tick = (endMs) => {
@@ -206,6 +211,13 @@ const CurrentLunch = () => {
         </p>
       )}
 
+      {previewClosesSameDay ? (
+        <p className="meal-preview-hint">
+          Note: In your selected area, tomorrow’s lunch may be visible earlier,
+          but the <strong>preview closes the same day (tonight)</strong>.
+        </p>
+      ) : null}
+
       {isLocked && (
         <div className="locked-banner">
           🔒 Your lunch order has been successfully placed and will be delivered
@@ -244,42 +256,123 @@ const CurrentLunch = () => {
             <div className="dinner-info">
               <h3>{item.name}</h3>
               <p className="desc">{item.description || "Fresh & delicious"}</p>
-              <p className="price">Rs {item.price}</p>
+              {Number.isFinite(Number(item.priceHalf)) && Number(item.priceHalf) > 0 ? (
+                <div className="price-row" aria-label="Pricing">
+                  <span className="price-chip">
+                    Half <strong>Rs {Number(item.priceHalf)}</strong>
+                  </span>
+                  <span className="price-chip">
+                    Full{" "}
+                    <strong>
+                      Rs {Number(item.priceFull ?? item.price)}
+                    </strong>
+                  </span>
+                </div>
+              ) : (
+                <div className="price-row" aria-label="Price">
+                  <span className="price-chip">
+                    Price{" "}
+                    <strong>
+                      Rs {Number(item.priceFull ?? item.price)}
+                    </strong>
+                  </span>
+                </div>
+              )}
             </div>
 
             {isLocked ? (
               <button type="button" className="btn locked" disabled>
                 Order Placed
               </button>
-            ) : !cartItems[item._id] ? (
-              <button
-                type="button"
-                className="btn add"
-                onClick={() =>
-                  requireLogin(() => dispatch(addToLunchCart(item._id)))
-                }
-              >
-                + Add
-              </button>
             ) : (
-              <div className="counter">
-                <button
-                  type="button"
-                  onClick={() =>
-                    requireLogin(() => dispatch(removeFromLunchCart(item._id)))
-                  }
-                >
-                  −
-                </button>
-                <span>{cartItems[item._id]}</span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    requireLogin(() => dispatch(addToLunchCart(item._id)))
-                  }
-                >
-                  +
-                </button>
+              <div className="size-counters" role="group" aria-label="Select size and quantity">
+                {Number.isFinite(Number(item.priceHalf)) && Number(item.priceHalf) > 0 ? (
+                  <div className="size-counter">
+                    <div className="size-label">Half</div>
+                    {!cartItems[`${item._id}|half`] ? (
+                      <button
+                        type="button"
+                        className="btn add"
+                        onClick={() =>
+                          requireLogin(() =>
+                            dispatch(addToLunchCart({ id: item._id, size: "half" }))
+                          )
+                        }
+                      >
+                        + Add Half
+                      </button>
+                    ) : (
+                      <div className="counter">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            requireLogin(() =>
+                              dispatch(
+                                removeFromLunchCart({ id: item._id, size: "half" })
+                              )
+                            )
+                          }
+                        >
+                          −
+                        </button>
+                        <span>{cartItems[`${item._id}|half`]}</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            requireLogin(() =>
+                              dispatch(addToLunchCart({ id: item._id, size: "half" }))
+                            )
+                          }
+                        >
+                          +
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : null}
+
+                <div className="size-counter">
+                  <div className="size-label">Full</div>
+                  {!cartItems[`${item._id}|full`] ? (
+                    <button
+                      type="button"
+                      className="btn add"
+                      onClick={() =>
+                        requireLogin(() =>
+                          dispatch(addToLunchCart({ id: item._id, size: "full" }))
+                        )
+                      }
+                    >
+                      + Add Full
+                    </button>
+                  ) : (
+                    <div className="counter">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          requireLogin(() =>
+                            dispatch(
+                              removeFromLunchCart({ id: item._id, size: "full" })
+                            )
+                          )
+                        }
+                      >
+                        −
+                      </button>
+                      <span>{cartItems[`${item._id}|full`]}</span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          requireLogin(() =>
+                            dispatch(addToLunchCart({ id: item._id, size: "full" }))
+                          )
+                        }
+                      >
+                        +
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>

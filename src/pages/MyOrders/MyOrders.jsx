@@ -138,6 +138,7 @@ const MyOrders = () => {
 
       const lineItems = order.items.map((i) => ({
         productId: i._id,
+        size: i.size === "half" ? "half" : "full",
         quantity: i.quantity,
         name: i.name,
         price: i.price,
@@ -304,9 +305,17 @@ const MyOrders = () => {
                         {order.mealType === "lunch" ? "Lunch" : "Dinner"}
                       </span>
                       <h4 className="items-title">
-                        {order.items
-                          .map((i) => `${i.name} x${i.quantity}`)
-                          .join(", ")}
+                        {(() => {
+                          const hasAnyHalf = (order.items || []).some(
+                            (i) => i.size === "half"
+                          );
+                          return (order.items || [])
+                            .map((i) => {
+                              const size = i.size === "half" ? "Half" : "Full";
+                              return `${i.name}${hasAnyHalf ? ` (${size})` : ""} x${i.quantity}`;
+                            })
+                            .join(", ");
+                        })()}
                       </h4>
                     </div>
                     <span className={`status-badge status-${order.status}`}>
@@ -315,6 +324,12 @@ const MyOrders = () => {
                   </div>
 
                   <div className="meta-row">
+                    {order.orderNumber ? (
+                      <div className="meta-item">
+                        <small>Order #</small>
+                        <strong>{order.orderNumber}</strong>
+                      </div>
+                    ) : null}
                     <div className="meta-item">
                       <small>
                         {order.mealType === "lunch" ? "Lunch date" : "Dinner date"}

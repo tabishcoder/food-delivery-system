@@ -2,21 +2,20 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import "./Header.css";
 
-const ModernHero = () => {
+/* eslint-disable react/prop-types -- Home provides hero callbacks */
+const ModernHero = ({
+  onStartOrdering,
+  activeMeal = "dinner",
+  orderingStarted = false,
+  canStartOrdering = true,
+  startOrderingDisabledReason = "",
+}) => {
   const navigate = useNavigate();
   const whatsappNumber = "+923706027652";
 
   const getWhatsAppLink = (number) => {
     const cleaned = number.replace(/\D/g, "");
     return `https://wa.me/${cleaned}?text=Hi! I'm interested in the Weekly Deals.`;
-  };
-
-  // Smooth scroll slightly down
-  const scrollToTodayMenu = () => {
-    window.scrollBy({
-      top: 420,
-      behavior: "smooth",
-    });
   };
 
   return (
@@ -38,14 +37,34 @@ const ModernHero = () => {
 
         {/* Buttons */}
         <div className="hero-buttons">
-          <button className="btn-outline" onClick={scrollToTodayMenu}>
-            Today’s Menu
+          <button
+            type="button"
+            className={activeMeal === "dinner" && orderingStarted ? "btn-primary" : "btn-outline"}
+            onClick={() => onStartOrdering?.("dinner")}
+            disabled={!canStartOrdering}
+          >
+            Order Dinner
           </button>
 
-          <button className="btn-primary" onClick={() => navigate("/menu")}>
+          <button
+            type="button"
+            className={activeMeal === "lunch" && orderingStarted ? "btn-primary" : "btn-outline"}
+            onClick={() => onStartOrdering?.("lunch")}
+            disabled={!canStartOrdering}
+          >
+            Order Lunch
+          </button>
+
+          <button type="button" className="btn-outline" onClick={() => navigate("/menu")}>
             Weekly Menu
           </button>
         </div>
+
+        {!canStartOrdering && startOrderingDisabledReason ? (
+          <p className="hero-ordering-hint" role="note">
+            {startOrderingDisabledReason}
+          </p>
+        ) : null}
 
         {/* WhatsApp Help */}
         <a
@@ -61,5 +80,6 @@ const ModernHero = () => {
     </section>
   );
 };
+/* eslint-enable react/prop-types */
 
 export default ModernHero;

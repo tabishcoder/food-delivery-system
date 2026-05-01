@@ -56,12 +56,23 @@ const StoreContextProvider = (props) => {
 
     for (const itemId in cartItems) {
       if (cartItems[itemId] > 0) {
+        const s = String(itemId);
+        const idx = s.lastIndexOf("|");
+        const id = idx > 0 ? s.slice(0, idx) : s;
+        const size = idx > 0 && s.slice(idx + 1) === "half" ? "half" : "full";
         const item =
-          food_list.find((f) => f._id === itemId) ||
-          currentDinner.find((f) => f._id === itemId);
+          food_list.find((f) => f._id === id) ||
+          currentDinner.find((f) => f._id === id);
 
         if (item) {
-          total += item.price * cartItems[itemId];
+          const full = Number(item.priceFull ?? item.price);
+          const half =
+            item.priceHalf === undefined || item.priceHalf === null
+              ? null
+              : Number(item.priceHalf);
+          const unit = size === "half" ? half : full;
+          if (!Number.isFinite(unit)) continue;
+          total += unit * cartItems[itemId];
         }
       }
     }

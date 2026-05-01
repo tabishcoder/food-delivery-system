@@ -15,6 +15,14 @@ const sumQty = (obj) =>
   Object.values(obj || {}).reduce((acc, q) => acc + Number(q || 0), 0);
 
 const CART_MEAL_TAB_KEY = "gk_cart_meal_tab";
+const parseCartKey = (key) => {
+  const s = String(key);
+  const idx = s.lastIndexOf("|");
+  if (idx <= 0) return { id: s, size: "full" };
+  const id = s.slice(0, idx);
+  const size = s.slice(idx + 1) === "half" ? "half" : "full";
+  return { id, size };
+};
 
 const Cart = () => {
   const dispatch = useDispatch();
@@ -64,6 +72,38 @@ const Cart = () => {
 
   const isCartEmpty = Object.keys(cartItems).length === 0;
 
+  const itemsById = useMemo(() => {
+    const map = new Map();
+    allItems.forEach((i) => map.set(String(i._id), i));
+    return map;
+  }, [allItems]);
+
+  const cartLines = useMemo(() => {
+    return Object.entries(cartItems || {})
+      .map(([key, qty]) => {
+        const { id, size } = parseCartKey(key);
+        const item = itemsById.get(String(id));
+        if (!item) return null;
+        const full = Number(item.priceFull ?? item.price);
+        const half =
+          item.priceHalf === undefined || item.priceHalf === null
+            ? null
+            : Number(item.priceHalf);
+        const unit = size === "half" ? half : full;
+        const hasHalf = Number.isFinite(half) && half > 0;
+        return {
+          key,
+          id,
+          size,
+          qty: Number(qty) || 0,
+          item,
+          unitPrice: Number.isFinite(unit) ? unit : 0,
+          hasHalf,
+        };
+      })
+      .filter((r) => r && r.qty > 0);
+  }, [cartItems, itemsById]);
+
   useEffect(() => {
     const calculateBill = async () => {
       if (!token || Object.keys(cartItems).length === 0) {
@@ -76,7 +116,11 @@ const Cart = () => {
         const res = await axios.post(
           `${backendUrl}/api/orders/calculate`,
           {
-            cartItems,
+            cartLines: cartLines.map((l) => ({
+              itemId: l.id,
+              size: l.size,
+              qty: l.qty,
+            })),
             mealType: meal,
             ...(appliedCouponCode.trim()
               ? { couponCode: appliedCouponCode.trim() }
@@ -113,7 +157,7 @@ const Cart = () => {
     };
 
     calculateBill();
-  }, [cartItems, token, backendUrl, meal, appliedCouponCode]);
+  }, [cartItems, cartLines, token, backendUrl, meal, appliedCouponCode]);
 
   const handleCheckout = () => {
     if (!token) {
@@ -192,8 +236,8 @@ const Cart = () => {
           </span>
           <h3>Your carts are empty</h3>
           <p>
-            Browse today&apos;s menu on the home page (Dinner or Lunch tab) and
-            add items. Each meal has its own cart.
+            Browse today&apos;s menu on the home page using Order Dinner or Order Lunch,
+            then add items. Each meal has its own cart.
           </p>
           <button
             type="button"
@@ -263,37 +307,42 @@ const Cart = () => {
         </div>
         <hr />
 
-        {allItems
-          .filter((item) => cartItems[item._id] > 0)
-          .map((item) => (
-            <div key={item._id} className="cart-item-wrapper">
+        {cartLines.map((line) => (
+            <div key={line.key} className="cart-item-wrapper">
               <div className="cart-items-item">
-                <p>{item.name}</p>
-                <p>Rs {item.price}</p>
+                <p>
+                  {line.item.name}{" "}
+                  {line.hasHalf ? (
+                    <span style={{ opacity: 0.75, fontWeight: 700 }}>
+                      ({line.size === "half" ? "Half" : "Full"})
+                    </span>
+                  ) : null}
+                </p>
+                <p>Rs {line.unitPrice}</p>
 
                 <div className="cart-counter">
                   <button
                     type="button"
-                    onClick={() => dispatch(removeItem(item._id))}
+                    onClick={() => dispatch(removeItem({ id: line.id, size: line.size }))}
                   >
                     -
                   </button>
-                  <span>{cartItems[item._id]}</span>
+                  <span>{line.qty}</span>
                   <button
                     type="button"
-                    onClick={() => dispatch(addItem(item._id))}
+                    onClick={() => dispatch(addItem({ id: line.id, size: line.size }))}
                   >
                     +
                   </button>
                 </div>
 
-                <p>Rs {item.price * cartItems[item._id]}</p>
+                <p>Rs {line.unitPrice * line.qty}</p>
 
                 <button
                   type="button"
-                  onClick={() => dispatch(removeItem(item._id))}
+                  onClick={() => dispatch(removeItem({ id: line.id, size: line.size }))}
                   className="cross"
-                  aria-label={`Remove ${item.name} from cart`}
+                  aria-label={`Remove ${line.item.name} (${line.size}) from cart`}
                 >
                   ✕
                 </button>

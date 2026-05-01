@@ -126,6 +126,21 @@
     background: #fff3e0;
 }
 
+/* Disabled ordering buttons */
+.hero-buttons button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.hero-ordering-hint {
+    margin: -10px auto 18px;
+    max-width: 420px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #444;
+}
+
 /* WhatsApp Box */
 .wa-section {
     display: block;
