@@ -617,3 +617,25 @@ export const toggleBlockUser = async (req, res) => {
     res.status(500).json({ success: false, message: "Server error toggling block status" });
   }
 };
+
+// Revoke all admin tokens
+export const revokeAllAdminTokens = async (req, res) => {
+  try {
+    const result = await userModel.updateMany(
+      { role: "admin" },
+      { $inc: { tokenVersion: 1 } }
+    );
+
+    res.json({
+      success: true,
+      message: "All admin tokens revoked successfully",
+      adminsAffected: result.modifiedCount,
+    });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to revoke admin tokens",
+    });
+  }
+};

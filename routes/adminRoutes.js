@@ -13,6 +13,7 @@ import {
   toggleBlockUser,
   getAllUsers,
   getDashboardStats,
+  revokeAllAdminTokens,
 } from "../controllers/adminController.js";
 import { updateDinnerConfig } from "../controllers/configController.js";
 import {
@@ -41,6 +42,8 @@ adminRouter.get("/orders", adminAuth, listOrders);
 adminRouter.put("/orders/status/:orderId", adminAuth, updateOrderStatus); 
 // Add this with your other protected routes
 adminRouter.post("/user/toggle-block/:userId", adminAuth, toggleBlockUser);
+// Revoke all admin tokens
+adminRouter.post("/revoke-all-tokens", adminAuth, revokeAllAdminTokens);
 // Add these missing routes
 adminRouter.post("/orders/bulk-update", adminAuth, bulkUpdateOrderStatus);
 adminRouter.get("/user-history/:userId", adminAuth, getUserOrderHistory);
