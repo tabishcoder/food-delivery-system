@@ -95,6 +95,7 @@ const UserHistory = ({ url }) => {
       <div className="history-table">
         {history.map((order) => (
           <div key={order._id} className="history-card">
+            {order.orderNumber ? <p>Order #: {order.orderNumber}</p> : null}
             <p>Date: {new Date(order.createdAt).toLocaleDateString()}</p>
             <p>Total: Rs {order.totalAmount}</p>
             <p className={`status ${order.status}`}>

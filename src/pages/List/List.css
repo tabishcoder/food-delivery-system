@@ -39,6 +39,28 @@
   align-items: flex-end;
 }
 
+.list-export-field {
+  min-width: 0;
+}
+
+.list-export-field--inline .list-date-label {
+  max-width: 12ch;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.list-export-select {
+  min-width: 12rem;
+  max-width: min(18rem, 100%);
+}
+
+.area-actions--wrap {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 10px;
+}
+
 .list-date-field {
   display: flex;
   flex-direction: column;

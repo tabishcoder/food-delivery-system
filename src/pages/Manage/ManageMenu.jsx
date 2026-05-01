@@ -47,7 +47,8 @@ const ManageMenu = ({ url }) => {
 
   const [newItem, setNewItem] = useState({
     name: "",
-    price: "",
+    priceFull: "",
+    priceHalf: "",
     description: "",
     category: "",
     imageUrl: DEFAULT_IMAGE,
@@ -160,7 +161,8 @@ const ManageMenu = ({ url }) => {
   const resetForm = () => {
     setNewItem({
       name: "",
-      price: "",
+      priceFull: "",
+      priceHalf: "",
       description: "",
       category: categories[0]?._id || "",
       imageUrl: DEFAULT_IMAGE,
@@ -171,8 +173,8 @@ const ManageMenu = ({ url }) => {
   };
 
   const handleSubmitItem = async () => {
-    if (!newItem.name || !newItem.price)
-      return toast.error("Name and price are required");
+    if (!newItem.name || !newItem.priceFull)
+      return toast.error("Name and full price are required");
 
     try {
       setSavingItem(true);
@@ -181,7 +183,10 @@ const ManageMenu = ({ url }) => {
 
       const payload = {
         name: newItem.name,
-        price: newItem.price,
+        priceFull: newItem.priceFull,
+        priceHalf: newItem.priceHalf || null,
+        // keep legacy field for older server paths
+        price: newItem.priceFull,
         description: newItem.description || "",
         category: newItem.category || null,
         imageUrl,
@@ -240,9 +245,12 @@ const ManageMenu = ({ url }) => {
       typeof item.category === "string"
         ? item.category
         : item.category?._id || "";
+    const full = item.priceFull ?? item.price ?? "";
+    const half = item.priceHalf ?? "";
     setNewItem({
       name: item.name,
-      price: item.price,
+      priceFull: full,
+      priceHalf: half,
       description: item.description || "",
       category: categoryId,
       imageUrl: item.imageUrl || DEFAULT_IMAGE,
@@ -410,17 +418,34 @@ const ManageMenu = ({ url }) => {
               />
             </div>
             <div className="manage-menu__field">
-              <label htmlFor="item-price">Price (Rs)</label>
+              <label htmlFor="item-price-full">Full price (Rs)</label>
               <input
-                id="item-price"
+                id="item-price-full"
                 type="number"
                 inputMode="decimal"
                 min="0"
                 step="any"
                 placeholder="0"
-                value={newItem.price}
+                value={newItem.priceFull}
                 onChange={(e) =>
-                  setNewItem({ ...newItem, price: e.target.value })
+                  setNewItem({ ...newItem, priceFull: e.target.value })
+                }
+              />
+            </div>
+            <div className="manage-menu__field">
+              <label htmlFor="item-price-half">
+                Half price (Rs) <span style={{ opacity: 0.7 }}>(optional)</span>
+              </label>
+              <input
+                id="item-price-half"
+                type="number"
+                inputMode="decimal"
+                min="0"
+                step="any"
+                placeholder="—"
+                value={newItem.priceHalf}
+                onChange={(e) =>
+                  setNewItem({ ...newItem, priceHalf: e.target.value })
                 }
               />
             </div>
@@ -543,7 +568,7 @@ const ManageMenu = ({ url }) => {
                       </th>
                       <th scope="col">Image</th>
                       <th scope="col">Name</th>
-                      <th scope="col">Price</th>
+                      <th scope="col">Pricing</th>
                       <th scope="col">Category</th>
                       <th scope="col">Actions</th>
                     </tr>
@@ -590,7 +615,21 @@ const ManageMenu = ({ url }) => {
                                 <td className="manage-menu__cell-name">
                                   {item.name}
                                 </td>
-                                <td>Rs {item.price}</td>
+                                <td>
+                                  <div style={{ display: "grid", gap: 2 }}>
+                                    {item.priceHalf != null && Number(item.priceHalf) > 0 ? (
+                                      <span>
+                                        Half: <strong>Rs {item.priceHalf}</strong>
+                                      </span>
+                                    ) : null}
+                                    <span>
+                                      {item.priceHalf != null && Number(item.priceHalf) > 0 ? "Full:" : "Price:"}{" "}
+                                      <strong>
+                                        Rs {item.priceFull ?? item.price}
+                                      </strong>
+                                    </span>
+                                  </div>
+                                </td>
                                 <td>{categoryNameForItem(item)}</td>
                                 <td>
                                   <div className="manage-menu__row-actions">

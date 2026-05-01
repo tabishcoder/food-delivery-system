@@ -6,7 +6,9 @@ import "./ManageCoupons.css";
 
 const emptyForm = {
   code: "",
-  type: "price_discount",
+  applyPriceDiscount: true,
+  applyDeliveryDiscount: false,
+  firstOrderOnly: false,
   valueType: "percent",
   discountValue: "",
   description: "",
@@ -47,6 +49,10 @@ const ManageCoupons = ({ url }) => {
       toast.error("Code must be at least 3 characters");
       return;
     }
+    if (!form.applyPriceDiscount && !form.applyDeliveryDiscount) {
+      toast.error("Select at least one discount target (price and/or delivery)");
+      return;
+    }
     if (!Number.isFinite(dv) || dv <= 0) {
       toast.error("Enter a valid discount value");
       return;
@@ -57,7 +63,9 @@ const ManageCoupons = ({ url }) => {
         `${url}/api/admin/coupons`,
         {
           code: form.code.trim(),
-          type: form.type,
+          applyPriceDiscount: Boolean(form.applyPriceDiscount),
+          applyDeliveryDiscount: Boolean(form.applyDeliveryDiscount),
+          firstOrderOnly: Boolean(form.firstOrderOnly),
           valueType: form.valueType,
           discountValue: dv,
           description: form.description,
@@ -111,14 +119,39 @@ const ManageCoupons = ({ url }) => {
             />
           </label>
           <label>
-            Type
-            <select
-              value={form.type}
-              onChange={(e) => setForm({ ...form, type: e.target.value })}
-            >
-              <option value="price_discount">Off order value (after item discounts)</option>
-              <option value="delivery_discount">Off delivery fee</option>
-            </select>
+            Applies to
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, paddingTop: 6 }}>
+              <label style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(form.applyPriceDiscount)}
+                  onChange={(e) =>
+                    setForm({ ...form, applyPriceDiscount: e.target.checked })
+                  }
+                />
+                Off order value
+              </label>
+              <label style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(form.applyDeliveryDiscount)}
+                  onChange={(e) =>
+                    setForm({ ...form, applyDeliveryDiscount: e.target.checked })
+                  }
+                />
+                Off delivery fee
+              </label>
+              <label style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
+                <input
+                  type="checkbox"
+                  checked={Boolean(form.firstOrderOnly)}
+                  onChange={(e) =>
+                    setForm({ ...form, firstOrderOnly: e.target.checked })
+                  }
+                />
+                First order only
+              </label>
+            </div>
           </label>
           <label>
             Value type
@@ -199,7 +232,14 @@ const ManageCoupons = ({ url }) => {
                     <td>
                       <strong>{c.code}</strong>
                     </td>
-                    <td>{c.type === "delivery_discount" ? "Delivery" : "Price"}</td>
+                    <td>
+                      {c.applyPriceDiscount && c.applyDeliveryDiscount
+                        ? "Price + Delivery"
+                        : c.applyDeliveryDiscount
+                          ? "Delivery"
+                          : "Price"}
+                      {c.firstOrderOnly ? " · First order only" : ""}
+                    </td>
                     <td>
                       {c.valueType === "percent"
                         ? `${c.discountValue}%`

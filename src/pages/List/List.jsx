@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useContext, useCallback } from "react";
+import { useEffect, useState, useContext, useCallback } from "react";
 import "./List.css";
 import axios from "axios";
 import { toast } from "react-toastify";
@@ -6,6 +6,15 @@ import { StoreContext } from "../../context/StoreContext";
 import { useNavigate } from "react-router-dom";
 import * as XLSX from "xlsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
+import {
+  fetchOrdersForExport,
+  buildKitchenAggregateRows,
+  buildKitchenFullDetailRows,
+  buildRiderRows,
+  groupPlacedOrdersByArea,
+  sanitizeSheetName,
+  slugifyExportFilename,
+} from "./orderExportUtils.js";
 
 function OrderCouponLine({ order }) {
   if (!order?.couponCode) return null;
@@ -46,6 +55,30 @@ const List = ({ url }) => {
   const [completeForId, setCompleteForId] = useState(null);
   const [bulkDeliver, setBulkDeliver] = useState(null);
   const [mealFilter, setMealFilter] = useState("all");
+  const [exportBusy, setExportBusy] = useState(false);
+  const [kitchenSelectKey, setKitchenSelectKey] = useState(0);
+  const [areaSelectKeys, setAreaSelectKeys] = useState({});
+  const [orphanSelectKey, setOrphanSelectKey] = useState(0);
+
+  const bumpAreaSelectKey = (areaId) => {
+    setAreaSelectKeys((prev) => ({
+      ...prev,
+      [areaId]: (prev[areaId] || 0) + 1,
+    }));
+  };
+
+  const withExport = async (fn) => {
+    if (exportBusy) return;
+    setExportBusy(true);
+    try {
+      await fn();
+    } catch (e) {
+      console.error(e);
+      toast.error(e?.message || "Export failed");
+    } finally {
+      setExportBusy(false);
+    }
+  };
 
   const fetchOrders = useCallback(async () => {
     if (!token) return;
@@ -102,11 +135,18 @@ const List = ({ url }) => {
 
     const data = dataOrders.map((order, idx) => ({
       "#": idx + 1,
+      "Order #": order.orderNumber ?? "",
       Meal: order.mealType === "lunch" ? "Lunch" : "Dinner",
       Customer: order.user?.name,
       Phone: order.user?.phone,
       Address: order.user?.address,
-      Items: order.items.map((i) => `${i.name} x ${i.quantity}`).join(", "),
+      Items: order.items
+        .map((i) => {
+          const hasAnyHalf = (order.items || []).some((x) => x.size === "half");
+          const size = i.size === "half" ? "Half" : "Full";
+          return `${i.name}${hasAnyHalf ? ` (${size})` : ""} x ${i.quantity}`;
+        })
+        .join(", "),
       Coupon: order.couponCode || "",
       "Coupon discount": order.discountApplied ?? "",
       Total: order.totalAmount,
@@ -124,33 +164,290 @@ const List = ({ url }) => {
     );
   };
 
-  const exportKitchenList = () => {
-    const placedOrders = orders.filter((o) => o.status === "placed");
-
-    if (placedOrders.length === 0) {
-      toast.error("No placed orders for selected date");
-      return;
-    }
-
-    const itemMap = new Map();
-    placedOrders.forEach((order) => {
-      order.items.forEach((item) => {
-        const prev = itemMap.get(item.name) || 0;
-        itemMap.set(item.name, prev + Number(item.quantity));
+  const exportKitchenAllMeals = () =>
+    withExport(async () => {
+      const data = await fetchOrdersForExport({
+        url,
+        token,
+        deliveryDate: selectedDate,
+        status: "placed",
       });
+      const rows = buildKitchenAggregateRows(data);
+      if (rows.length === 0) {
+        toast.error("No placed orders for selected date");
+        return;
+      }
+      const sheet = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, sheet, sanitizeSheetName("All meals", 0));
+      XLSX.writeFile(wb, `Kitchen_All_${selectedDate}.xlsx`);
+      toast.success("Kitchen list (all meals) saved");
     });
 
-    const data = Array.from(itemMap.entries()).map(([name, qty]) => ({
-      Item: name,
-      Quantity: qty,
-    }));
+  const exportKitchenMeal = (mealType) =>
+    withExport(async () => {
+      const data = await fetchOrdersForExport({
+        url,
+        token,
+        deliveryDate: selectedDate,
+        status: "placed",
+        mealType,
+      });
+      const rows = buildKitchenAggregateRows(data);
+      if (rows.length === 0) {
+        toast.error("No placed orders for this meal on selected date");
+        return;
+      }
+      const sheet = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(
+        wb,
+        sheet,
+        sanitizeSheetName(mealType === "lunch" ? "Lunch" : "Dinner", 0),
+      );
+      XLSX.writeFile(
+        wb,
+        `Kitchen_${mealType === "lunch" ? "Lunch" : "Dinner"}_${selectedDate}.xlsx`,
+      );
+      toast.success(
+        `Kitchen list (${mealType === "lunch" ? "lunch" : "dinner"}) saved`,
+      );
+    });
 
-    const sheet = XLSX.utils.json_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, sheet, "Kitchen List");
+  const exportKitchenByArea = () =>
+    withExport(async () => {
+      const data = await fetchOrdersForExport({
+        url,
+        token,
+        deliveryDate: selectedDate,
+        status: "placed",
+      });
+      const { groups, orphans } = groupPlacedOrdersByArea(data);
+      const wb = XLSX.utils.book_new();
+      let idx = 0;
+      for (const g of Object.values(groups)) {
+        const rows = buildKitchenAggregateRows(g.orders);
+        if (rows.length === 0) continue;
+        const sheet = XLSX.utils.json_to_sheet(rows);
+        XLSX.utils.book_append_sheet(wb, sheet, sanitizeSheetName(g.areaName, idx));
+        idx += 1;
+      }
+      if (orphans.length > 0) {
+        const rows = buildKitchenAggregateRows(orphans);
+        if (rows.length > 0) {
+          const sheet = XLSX.utils.json_to_sheet(rows);
+          XLSX.utils.book_append_sheet(
+            wb,
+            sheet,
+            sanitizeSheetName("Unassigned", idx),
+          );
+        }
+      }
+      if (!wb.SheetNames?.length) {
+        toast.error("No placed orders for selected date");
+        return;
+      }
+      XLSX.writeFile(wb, `Kitchen_ByArea_${selectedDate}.xlsx`);
+      toast.success("Kitchen by area saved");
+    });
 
-    XLSX.writeFile(wb, `Kitchen_List_${selectedDate}.xlsx`);
-    toast.success("Kitchen list generated");
+  const exportKitchenFullDetail = () =>
+    withExport(async () => {
+      const data = await fetchOrdersForExport({
+        url,
+        token,
+        deliveryDate: selectedDate,
+        status: "placed",
+      });
+      const rows = buildKitchenFullDetailRows(data, selectedDate);
+      if (rows.length === 0) {
+        toast.error("No placed orders for selected date");
+        return;
+      }
+      const sheet = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, sheet, sanitizeSheetName("Full detail", 0));
+      XLSX.writeFile(wb, `Kitchen_Full_Placed_${selectedDate}.xlsx`);
+      toast.success("Full kitchen detail saved");
+    });
+
+  const onKitchenToolbarChange = (e) => {
+    const mode = e.target.value;
+    setKitchenSelectKey((k) => k + 1);
+    if (!mode) return;
+    switch (mode) {
+      case "all":
+        exportKitchenAllMeals();
+        break;
+      case "lunch":
+        exportKitchenMeal("lunch");
+        break;
+      case "dinner":
+        exportKitchenMeal("dinner");
+        break;
+      case "by-area":
+        exportKitchenByArea();
+        break;
+      case "full":
+        exportKitchenFullDetail();
+        break;
+      default:
+        break;
+    }
+  };
+
+  const exportAreaScoped = (areaId, areaName, kind) =>
+    withExport(async () => {
+      const slug = slugifyExportFilename(areaName);
+      const common = {
+        url,
+        token,
+        deliveryDate: selectedDate,
+        status: "placed",
+        areaId,
+      };
+
+      const fetchRiderRows = async (mealType) => {
+        const params = { ...common };
+        if (mealType === "lunch" || mealType === "dinner") {
+          params.mealType = mealType;
+        }
+        const data = await fetchOrdersForExport(params);
+        return buildRiderRows(data, selectedDate);
+      };
+
+      const fetchKitchenAgg = async (mealType) => {
+        const data = await fetchOrdersForExport({
+          ...common,
+          mealType,
+        });
+        return buildKitchenAggregateRows(data);
+      };
+
+      if (kind === "rider") {
+        const rows = await fetchRiderRows();
+        if (rows.length === 0) {
+          toast.error("No placed orders for this area");
+          return;
+        }
+        const sheet = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, sheet, sanitizeSheetName("Rider", 0));
+        XLSX.writeFile(wb, `Rider_${slug}_All_${selectedDate}.xlsx`);
+        toast.success("Rider list saved");
+        return;
+      }
+
+      if (kind === "rider-lunch") {
+        const rows = await fetchRiderRows("lunch");
+        if (rows.length === 0) {
+          toast.error("No placed lunch orders for this area");
+          return;
+        }
+        const sheet = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, sheet, sanitizeSheetName("Rider Lunch", 0));
+        XLSX.writeFile(wb, `Rider_${slug}_Lunch_${selectedDate}.xlsx`);
+        toast.success("Rider list (lunch) saved");
+        return;
+      }
+
+      if (kind === "rider-dinner") {
+        const rows = await fetchRiderRows("dinner");
+        if (rows.length === 0) {
+          toast.error("No placed dinner orders for this area");
+          return;
+        }
+        const sheet = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, sheet, sanitizeSheetName("Rider Dinner", 0));
+        XLSX.writeFile(wb, `Rider_${slug}_Dinner_${selectedDate}.xlsx`);
+        toast.success("Rider list (dinner) saved");
+        return;
+      }
+
+      if (kind === "kitchen-lunch") {
+        const rows = await fetchKitchenAgg("lunch");
+        if (rows.length === 0) {
+          toast.error("No placed lunch orders for this area");
+          return;
+        }
+        const sheet = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, sheet, sanitizeSheetName("Kitchen", 0));
+        XLSX.writeFile(wb, `Kitchen_${slug}_Lunch_${selectedDate}.xlsx`);
+        toast.success("Kitchen totals (lunch) saved");
+        return;
+      }
+
+      if (kind === "kitchen-dinner") {
+        const rows = await fetchKitchenAgg("dinner");
+        if (rows.length === 0) {
+          toast.error("No placed dinner orders for this area");
+          return;
+        }
+        const sheet = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, sheet, sanitizeSheetName("Kitchen", 0));
+        XLSX.writeFile(wb, `Kitchen_${slug}_Dinner_${selectedDate}.xlsx`);
+        toast.success("Kitchen totals (dinner) saved");
+      }
+    });
+
+  const onAreaExportChange = (areaId, areaName) => (e) => {
+    const kind = e.target.value;
+    bumpAreaSelectKey(areaId);
+    if (!kind) return;
+    exportAreaScoped(areaId, areaName, kind);
+  };
+
+  const exportOrphanScoped = (kind) =>
+    withExport(async () => {
+      const data = await fetchOrdersForExport({
+        url,
+        token,
+        deliveryDate: selectedDate,
+        status: "placed",
+      });
+      const orphan = data.filter(
+        (o) => o.status === "placed" && !o.user?.areaId,
+      );
+      if (orphan.length === 0) {
+        toast.error("No unassigned placed orders for selected date");
+        return;
+      }
+      if (kind === "rider") {
+        const rows = buildRiderRows(orphan, selectedDate);
+        const sheet = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, sheet, sanitizeSheetName("Rider", 0));
+        XLSX.writeFile(wb, `Rider_Unassigned_${selectedDate}.xlsx`);
+        toast.success("Rider list (unassigned) saved");
+        return;
+      }
+      if (kind === "kitchen") {
+        const rows = buildKitchenAggregateRows(orphan);
+        if (rows.length === 0) {
+          toast.error("Nothing to export");
+          return;
+        }
+        const sheet = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(
+          wb,
+          sheet,
+          sanitizeSheetName("Unassigned", 0),
+        );
+        XLSX.writeFile(wb, `Kitchen_Unassigned_${selectedDate}.xlsx`);
+        toast.success("Kitchen totals (unassigned) saved");
+      }
+    });
+
+  const onOrphanExportChange = (e) => {
+    const kind = e.target.value;
+    setOrphanSelectKey((k) => k + 1);
+    if (!kind) return;
+    exportOrphanScoped(kind);
   };
 
   const runStatusUpdate = async (id, status, reason = "") => {
@@ -351,13 +648,24 @@ const List = ({ url }) => {
           >
             {loading ? "Refreshing…" : "Refresh"}
           </button>
-          <button
-            type="button"
-            className="list-btn list-btn--accent"
-            onClick={exportKitchenList}
-          >
-            Kitchen list
-          </button>
+          <label className="list-date-field list-export-field">
+            <span className="list-date-label">Kitchen Excel</span>
+            <select
+              key={kitchenSelectKey}
+              className="list-meal-select list-export-select"
+              aria-label="Kitchen Excel exports for selected delivery date"
+              defaultValue=""
+              disabled={exportBusy}
+              onChange={onKitchenToolbarChange}
+            >
+              <option value="">Choose export…</option>
+              <option value="all">All meals (item totals)</option>
+              <option value="lunch">Lunch only (totals)</option>
+              <option value="dinner">Dinner only (totals)</option>
+              <option value="by-area">By area (sheet per area)</option>
+              <option value="full">Full detail (each order row)</option>
+            </select>
+          </label>
         </div>
       </header>
 
@@ -391,7 +699,22 @@ const List = ({ url }) => {
               Unassigned area{" "}
               <span className="order-count-badge">{orphanOrders.length}</span>
             </h3>
-            <div className="area-actions">
+            <div className="area-actions area-actions--wrap">
+              <label className="list-date-field list-export-field list-export-field--inline">
+                <span className="list-date-label">Unassigned</span>
+                <select
+                  key={orphanSelectKey}
+                  className="list-meal-select list-export-select"
+                  aria-label="Excel exports for orders without an area"
+                  defaultValue=""
+                  disabled={exportBusy}
+                  onChange={onOrphanExportChange}
+                >
+                  <option value="">Rider / kitchen…</option>
+                  <option value="rider">Rider list (placed)</option>
+                  <option value="kitchen">Kitchen totals (placed)</option>
+                </select>
+              </label>
               <button
                 type="button"
                 className="list-btn list-btn--secondary"
@@ -424,13 +747,24 @@ const List = ({ url }) => {
                 <div className="order-card-head">
                   <AdminMealPill order={order} />
                 </div>
+                {order.orderNumber ? (
+                  <p>
+                    <b>Order #:</b> {order.orderNumber}
+                  </p>
+                ) : null}
                 <p>
                   <b>User:</b> {order.user?.name ?? "—"}
                 </p>
                 <p>
                   <b>Items:</b>{" "}
                   {order.items
-                    .map((i) => `${i.name} x ${i.quantity}`)
+                    .map((i) => {
+                      const hasAnyHalf = (order.items || []).some(
+                        (x) => x.size === "half"
+                      );
+                      const size = i.size === "half" ? "Half" : "Full";
+                      return `${i.name}${hasAnyHalf ? ` (${size})` : ""} x ${i.quantity}`;
+                    })
                     .join(", ")}
                 </p>
                 <p>
@@ -484,7 +818,7 @@ const List = ({ url }) => {
                 <span className="order-count-badge">{totalOrders}</span>
               </h3>
 
-              <div className="area-actions">
+              <div className="area-actions area-actions--wrap">
                 {hasPlaced ? (
                   <button
                     type="button"
@@ -501,6 +835,25 @@ const List = ({ url }) => {
                     Mark all delivered
                   </button>
                 ) : null}
+
+                <label className="list-date-field list-export-field list-export-field--inline">
+                  <span className="list-date-label">Rider / kitchen</span>
+                  <select
+                    key={`${areaId}-${areaSelectKeys[areaId] || 0}`}
+                    className="list-meal-select list-export-select"
+                    aria-label={`Rider and kitchen Excel for ${area.areaName}`}
+                    defaultValue=""
+                    disabled={exportBusy}
+                    onChange={onAreaExportChange(areaId, area.areaName)}
+                  >
+                    <option value="">Choose…</option>
+                    <option value="rider">Rider (all meals)</option>
+                    <option value="rider-lunch">Rider (lunch)</option>
+                    <option value="rider-dinner">Rider (dinner)</option>
+                    <option value="kitchen-lunch">Kitchen lunch totals</option>
+                    <option value="kitchen-dinner">Kitchen dinner totals</option>
+                  </select>
+                </label>
 
                 <button
                   type="button"
@@ -534,13 +887,24 @@ const List = ({ url }) => {
                   <div className="order-card-head">
                     <AdminMealPill order={order} />
                   </div>
+                  {order.orderNumber ? (
+                    <p>
+                      <b>Order #:</b> {order.orderNumber}
+                    </p>
+                  ) : null}
                   <p>
                     <b>User:</b> {order.user?.name}
                   </p>
                   <p>
                     <b>Items:</b>{" "}
                     {order.items
-                      .map((i) => `${i.name} x ${i.quantity}`)
+                        .map((i) => {
+                          const hasAnyHalf = (order.items || []).some(
+                            (x) => x.size === "half"
+                          );
+                          const size = i.size === "half" ? "Half" : "Full";
+                          return `${i.name}${hasAnyHalf ? ` (${size})` : ""} x ${i.quantity}`;
+                        })
                       .join(", ")}
                   </p>
                   <p>
