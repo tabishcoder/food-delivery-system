@@ -4,16 +4,27 @@ import Menu from "../models/menuModel.js";
 import Category from "../models/categoryModel.js";
 import Area from "../models/areaModel.js";
 import mongoose from "mongoose";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 import {
-  getPakistanWallDate,
+  getPakistanWallClockHMS,
   resolveDinnerSchedule,
   resolveLunchSchedule,
-  computeServiceDayOffset,
+  computeServiceDayOffsetFromInstant,
   computeServiceDeliveryMeta,
   getPkServiceCalendarParts,
   pickDinnerScheduleConfig,
   pickLunchScheduleConfig,
 } from "../utils/mealSchedule.js";
+
+const AGENT_DEBUG_LOG = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+  "..",
+  "debug-c737a2.log",
+);
 
 const WEEKDAYS_PK = [
   "Sunday",
@@ -292,10 +303,9 @@ export const getCurrentDinner = async (req, res) => {
       });
     }
 
-    const pkNow = getPakistanWallDate();
-    const currentHour = pkNow.getHours();
-    const currentMinute = pkNow.getMinutes();
-    const currentSecond = pkNow.getSeconds();
+    const instant = new Date();
+    const { hour: currentHour, minute: currentMinute, second: currentSecond } =
+      getPakistanWallClockHMS(instant);
 
     if (!area.showCurrDinner) {
       return res.json({
@@ -315,15 +325,53 @@ export const getCurrentDinner = async (req, res) => {
       });
     }
 
-    const { orderClosingHour, nextDisplayHour } = resolveDinnerSchedule(
+    const dinnerOpensSameDay = area.dinnerPreviewOpensSameDay !== false;
+    const dinnerSched = resolveDinnerSchedule(
       pickDinnerScheduleConfig(area),
+      dinnerOpensSameDay,
+    );
+    const orderClosingHour = dinnerSched.orderClosingHour;
+    const orderClosingMinute = dinnerSched.orderClosingMinute;
+    const nextDisplayHour = dinnerSched.nextDisplayHour;
+    const nextDisplayMinute = dinnerSched.nextDisplayMinute;
+
+    const win = computeServiceDayOffsetFromInstant(
+      instant,
+      orderClosingHour,
+      orderClosingMinute,
+      nextDisplayHour,
+      nextDisplayMinute,
+      dinnerOpensSameDay,
     );
 
-    const win = computeServiceDayOffset(
-      currentHour,
-      orderClosingHour,
-      nextDisplayHour,
-    );
+    // #region agent log
+    try {
+      fs.appendFileSync(
+        AGENT_DEBUG_LOG,
+        JSON.stringify({
+          sessionId: "c737a2",
+          runId: "pre-fix",
+          hypothesisId: "H2-H3",
+          location: "menuController.js:getCurrentDinner",
+          message: "dinner win after compute",
+          data: {
+            areaId: String(area._id),
+            mode: win.mode,
+            dayOffset: win.dayOffset,
+            dinnerPreviewOpensSameDay: area.dinnerPreviewOpensSameDay,
+            dinnerPreviewClosesSameDay: area.dinnerPreviewClosesSameDay,
+            sched: {
+              orderClosingHour,
+              orderClosingMinute,
+              nextDisplayHour,
+              nextDisplayMinute,
+            },
+          },
+          timestamp: Date.now(),
+        }) + "\n",
+      );
+    } catch (_) {}
+    // #endregion
 
     if (win.mode === "ORDERS_CLOSED_GAP") {
       return res.json({
@@ -335,7 +383,10 @@ export const getCurrentDinner = async (req, res) => {
           "Dinner orders are closed for this window. The next dinner menu opens after the preview time configured for dinner.",
         mealType: "dinner",
         orderClosingHour,
+        orderClosingMinute,
         nextDinnerDisplayHour: nextDisplayHour,
+        nextDinnerDisplayMinute: nextDisplayMinute,
+        previewOpensSameDay: dinnerOpensSameDay,
         areaId,
         area: area.name,
         serverTime: {
@@ -355,7 +406,8 @@ export const getCurrentDinner = async (req, res) => {
     const previewClosesSameDay =
       status === "NEXT_DAY_PREVIEW" && area.dinnerPreviewClosesSameDay === true;
 
-    const { weekdayIndex } = getPkServiceCalendarParts(pkNow, dayOffset);
+    const { weekdayIndex, formattedDate: menuServiceDate } =
+      getPkServiceCalendarParts(instant, dayOffset);
     const dayName = WEEKDAYS_PK[weekdayIndex];
 
     const menu = await Menu.findOne({
@@ -373,7 +425,9 @@ export const getCurrentDinner = async (req, res) => {
           "Dinner ordering is turned off for this day. Try another day or check back later.",
         mealType: "dinner",
         orderClosingHour,
+        orderClosingMinute,
         nextDinnerDisplayHour: nextDisplayHour,
+        nextDinnerDisplayMinute: nextDisplayMinute,
         areaId,
         area: area.name,
         serverTime: {
@@ -392,25 +446,30 @@ export const getCurrentDinner = async (req, res) => {
       status === "NEXT_DAY_PREVIEW" && area.dinnerPreviewClosesSameDay === true
         ? 0
         : dayOffset;
-    const { formattedDate, closingAtIso } = computeServiceDeliveryMeta(
-      pkNow,
+    const { closingAtIso } = computeServiceDeliveryMeta(
+      instant,
       dayOffsetForClose,
       orderClosingHour,
+      orderClosingMinute,
     );
 
     return res.json({
       success: true,
       data: sortedItems,
-      dinnerDate: formattedDate,
+      dinnerDate: menuServiceDate,
       orderClosingHour,
+      orderClosingMinute,
       dinnerOrderClosingHour: orderClosingHour,
+      dinnerOrderClosingMinute: orderClosingMinute,
       nextDinnerDisplayHour: nextDisplayHour,
+      nextDinnerDisplayMinute: nextDisplayMinute,
       closingAtIso,
       dinnerClosingAtIso: closingAtIso,
       mealType: "dinner",
       status,
       message,
       previewClosesSameDay,
+      previewOpensSameDay: dinnerOpensSameDay,
       areaId,
       area: area.name,
       serverTime: {
@@ -471,10 +530,9 @@ export const getCurrentLunch = async (req, res) => {
       });
     }
 
-    const pkNow = getPakistanWallDate();
-    const currentHour = pkNow.getHours();
-    const currentMinute = pkNow.getMinutes();
-    const currentSecond = pkNow.getSeconds();
+    const instant = new Date();
+    const { hour: currentHour, minute: currentMinute, second: currentSecond } =
+      getPakistanWallClockHMS(instant);
 
     const showLunch =
       area.showCurrLunch !== undefined ? area.showCurrLunch : true;
@@ -498,14 +556,23 @@ export const getCurrentLunch = async (req, res) => {
       });
     }
 
-    const lunchSched = resolveLunchSchedule(pickLunchScheduleConfig(area));
+    const lunchOpensSameDay = area.lunchPreviewOpensSameDay !== false;
+    const lunchSched = resolveLunchSchedule(
+      pickLunchScheduleConfig(area),
+      lunchOpensSameDay,
+    );
     const lunchCloseHour = lunchSched.orderClosingHour;
+    const lunchCloseMinute = lunchSched.orderClosingMinute;
     const lunchNextDisplayHr = lunchSched.nextDisplayHour;
+    const lunchNextDisplayMin = lunchSched.nextDisplayMinute;
 
-    const win = computeServiceDayOffset(
-      currentHour,
+    const win = computeServiceDayOffsetFromInstant(
+      instant,
       lunchCloseHour,
+      lunchCloseMinute,
       lunchNextDisplayHr,
+      lunchNextDisplayMin,
+      lunchOpensSameDay,
     );
 
     if (win.mode === "ORDERS_CLOSED_GAP") {
@@ -519,8 +586,12 @@ export const getCurrentLunch = async (req, res) => {
           "Lunch orders are closed for this window. The next lunch menu opens after the preview time configured for lunch.",
         mealType: "lunch",
         lunchOrderClosingHour: lunchCloseHour,
+        lunchOrderClosingMinute: lunchCloseMinute,
         nextLunchDisplayHour: lunchNextDisplayHr,
+        nextLunchDisplayMinute: lunchNextDisplayMin,
         lunchNextDisplayHour: lunchNextDisplayHr,
+        lunchNextDisplayMinute: lunchNextDisplayMin,
+        previewOpensSameDay: lunchOpensSameDay,
         areaId,
         area: area.name,
         serverTime: {
@@ -540,7 +611,8 @@ export const getCurrentLunch = async (req, res) => {
     const previewClosesSameDay =
       status === "NEXT_DAY_PREVIEW" && area.lunchPreviewClosesSameDay === true;
 
-    const { weekdayIndex } = getPkServiceCalendarParts(pkNow, dayOffset);
+    const { weekdayIndex, formattedDate: menuServiceDate } =
+      getPkServiceCalendarParts(instant, dayOffset);
     const dayName = WEEKDAYS_PK[weekdayIndex];
 
     const menu = await Menu.findOne({
@@ -559,8 +631,11 @@ export const getCurrentLunch = async (req, res) => {
           "Lunch ordering is turned off for this day. Try another day or check back later.",
         mealType: "lunch",
         lunchOrderClosingHour: lunchCloseHour,
+        lunchOrderClosingMinute: lunchCloseMinute,
         nextLunchDisplayHour: lunchNextDisplayHr,
+        nextLunchDisplayMinute: lunchNextDisplayMin,
         lunchNextDisplayHour: lunchNextDisplayHr,
+        lunchNextDisplayMinute: lunchNextDisplayMin,
         areaId,
         area: area.name,
         serverTime: {
@@ -579,22 +654,30 @@ export const getCurrentLunch = async (req, res) => {
       status === "NEXT_DAY_PREVIEW" && area.lunchPreviewClosesSameDay === true
         ? 0
         : dayOffset;
-    const { formattedDate, closingAtIso: lunchClosingAtIso } =
-      computeServiceDeliveryMeta(pkNow, dayOffsetForClose, lunchCloseHour);
+    const { closingAtIso: lunchClosingAtIso } = computeServiceDeliveryMeta(
+      instant,
+      dayOffsetForClose,
+      lunchCloseHour,
+      lunchCloseMinute,
+    );
 
     return res.json({
       success: true,
       data: sortedItems,
-      dinnerDate: formattedDate,
-      lunchDate: formattedDate,
+      dinnerDate: menuServiceDate,
+      lunchDate: menuServiceDate,
       lunchOrderClosingHour: lunchCloseHour,
+      lunchOrderClosingMinute: lunchCloseMinute,
       nextLunchDisplayHour: lunchNextDisplayHr,
+      nextLunchDisplayMinute: lunchNextDisplayMin,
       lunchNextDisplayHour: lunchNextDisplayHr,
+      lunchNextDisplayMinute: lunchNextDisplayMin,
       lunchClosingAtIso,
       mealType: "lunch",
       status,
       message,
       previewClosesSameDay,
+      previewOpensSameDay: lunchOpensSameDay,
       areaId,
       area: area.name,
       serverTime: {

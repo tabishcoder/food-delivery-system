@@ -3,10 +3,9 @@ import userModel from "../models/userModel.js";
 import Menu from "../models/menuModel.js";
 import Area from "../models/areaModel.js";
 import {
-  getPakistanWallDate,
   resolveDinnerSchedule,
   resolveLunchSchedule,
-  computeServiceDayOffset,
+  computeServiceDayOffsetFromInstant,
   computeServiceDeliveryMeta,
   getPkServiceCalendarParts,
   pickDinnerScheduleConfig,
@@ -73,8 +72,7 @@ export const placeOrder = async (req, res) => {
     }
 
     // 3. ================= AREA SCHEDULE & PAKISTAN TIME =================
-    const pkNow = getPakistanWallDate();
-    const currentHour = pkNow.getHours();
+    const instant = new Date();
 
     if (mealType === "dinner" && !area.showCurrDinner) {
       return res
@@ -87,15 +85,22 @@ export const placeOrder = async (req, res) => {
         .json({ success: false, message: "Lunch is currently unavailable" });
     }
 
+    const previewOpensSameDay =
+      mealType === "lunch"
+        ? area.lunchPreviewOpensSameDay !== false
+        : area.dinnerPreviewOpensSameDay !== false;
     const sched =
       mealType === "lunch"
-        ? resolveLunchSchedule(pickLunchScheduleConfig(area))
-        : resolveDinnerSchedule(pickDinnerScheduleConfig(area));
+        ? resolveLunchSchedule(pickLunchScheduleConfig(area), previewOpensSameDay)
+        : resolveDinnerSchedule(pickDinnerScheduleConfig(area), previewOpensSameDay);
 
-    const serviceWin = computeServiceDayOffset(
-      currentHour,
+    const serviceWin = computeServiceDayOffsetFromInstant(
+      instant,
       sched.orderClosingHour,
+      sched.orderClosingMinute,
       sched.nextDisplayHour,
+      sched.nextDisplayMinute,
+      previewOpensSameDay,
     );
 
     if (serviceWin.mode === "ORDERS_CLOSED_GAP") {
@@ -114,18 +119,27 @@ export const placeOrder = async (req, res) => {
         ? area.lunchPreviewClosesSameDay === true
         : area.dinnerPreviewClosesSameDay === true);
 
-    if (previewClosesSameDay && currentHour >= sched.orderClosingHour) {
-      return res.status(400).json({
-        success: false,
-        message:
-          mealType === "lunch"
-            ? "Lunch orders are closed for this service window."
-            : "Dinner orders are closed for this service window.",
-      });
+    if (previewClosesSameDay) {
+      const { closingAtIso } = computeServiceDeliveryMeta(
+        instant,
+        0,
+        sched.orderClosingHour,
+        sched.orderClosingMinute,
+      );
+      const closeEnd = Date.parse(closingAtIso);
+      if (Number.isFinite(closeEnd) && Date.now() >= closeEnd) {
+        return res.status(400).json({
+          success: false,
+          message:
+            mealType === "lunch"
+              ? "Lunch orders are closed for this service window."
+              : "Dinner orders are closed for this service window.",
+        });
+      }
     }
 
     const dayOffset = serviceWin.dayOffset;
-    const { weekdayIndex } = getPkServiceCalendarParts(pkNow, dayOffset);
+    const { weekdayIndex } = getPkServiceCalendarParts(instant, dayOffset);
     const dayName = WEEKDAYS_ORDER[weekdayIndex];
 
     const menu = await Menu.findOne({ day: dayName, meal: mealType });
@@ -214,9 +228,10 @@ export const placeOrder = async (req, res) => {
     const { bill, couponMongoId, couponDiscountAmount } = billResult;
 
     const { formattedDate: serverDeliveryDate } = computeServiceDeliveryMeta(
-      pkNow,
+      instant,
       dayOffset,
       sched.orderClosingHour,
+      sched.orderClosingMinute,
     );
     if (
       typeof deliveryDate === "string" &&

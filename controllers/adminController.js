@@ -8,6 +8,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import Review from "../models/reviewModel.js";
 import Config from "../models/configModel.js";
+import { getPakistanWallClockHMS, getPkServiceCalendarParts } from "../utils/mealSchedule.js";
 
 /** Pakistan-local calendar date key YYYY-MM-DD */
 function dateKeyPK(d) {
@@ -24,25 +25,14 @@ async function resolveFocusDeliveryDateString() {
       showCurrDinner: true,
     };
   }
-  const pkNow = new Date(
-    new Date().toLocaleString("en-US", { timeZone: "Asia/Karachi" }),
-  );
-  const currentHour = pkNow.getHours();
+  const instant = new Date();
+  const currentHour = getPakistanWallClockHMS(instant).hour;
   let dayOffset = currentHour >= config.nextDinnerDisplayHour ? 1 : 0;
   if (!config.showCurrDinner) {
     dayOffset = 0;
   }
-  const baseDate = new Date(pkNow);
-  baseDate.setHours(0, 0, 0, 0);
-  const dinnerDateObj = new Date(
-    baseDate.getTime() + dayOffset * 24 * 60 * 60 * 1000,
-  );
-  return dinnerDateObj.toLocaleDateString("en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  const { formattedDate } = getPkServiceCalendarParts(instant, dayOffset);
+  return formattedDate;
 }
 
 
