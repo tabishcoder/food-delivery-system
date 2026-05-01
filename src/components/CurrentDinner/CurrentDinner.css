@@ -18,6 +18,19 @@
     margin-left: 6px;
 }
 
+.meal-preview-hint {
+    font-size: 0.95rem;
+    color: #444;
+    margin: -6px auto 14px;
+    max-width: 720px;
+    text-align: center;
+    font-weight: 500;
+}
+
+.meal-preview-hint strong {
+    color: var(--primary, #222);
+}
+
 /* Main Container */
 .current-dinner {
     padding: 10px;

@@ -7,24 +7,31 @@ import {
   setFoodList,
   setCurrentDinner,
   setDinnerDate,
+  setCurrentLunch,
+  setLunchDate,
 } from "../redux/slices/foodSlice";
 
-import { setActiveOrder, setOrders } from "../redux/slices/orderSlice";
+import {
+  setActiveOrder,
+  setActiveLunchOrder,
+  setOrders,
+} from "../redux/slices/orderSlice";
 
 const AppLoader = () => {
   const dispatch = useDispatch();
   const token = useSelector((state) => state.auth.token);
-  const url = import.meta.env.VITE_API_URL;
-  const currentDinnerDate = useSelector((state) => state.food.dinnerDate);
+  const url =
+    useSelector((state) => state.auth.backendUrl) ||
+    import.meta.env.VITE_API_URL ||
+    "";
 
   useEffect(() => {
+    if (!url) return undefined;
     const fetchData = async () => {
       try {
-        // 1️⃣ Fetch all menus
         const menuRes = await axios.get(`${url}/api/menu/allMenus`);
         dispatch(setFoodList(menuRes.data.data || []));
 
-        // 2️⃣ Fetch today's dinner
         const dinnerRes = await axios.get(`${url}/api/menu/currentDinner`);
         const dinnerItems = dinnerRes.data.data || [];
         const dinnerDate = dinnerRes.data.dinnerDate;
@@ -32,7 +39,14 @@ const AppLoader = () => {
         dispatch(setCurrentDinner(dinnerItems));
         dispatch(setDinnerDate(dinnerDate));
 
-        // 3️⃣ Fetch user's orders if logged in
+        const lunchRes = await axios.get(`${url}/api/menu/currentLunch`);
+        const lunchItems = lunchRes.data.data || [];
+        const lunchDate =
+          lunchRes.data.lunchDate ?? lunchRes.data.dinnerDate;
+
+        dispatch(setCurrentLunch(lunchItems));
+        dispatch(setLunchDate(lunchDate));
+
         if (token) {
           const ordersRes = await axios.get(`${url}/api/orders/my-orders`, {
             headers: { token },
@@ -40,21 +54,31 @@ const AppLoader = () => {
 
           if (ordersRes.data.success) {
             const orders = ordersRes.data.data;
-
-            // Save all orders in Redux (optional, helps if you want global access)
             dispatch(setOrders(orders));
 
-            // Find active order for today's dinner
             const active = orders.find(
-              (o) => o.status === "placed" && o.deliveryDate === dinnerDate
+              (o) =>
+                o.status === "placed" &&
+                o.deliveryDate === dinnerDate &&
+                (o.mealType === "dinner" || !o.mealType)
             );
 
             dispatch(setActiveOrder(active || null));
+
+            const activeLunch = orders.find(
+              (o) =>
+                o.status === "placed" &&
+                o.deliveryDate === lunchDate &&
+                o.mealType === "lunch"
+            );
+
+            dispatch(setActiveLunchOrder(activeLunch || null));
           }
         }
       } catch (err) {
         console.error("AppLoader error:", err);
         dispatch(setActiveOrder(null));
+        dispatch(setActiveLunchOrder(null));
       }
     };
 

@@ -7,8 +7,33 @@ import {
   removeFromCart,
   setCartItems,
 } from "../../redux/slices/cartSlice";
+import { setCurrentDinner, setDinnerDate } from "../../redux/slices/foodSlice";
 import { useNavigate } from "react-router-dom";
 import "./CurrentDinner.css";
+
+function formatCloseTimePk(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Karachi",
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  }).format(d);
+}
+
+/** Admin “next display hour” (0–23) shown in 12h for customers */
+function formatPlainPkHour(hour24) {
+  if (!Number.isFinite(hour24) || hour24 < 0 || hour24 > 23) return "";
+  const h12 = hour24 % 12 || 12;
+  const ap = hour24 >= 12 ? "PM" : "AM";
+  return `${h12}:00 ${ap}`;
+}
 
 const DEFAULT_IMAGE =
   "https://res.cloudinary.com/dppgxpdue/image/upload/v1/menu-items/default-food.png";
@@ -27,6 +52,8 @@ const CurrentDinner = () => {
   const [loading, setLoading] = useState(false);
   const [date, setDate] = useState("");
   const [orderClosingHour, setOrderClosingHour] = useState("");
+  const [nextPreviewHour, setNextPreviewHour] = useState(null);
+  const [closingAtIso, setClosingAtIso] = useState(null);
   const [timer, setTimer] = useState("");
   const isLocked = activeOrder !== null;
   const [backendMessage, setBackendMessage] = useState("");
@@ -45,11 +72,20 @@ const CurrentDinner = () => {
       const res = await axios.get(`${url}/api/menu/currentDinner`);
       setBackendMessage(res.data.message || "");
       const items = res.data.data || [];
-      const closingHour = res.data.orderClosingHour; // ✅ Correct
+      const closingHourRaw =
+        res.data.dinnerOrderClosingHour ?? res.data.orderClosingHour;
+      const closingHour = Number(closingHourRaw);
+      const isoRaw = res.data.dinnerClosingAtIso ?? res.data.closingAtIso;
 
       setDinnerItems(items);
-      setDate(res.data.dinnerDate);
-      setOrderClosingHour(closingHour);
+      const labelDate = res.data.dinnerDate ?? "";
+      setDate(labelDate);
+      dispatch(setCurrentDinner(items));
+      dispatch(setDinnerDate(labelDate));
+      setOrderClosingHour(Number.isFinite(closingHour) ? closingHour : "");
+      const nh = Number(res.data.nextDinnerDisplayHour);
+      setNextPreviewHour(Number.isFinite(nh) ? nh : null);
+      setClosingAtIso(typeof isoRaw === "string" ? isoRaw : null);
 
       // Clean cart
       const validItemIds = new Set(items.map((i) => i._id));
@@ -66,40 +102,56 @@ const CurrentDinner = () => {
 
   useEffect(() => {
     fetchDinner();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- load menu once on mount
   }, []);
 
   // ================== TIMER ==================
   useEffect(() => {
-    if (!orderClosingHour || !date) return;
+    const tick = (endMs) => {
+      const diff = endMs - Date.now();
+      if (diff <= 0) {
+        setTimer("Order closed");
+        return false;
+      }
+      const hours = Math.floor(diff / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+      setTimer(`${hours}h ${minutes}m ${seconds}s left`);
+      return true;
+    };
 
-    const closingDate = new Date(date); // e.g., "Saturday, December 27, 2025"
-    closingDate.setHours(orderClosingHour, 0, 0, 0); // set closing hour
+    if (closingAtIso) {
+      const end = Date.parse(closingAtIso);
+      if (!Number.isFinite(end)) return undefined;
+      if (!tick(end)) return undefined;
+      const interval = setInterval(() => {
+        if (!tick(end)) clearInterval(interval);
+      }, 1000);
+      return () => clearInterval(interval);
+    }
 
+    if (typeof orderClosingHour !== "number" || !date) return undefined;
+
+    const closingDate = new Date(date);
+    closingDate.setHours(orderClosingHour, 0, 0, 0);
     const interval = setInterval(() => {
-      const now = new Date();
-      const diff = closingDate - now;
-
+      const diff = closingDate - Date.now();
       if (diff <= 0) {
         setTimer("Order closed");
         clearInterval(interval);
         return;
       }
-
       const hours = Math.floor(diff / (1000 * 60 * 60));
       const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
       const seconds = Math.floor((diff % (1000 * 60)) / 1000);
-
       setTimer(`${hours}h ${minutes}m ${seconds}s left`);
     }, 1000);
-
     return () => clearInterval(interval);
-  }, [orderClosingHour, date]);
+  }, [closingAtIso, orderClosingHour, date]);
 
   // Categories
   const categories = useMemo(() => {
     const cats = [...new Set(dinnerItems.map((i) => i.category))];
-    console.log(cats);
-    console.log(dinnerItems)
     return ["All", ...cats];
   }, [dinnerItems]);
 
@@ -154,9 +206,20 @@ const CurrentDinner = () => {
       </h2>
 
       <h3 className="order-close-time">
-        Order close time: {formatAMPM(orderClosingHour, date)}{" "}
+        Order close time:{" "}
+        {formatCloseTimePk(closingAtIso) || formatAMPM(orderClosingHour, date)}{" "}
         <span className="timer">{timer}</span>
       </h3>
+
+      {typeof nextPreviewHour === "number" && (
+        <p className="meal-preview-hint">
+          After orders close, the next dinner listing usually appears from about{" "}
+          <strong>{formatPlainPkHour(nextPreviewHour)}</strong> Pakistan time. That
+          value is your admin setting <strong>next dinner display hour</strong> (
+          {nextPreviewHour}:00 on a 24-hour clock)—it is <em>not</em> the same as the
+          order closing time above.
+        </p>
+      )}
 
       {isLocked && (
         <div className="locked-banner">
@@ -238,8 +301,18 @@ const CurrentDinner = () => {
 
       <div className="checkout-container">
         <button
+          type="button"
           className="btn-checkout"
-          onClick={() => requireLogin(() => navigate("/cart"))}
+          onClick={() =>
+            requireLogin(() => {
+              try {
+                sessionStorage.setItem("gk_cart_meal_tab", "dinner");
+              } catch {
+                /* ignore */
+              }
+              navigate("/cart");
+            })
+          }
         >
           Proceed To Cart →
         </button>

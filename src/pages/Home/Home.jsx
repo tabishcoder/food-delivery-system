@@ -2,6 +2,7 @@ import React, { useRef, useEffect, useState } from "react";
 import "./Home.css";
 import Header from "../../components/Header/Header";
 import CurrentDinner from "../../components/CurrentDinner/CurrentDinner";
+import CurrentLunch from "../../components/CurrentLunch/CurrentLunch";
 import AnnouncementBanner from "../../components/AnnouncementBanner/AnnouncementBanner";
 import axios from "axios";
 import { useSelector } from "react-redux";
@@ -9,6 +10,7 @@ import GiveFeedback from "../../components/GiveFeedback/GiveFeedback";
 
 const Home = () => {
   const currDinnerRef = useRef(null);
+  const [homeMeal, setHomeMeal] = useState("dinner");
 
   // Redux
   const token = useSelector((state) => state.auth.token);
@@ -51,10 +53,30 @@ const Home = () => {
       {/* 🔔 Announcements */}
       <AnnouncementBanner messages={announcements} />
 
-      {/* 🍽️ Current Dinner (only if service available) */}
+      {/* 🍽️ Lunch / Dinner (only if service available) */}
       {!isServiceBlocked && (
         <div ref={currDinnerRef}>
-          <CurrentDinner />
+          <div className="home-meal-tabs" role="tablist" aria-label="Meal">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={homeMeal === "dinner"}
+              className={`home-meal-tab ${homeMeal === "dinner" ? "active" : ""}`}
+              onClick={() => setHomeMeal("dinner")}
+            >
+              Dinner
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={homeMeal === "lunch"}
+              className={`home-meal-tab ${homeMeal === "lunch" ? "active" : ""}`}
+              onClick={() => setHomeMeal("lunch")}
+            >
+              Lunch
+            </button>
+          </div>
+          {homeMeal === "dinner" ? <CurrentDinner /> : <CurrentLunch />}
         </div>
       )}
 

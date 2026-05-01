@@ -1,27 +1,66 @@
 import "./Cart.css";
 import { useSelector, useDispatch } from "react-redux";
-import { addToCart, removeFromCart } from "../../redux/slices/cartSlice";
-import { useNavigate } from "react-router-dom";
+import {
+  addToCart,
+  removeFromCart,
+  addToLunchCart,
+  removeFromLunchCart,
+} from "../../redux/slices/cartSlice";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import axios from "axios";
+
+const sumQty = (obj) =>
+  Object.values(obj || {}).reduce((acc, q) => acc + Number(q || 0), 0);
+
+const CART_MEAL_TAB_KEY = "gk_cart_meal_tab";
 
 const Cart = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const meal = searchParams.get("meal") === "lunch" ? "lunch" : "dinner";
 
-  const cartItems = useSelector((state) => state.cart.cartItems);
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.has("meal")) return;
+    try {
+      if (sessionStorage.getItem(CART_MEAL_TAB_KEY) === "lunch") {
+        setSearchParams({ meal: "lunch" }, { replace: true });
+      }
+    } catch {
+      /* ignore */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- restore last tab once on load
+  }, []);
+
+  const dinnerCart = useSelector((state) => state.cart.cartItems);
+  const lunchCart = useSelector((state) => state.cart.lunchCartItems);
+  const cartItems = meal === "lunch" ? lunchCart : dinnerCart;
+
+  const dinnerTotalQty = sumQty(dinnerCart);
+  const lunchTotalQty = sumQty(lunchCart);
+
   const food_list = useSelector((state) => state.food.food_list);
   const currentDinner = useSelector((state) => state.food.currentDinner);
+  const currentLunch = useSelector((state) => state.food.currentLunch);
   const { token, backendUrl } = useSelector((state) => state.auth);
 
   const [bill, setBill] = useState(null);
   const [loadingBill, setLoadingBill] = useState(false);
+  const [couponDraft, setCouponDraft] = useState("");
+  const [appliedCouponCode, setAppliedCouponCode] = useState("");
 
   const orderEditItems = JSON.parse(
     localStorage.getItem("orderEditItems") || "[]"
   );
-  const allItems = [...food_list, ...currentDinner, ...orderEditItems];
+
+  const currentMealList = meal === "lunch" ? currentLunch : currentDinner;
+  const allItems = useMemo(
+    () => [...food_list, ...currentMealList, ...orderEditItems],
+    [food_list, currentMealList, orderEditItems]
+  );
 
   const isCartEmpty = Object.keys(cartItems).length === 0;
 
@@ -36,7 +75,13 @@ const Cart = () => {
         setLoadingBill(true);
         const res = await axios.post(
           `${backendUrl}/api/orders/calculate`,
-          { cartItems },
+          {
+            cartItems,
+            mealType: meal,
+            ...(appliedCouponCode.trim()
+              ? { couponCode: appliedCouponCode.trim() }
+              : {}),
+          },
           { headers: { token } }
         );
 
@@ -47,10 +92,19 @@ const Cart = () => {
           setBill(null);
         }
       } catch (err) {
-        if (err.response && err.response.data && err.response.data.message) {
-          toast.error(err.response.data.message);
-        } else {
-          toast.error("Failed to calculate bill");
+        const msg = err.response?.data?.message;
+        const status = err.response?.status;
+        if (msg) toast.error(msg);
+        else toast.error("Failed to calculate bill");
+        if (
+          appliedCouponCode &&
+          status === 400 &&
+          /coupon|invalid code|no longer active|expired|does not reduce/i.test(
+            String(msg || "")
+          )
+        ) {
+          setAppliedCouponCode("");
+          setCouponDraft("");
         }
         setBill(null);
       } finally {
@@ -59,7 +113,7 @@ const Cart = () => {
     };
 
     calculateBill();
-  }, [cartItems, token, backendUrl]);
+  }, [cartItems, token, backendUrl, meal, appliedCouponCode]);
 
   const handleCheckout = () => {
     if (!token) {
@@ -76,7 +130,7 @@ const Cart = () => {
       return;
     }
     navigate("/order", {
-      state: { bill },
+      state: { bill, meal, couponCode: appliedCouponCode.trim() },
     });
   };
 
@@ -85,25 +139,66 @@ const Cart = () => {
         bill.discounts.items.amount > 0 && bill.discounts.items.label,
         bill.discounts.delivery.discountAmount > 0 &&
           bill.discounts.delivery.label,
+        bill.coupon && bill.coupon.label,
       ].filter(Boolean)
     : [];
 
-  if (isCartEmpty) {
+  const addItem = meal === "lunch" ? addToLunchCart : addToCart;
+  const removeItem = meal === "lunch" ? removeFromLunchCart : removeFromCart;
+
+  const setMealTab = (next) => {
+    try {
+      sessionStorage.setItem(
+        CART_MEAL_TAB_KEY,
+        next === "lunch" ? "lunch" : "dinner"
+      );
+    } catch {
+      /* ignore */
+    }
+    if (next === "lunch") setSearchParams({ meal: "lunch" });
+    else setSearchParams({});
+  };
+
+  const mealTabs = (
+    <div className="cart-meal-tabs" role="tablist" aria-label="Cart by meal">
+      <button
+        type="button"
+        role="tab"
+        aria-selected={meal === "dinner"}
+        className={`cart-meal-tab ${meal === "dinner" ? "active" : ""}`}
+        onClick={() => setMealTab("dinner")}
+      >
+        Dinner {dinnerTotalQty > 0 ? `(${dinnerTotalQty})` : ""}
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={meal === "lunch"}
+        className={`cart-meal-tab ${meal === "lunch" ? "active" : ""}`}
+        onClick={() => setMealTab("lunch")}
+      >
+        Lunch {lunchTotalQty > 0 ? `(${lunchTotalQty})` : ""}
+      </button>
+    </div>
+  );
+
+  if (dinnerTotalQty === 0 && lunchTotalQty === 0) {
     return (
       <div className="cart">
+        {mealTabs}
         <div className="cart-empty" role="status">
           <span className="cart-empty-icon" aria-hidden="true">
             🛒
           </span>
-          <h3>Your cart is empty</h3>
+          <h3>Your carts are empty</h3>
           <p>
-            Browse today&apos;s menu and add something delicious. Your picks will
-            show up here.
+            Browse today&apos;s menu on the home page (Dinner or Lunch tab) and
+            add items. Each meal has its own cart.
           </p>
           <button
             type="button"
             className="cart-empty-btn"
-            onClick={() => navigate("/menu")}
+            onClick={() => navigate("/")}
           >
             Browse menu
           </button>
@@ -112,8 +207,52 @@ const Cart = () => {
     );
   }
 
+  if (isCartEmpty) {
+    const otherHas =
+      meal === "dinner" ? lunchTotalQty > 0 : dinnerTotalQty > 0;
+
+    return (
+      <div className="cart">
+        {mealTabs}
+        <div className="cart-empty cart-empty-other-tab" role="status">
+          <span className="cart-empty-icon" aria-hidden="true">
+            🛒
+          </span>
+          <h3>This cart is empty</h3>
+          <p>
+            {meal === "dinner"
+              ? "Nothing in your dinner cart."
+              : "Nothing in your lunch cart."}
+            {otherHas
+              ? ` Switch tabs above — you have items in your ${meal === "dinner" ? "lunch" : "dinner"} cart.`
+              : ""}
+          </p>
+          {otherHas && (
+            <button
+              type="button"
+              className="cart-empty-btn"
+              onClick={() => setMealTab(meal === "dinner" ? "lunch" : "dinner")}
+            >
+              Open {meal === "dinner" ? "lunch" : "dinner"} cart
+            </button>
+          )}
+          {!otherHas && (
+            <button
+              type="button"
+              className="cart-empty-btn"
+              onClick={() => navigate("/")}
+            >
+              Browse menu
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="cart">
+      {mealTabs}
       <div className="cart-items">
         <div className="cart-items-title">
           <p>Title</p>
@@ -135,14 +274,14 @@ const Cart = () => {
                 <div className="cart-counter">
                   <button
                     type="button"
-                    onClick={() => dispatch(removeFromCart(item._id))}
+                    onClick={() => dispatch(removeItem(item._id))}
                   >
                     -
                   </button>
                   <span>{cartItems[item._id]}</span>
                   <button
                     type="button"
-                    onClick={() => dispatch(addToCart(item._id))}
+                    onClick={() => dispatch(addItem(item._id))}
                   >
                     +
                   </button>
@@ -152,7 +291,7 @@ const Cart = () => {
 
                 <button
                   type="button"
-                  onClick={() => dispatch(removeFromCart(item._id))}
+                  onClick={() => dispatch(removeItem(item._id))}
                   className="cross"
                   aria-label={`Remove ${item.name} from cart`}
                 >
@@ -166,7 +305,7 @@ const Cart = () => {
 
       <div className="cart-bottom">
         <div className="cart-total">
-          <h2>Cart Summary</h2>
+          <h2>Cart Summary {meal === "lunch" ? "(Lunch)" : "(Dinner)"}</h2>
 
           {!token && <p className="cart-warning">Login to see final bill</p>}
           {loadingBill && <p>Calculating bill...</p>}
@@ -195,14 +334,59 @@ const Cart = () => {
                   {bill.discounts.delivery.discountAmount > 0 && (
                     <span>
                       {" "}
-                      (- Rs {bill.discounts.delivery.discountAmount} |{" "}
-                      {bill.discounts.delivery.discountPercentage}%)
+                      (- Rs {bill.discounts.delivery.discountAmount}
+                      {bill.discounts.delivery.discountPercentage != null
+                        ? ` | ${bill.discounts.delivery.discountPercentage}%`
+                        : ""}
+                      )
                     </span>
                   )}
                 </p>
               </div>
 
+              {bill.coupon && bill.coupon.amount > 0 && (
+                <div className="cart-total-details discount">
+                  <p>{bill.coupon.label}</p>
+                  <p>− Rs {bill.coupon.amount}</p>
+                </div>
+              )}
+
               <hr />
+
+              <div className="cart-coupon-row">
+                <input
+                  type="text"
+                  className="cart-coupon-input"
+                  placeholder="Coupon code (optional)"
+                  value={couponDraft}
+                  onChange={(e) => setCouponDraft(e.target.value.toUpperCase())}
+                  aria-label="Coupon code"
+                />
+                <button
+                  type="button"
+                  className="cart-coupon-apply"
+                  onClick={() =>
+                    setAppliedCouponCode(couponDraft.trim().toUpperCase())
+                  }
+                >
+                  Apply
+                </button>
+                <button
+                  type="button"
+                  className="cart-coupon-clear"
+                  onClick={() => {
+                    setCouponDraft("");
+                    setAppliedCouponCode("");
+                  }}
+                >
+                  Clear
+                </button>
+              </div>
+              {appliedCouponCode ? (
+                <p className="cart-coupon-applied">
+                  Using code: <strong>{appliedCouponCode}</strong>
+                </p>
+              ) : null}
 
               <div className="cart-total-details total">
                 <b>Total</b>

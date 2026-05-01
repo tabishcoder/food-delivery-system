@@ -1,3 +1,32 @@
+/* Meal tabs — match home toggle styling */
+.cart-meal-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 10px;
+  flex-wrap: wrap;
+}
+
+.cart-meal-tab {
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: 2px solid var(--text-dark, #333);
+  background: transparent;
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--text-dark, #333);
+}
+
+.cart-meal-tab.active {
+  background: #fc7702;
+  border-color: #fc7702;
+  color: #fff;
+}
+
+.cart-empty-other-tab {
+  padding-top: 40px;
+}
+
 /* ================= EMPTY CART ================= */
 .cart-empty {
     display: flex;
@@ -239,6 +268,50 @@
 .cart-offers li {
     font-size: 0.85rem;
     color: #128C7E;
+}
+
+/* ================= COUPON ================= */
+.cart-coupon-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 4px;
+    align-items: center;
+}
+
+.cart-coupon-input {
+    flex: 1;
+    min-width: 140px;
+    padding: 10px 12px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.cart-coupon-apply,
+.cart-coupon-clear {
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+}
+
+.cart-coupon-apply {
+    background: #2b2b2b;
+    color: #fff;
+}
+
+.cart-coupon-clear {
+    background: #eee;
+    color: #333;
+}
+
+.cart-coupon-applied {
+    font-size: 0.85rem;
+    color: #128c7e;
+    margin: 0 0 8px;
 }
 
 /* ================= CHECKOUT BUTTON ================= */

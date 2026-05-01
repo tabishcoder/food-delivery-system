@@ -2,11 +2,11 @@ import { useEffect, useState, useMemo } from "react";
 import axios from "axios";
 import "./MyOrders.css";
 import { useDispatch, useSelector } from "react-redux";
-import { assets } from "../../assets/frontend_assets/assets";
-import { setCartItems } from "../../redux/slices/cartSlice";
+import { setCartItems, setLunchCartItems } from "../../redux/slices/cartSlice";
 import {
   removeOrder,
   setActiveOrder,
+  setActiveLunchOrder,
   setOrders,
 } from "../../redux/slices/orderSlice";
 import { toast } from "sonner";
@@ -19,21 +19,40 @@ const MyOrders = () => {
   const token = useSelector((state) => state.auth.token);
   const url = useSelector((state) => state.auth.backendUrl);
   const currentDinnerDate = useSelector((state) => state.food.dinnerDate);
+  const currentLunchDate = useSelector((state) => state.food.lunchDate);
 
-  const [deliveryTime, setDeliveryTime] = useState("");
+  const [deliveryByMeal, setDeliveryByMeal] = useState({
+    dinner: "",
+    lunch: "",
+  });
   const [orders, setLocalOrders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [filter, setFilter] = useState("placed");
+  const [mealScope, setMealScope] = useState("all");
   const [refreshFlag, setRefreshFlag] = useState(0);
   
   const url1 =
     "https://img.icons8.com/?size=100&id=wx8uPx8fpvDL&format=png&color=000000";
-  const fetchDeliveryTime = async () => {
+  const fetchDeliveryTimes = async () => {
     try {
-      const res = await axios.get(`${url}/api/orders/delivery-time`, {
-        headers: { token },
+      const [dRes, lRes] = await Promise.all([
+        axios.get(`${url}/api/orders/delivery-time?meal=dinner`, {
+          headers: { token },
+        }),
+        axios.get(`${url}/api/orders/delivery-time?meal=lunch`, {
+          headers: { token },
+        }),
+      ]);
+      setDeliveryByMeal({
+        dinner:
+          dRes.data.success && dRes.data.deliveryTime
+            ? dRes.data.deliveryTime
+            : "",
+        lunch:
+          lRes.data.success && lRes.data.deliveryTime
+            ? lRes.data.deliveryTime
+            : "",
       });
-      if (res.data.success) setDeliveryTime(res.data.deliveryTime || "");
     } catch (error) {
       // Check if server sent a response
       if (
@@ -61,10 +80,21 @@ const MyOrders = () => {
         setLocalOrders(res.data.data || []);
         dispatch(setOrders(res.data.data || []));
 
-        const active = (res.data.data || []).find(
-          (o) => o.status === "placed" && o.deliveryDate === currentDinnerDate
+        const activeDinner = (res.data.data || []).find(
+          (o) =>
+            o.status === "placed" &&
+            o.deliveryDate === currentDinnerDate &&
+            (o.mealType === "dinner" || !o.mealType)
         );
-        dispatch(setActiveOrder(active || null));
+        dispatch(setActiveOrder(activeDinner || null));
+
+        const activeLunch = (res.data.data || []).find(
+          (o) =>
+            o.status === "placed" &&
+            o.deliveryDate === currentLunchDate &&
+            o.mealType === "lunch"
+        );
+        dispatch(setActiveLunchOrder(activeLunch || null));
       } else {
         setLocalOrders([]);
         dispatch(setOrders([]));
@@ -79,14 +109,21 @@ const MyOrders = () => {
   useEffect(() => {
     if (token) {
       fetchOrders();
-      fetchDeliveryTime();
+      fetchDeliveryTimes();
     }
-  }, [token, refreshFlag]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh when token/service dates change only
+  }, [token, refreshFlag, currentDinnerDate, currentLunchDate, dispatch]);
 
-  const filteredOrders = useMemo(
-    () => orders.filter((o) => o.status === filter),
-    [orders, filter]
-  );
+
+  const filteredOrders = useMemo(() => {
+    return orders.filter((o) => {
+      if (o.status !== filter) return false;
+      if (mealScope === "lunch") return o.mealType === "lunch";
+      if (mealScope === "dinner")
+        return o.mealType === "dinner" || !o.mealType;
+      return true;
+    });
+  }, [orders, filter, mealScope]);
 
   const handleEditOrder = async (order) => {
     const ok = window.confirm(
@@ -99,22 +136,25 @@ const MyOrders = () => {
         headers: { token },
       });
 
-      dispatch(
-        setCartItems(
-          order.items.map((i) => ({
-            productId: i._id,
-            quantity: i.quantity,
-            name: i.name,
-            price: i.price,
-          }))
-        )
-      );
+      const lineItems = order.items.map((i) => ({
+        productId: i._id,
+        quantity: i.quantity,
+        name: i.name,
+        price: i.price,
+      }));
+
+      if (order.mealType === "lunch") {
+        dispatch(setLunchCartItems(lineItems));
+        dispatch(setActiveLunchOrder(null));
+      } else {
+        dispatch(setCartItems(lineItems));
+        dispatch(setActiveOrder(null));
+      }
 
       dispatch(removeOrder(order._id));
-      dispatch(setActiveOrder(null));
       toast.success("Order loaded into cart");
       setRefreshFlag((f) => f + 1);
-      navigate("/");
+      navigate(order.mealType === "lunch" ? "/cart?meal=lunch" : "/cart");
     } catch {
       toast.error("Failed to edit order");
     }
@@ -146,19 +186,30 @@ const MyOrders = () => {
       <header className="orders-header">
         <div>
           <h2>My Orders</h2>
-          {deliveryTime && (
-            <p className="delivery-time">
-              Estimated delivery:{" "}
-              <strong>{getDeliveryRange(deliveryTime)}</strong>
-            </p>
+          {(deliveryByMeal.dinner || deliveryByMeal.lunch) && (
+            <div className="delivery-time delivery-time-multi">
+              {deliveryByMeal.dinner && (
+                <p>
+                  Estimated dinner delivery:{" "}
+                  <strong>{getDeliveryRange(deliveryByMeal.dinner)}</strong>
+                </p>
+              )}
+              {deliveryByMeal.lunch && (
+                <p>
+                  Estimated lunch delivery:{" "}
+                  <strong>{getDeliveryRange(deliveryByMeal.lunch)}</strong>
+                </p>
+              )}
+            </div>
           )}
         </div>
 
         <div className="controls">
-          <div className="filter-group">
+          <div className="filter-group filter-group-status">
             {["placed", "delivered", "rejected"].map((f) => (
               <button
                 key={f}
+                type="button"
                 className={`filter-btn ${filter === f ? "active" : ""}`}
                 onClick={() => setFilter(f)}
               >
@@ -166,11 +217,28 @@ const MyOrders = () => {
               </button>
             ))}
             <button
+              type="button"
               className="icon-btn"
               onClick={() => setRefreshFlag((f) => f + 1)}
             >
               ⟳
             </button>
+          </div>
+          <div className="filter-group filter-group-meal" role="group" aria-label="Filter by meal">
+            {[
+              { id: "all", label: "All meals" },
+              { id: "dinner", label: "Dinner" },
+              { id: "lunch", label: "Lunch" },
+            ].map(({ id, label }) => (
+              <button
+                key={id}
+                type="button"
+                className={`filter-btn ${mealScope === id ? "active" : ""}`}
+                onClick={() => setMealScope(id)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
       </header>
@@ -225,11 +293,22 @@ const MyOrders = () => {
 
                 <div className="card-body">
                   <div className="card-top">
-                    <h4 className="items-title">
-                      {order.items
-                        .map((i) => `${i.name} x${i.quantity}`)
-                        .join(", ")}
-                    </h4>
+                    <div className="card-top-left">
+                      <span
+                        className={`order-meal-tag ${
+                          order.mealType === "lunch"
+                            ? "order-meal-tag--lunch"
+                            : "order-meal-tag--dinner"
+                        }`}
+                      >
+                        {order.mealType === "lunch" ? "Lunch" : "Dinner"}
+                      </span>
+                      <h4 className="items-title">
+                        {order.items
+                          .map((i) => `${i.name} x${i.quantity}`)
+                          .join(", ")}
+                      </h4>
+                    </div>
                     <span className={`status-badge status-${order.status}`}>
                       {order.status}
                     </span>
@@ -237,24 +316,46 @@ const MyOrders = () => {
 
                   <div className="meta-row">
                     <div className="meta-item">
-                      <small>Dinner Date</small>
+                      <small>
+                        {order.mealType === "lunch" ? "Lunch date" : "Dinner date"}
+                      </small>
                       <strong>{order.deliveryDate}</strong>
                     </div>
 
                     <div className="meta-item">
-                      <small>Delivery Time</small>
-                      <strong>{getDeliveryRange(deliveryTime)}</strong>
+                      <small>Delivery time</small>
+                      <strong>
+                        {getDeliveryRange(
+                          order.mealType === "lunch"
+                            ? deliveryByMeal.lunch
+                            : deliveryByMeal.dinner
+                        ) || "—"}
+                      </strong>
                     </div>
 
                     <div className="meta-item">
                       <small>Total</small>
                       <strong>Rs {order.totalAmount}</strong>
                     </div>
+                    {order.couponCode ? (
+                      <div className="meta-item">
+                        <small>Coupon</small>
+                        <strong>
+                          {order.couponCode}
+                          {order.discountApplied != null
+                            ? ` (−Rs ${order.discountApplied})`
+                            : ""}
+                        </strong>
+                      </div>
+                    ) : null}
                   </div>
 
                   <div className="card-actions">
                     {order.status === "placed" &&
-                      order.deliveryDate === currentDinnerDate && (
+                      ((order.mealType === "lunch" &&
+                        order.deliveryDate === currentLunchDate) ||
+                        ((!order.mealType || order.mealType === "dinner") &&
+                          order.deliveryDate === currentDinnerDate)) && (
                         <button
                           className="btn edit-btn"
                           onClick={() => handleEditOrder(order)}

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback, useEffect, useMemo } from "react";
 import "./Navbar.css";
 import { assets } from "../../assets/frontend_assets/assets";
 import { Link, NavLink, useNavigate } from "react-router-dom";
@@ -6,6 +6,8 @@ import { toast } from "sonner";
 import { useSelector, useDispatch } from "react-redux";
 import { logout as logoutAction } from "../../redux/slices/authSlice";
 import logo from "../../assets/frontend_assets/logo.jpg";
+
+const CART_MEAL_TAB_KEY = "gk_cart_meal_tab";
 
 const navLinkClass = ({ isActive }) => (isActive ? "active" : "");
 
@@ -15,10 +17,34 @@ const Navbar = ({ setShowLogin }) => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  const totalItemsCount = useSelector((state) => {
-    const items = state.cart.cartItems;
-    return Object.values(items).reduce((acc, quantity) => acc + quantity, 0);
+  const { dinnerQty, lunchQty, totalItemsCount } = useSelector((state) => {
+    const dinner = Object.values(state.cart.cartItems || {}).reduce(
+      (acc, quantity) => acc + quantity,
+      0
+    );
+    const lunch = Object.values(state.cart.lunchCartItems || {}).reduce(
+      (acc, quantity) => acc + quantity,
+      0
+    );
+    return {
+      dinnerQty: dinner,
+      lunchQty: lunch,
+      totalItemsCount: dinner + lunch,
+    };
   });
+
+  const cartHref = useMemo(() => {
+    if (lunchQty > 0 && dinnerQty === 0) return "/cart?meal=lunch";
+    if (dinnerQty > 0 && lunchQty === 0) return "/cart";
+    try {
+      if (sessionStorage.getItem(CART_MEAL_TAB_KEY) === "lunch") {
+        return "/cart?meal=lunch";
+      }
+    } catch {
+      /* ignore */
+    }
+    return "/cart";
+  }, [lunchQty, dinnerQty]);
 
   const token = useSelector((state) => state.auth.token);
 
@@ -64,7 +90,7 @@ const Navbar = ({ setShowLogin }) => {
         </li>
         <li>
           <NavLink to="/menu" className={navLinkClass}>
-            Dinner Menu
+            Weekly Menus
           </NavLink>
         </li>
         <li>
@@ -92,7 +118,7 @@ const Navbar = ({ setShowLogin }) => {
             Home
           </NavLink>
           <NavLink to="/menu" className={navLinkClass} onClick={closeMobileMenu}>
-            Dinner Menu
+            Weekly Menus
           </NavLink>
           <a
             href="#footer"
@@ -124,7 +150,14 @@ const Navbar = ({ setShowLogin }) => {
           </Link>
         </div>
         <div className="navbar-cart">
-          <Link to="/cart" aria-label={`Shopping cart${totalItemsCount > 0 ? `, ${totalItemsCount} items` : ""}`}>
+          <Link
+            to={cartHref}
+            aria-label={
+              totalItemsCount > 0
+                ? `Shopping cart — ${dinnerQty} dinner and ${lunchQty} lunch items (${totalItemsCount} total)`
+                : "Shopping cart"
+            }
+          >
             <img src={assets.orders_now} alt="" role="presentation" />
           </Link>
           {totalItemsCount > 0 && (

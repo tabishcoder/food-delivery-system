@@ -1,60 +1,93 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 import "./WeeklyDinnerMenu.css";
 
-const WeeklyDinnerMenu = () => {
+const weekdayOrder = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+
+/**
+ * @param {{ mealSlug?: "dinner" | "lunch", title?: string, emoji?: string }} props
+ */
+const WeeklyDinnerMenu = ({
+  mealSlug = "dinner",
+  title,
+  emoji,
+}) => {
   const url = import.meta.env.VITE_API_URL;
-  const [dinners, setDinners] = useState([]);
+  const [menus, setMenus] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  const weekdayOrder = [
-    "Monday",
-    "Tuesday",
-    "Wednesday",
-    "Thursday",
-    "Friday",
-    "Saturday",
-    "Sunday",
-  ];
-
-  const fetchDinners = async () => {
-    try {
-      setLoading(true);
-      const res = await axios.get(`${url}/api/menu/allMenus`);
-      const allMenus = res.data.data || [];
-
-      // Filter only dinner menus
-      const dinnerMenus = allMenus.filter(
-        (menu) => menu.meal.toLowerCase() === "dinner"
-      );
-
-      // Sort by weekday
-      dinnerMenus.sort((a, b) => {
-        return weekdayOrder.indexOf(a.day) - weekdayOrder.indexOf(b.day);
-      });
-
-      setDinners(dinnerMenus);
-    } catch (err) {
-      toast.error("Failed to fetch weekly dinner menus");
-    } finally {
-      setLoading(false);
+  const display = useMemo(() => {
+    if (mealSlug === "lunch") {
+      return {
+        title: title || "Weekly Lunch Menu",
+        emoji: emoji || "🥪",
+        empty: "No lunch menus available",
+        loadError: "Failed to fetch weekly lunch menus",
+      };
     }
-  };
+    return {
+      title: title || "Weekly Dinner Menu",
+      emoji: emoji || "🍽",
+      empty: "No dinner menus available",
+      loadError: "Failed to fetch weekly dinner menus",
+    };
+  }, [mealSlug, title, emoji]);
 
   useEffect(() => {
-    fetchDinners();
-  }, []);
+    const fetchMenus = async () => {
+      try {
+        setLoading(true);
+        const res = await axios.get(`${url}/api/menu/allMenus`);
+        const allMenus = res.data.data || [];
 
-  if (loading) return <p className="loading">Loading weekly dinner menus...</p>;
-  if (!dinners.length)
-    return <p className="no-dinners">No dinner menus available</p>;
+        const filtered = allMenus.filter(
+          (menu) => menu.meal.toLowerCase() === mealSlug.toLowerCase()
+        );
+
+        filtered.sort(
+          (a, b) => weekdayOrder.indexOf(a.day) - weekdayOrder.indexOf(b.day)
+        );
+
+        setMenus(filtered);
+      } catch {
+        toast.error(
+          mealSlug === "lunch"
+            ? "Failed to fetch weekly lunch menus"
+            : "Failed to fetch weekly dinner menus"
+        );
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchMenus();
+  }, [url, mealSlug]);
+
+  if (loading) {
+    return (
+      <p className="loading">Loading weekly {mealSlug} menus...</p>
+    );
+  }
+
+  if (!menus.length)
+    return <p className="no-dinners">{display.empty}</p>;
 
   return (
     <section className="weekly-dinner-menu">
-      <h2 className="page-title">🍽 Weekly Dinner Menu</h2>
+      <h2 className="page-title">
+        {display.emoji} {display.title}
+      </h2>
       <div className="menu-table">
-        {dinners.map((menu) => (
+        {menus.map((menu) => (
           <div key={menu._id} className="day-menu">
             <h3 className="day-title">{menu.day}</h3>
             <table>
@@ -66,13 +99,21 @@ const WeeklyDinnerMenu = () => {
                 </tr>
               </thead>
               <tbody>
-                {menu.items.map((item) => (
-                  <tr key={item._id}>
-                    <td>{item.name}</td>
-                    <td>{item.description || "Fresh & delicious"}</td>
-                    <td>{item.price}</td>
+                {menu.items?.length ? (
+                  menu.items.map((item) => (
+                    <tr key={item._id}>
+                      <td>{item.name}</td>
+                      <td>{item.description || "Fresh & delicious"}</td>
+                      <td>{item.price}</td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={3} style={{ textAlign: "center", opacity: 0.75 }}>
+                      No items yet
+                    </td>
                   </tr>
-                ))}
+                )}
               </tbody>
             </table>
           </div>

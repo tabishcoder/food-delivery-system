@@ -83,3 +83,29 @@
         height: 28px;
     }
 }
+
+/* Lunch / Dinner toggle */
+.home-meal-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 10px 0;
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.home-meal-tab {
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: 2px solid var(--text-dark, #333);
+    background: transparent;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--text-dark, #333);
+}
+
+.home-meal-tab.active {
+    background: #fc7702;
+    border-color: #fc7702;
+    color: #fff;
+}

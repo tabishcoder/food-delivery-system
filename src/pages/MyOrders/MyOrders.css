@@ -42,9 +42,10 @@
 /* ================= ORDER STATUS NAVIGATION ================= */
 .controls {
     display: flex;
-    align-items: center;
-    gap: 12px;
+    align-items: flex-end;
+    gap: 10px;
     flex-wrap: wrap;
+    flex-direction: column;
 }
 
 .filter-group {
@@ -280,6 +281,38 @@
     gap: 8px;
     flex-wrap: wrap;
 }
+
+.card-top-left {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.order-meal-tag {
+    display: inline-flex;
+    align-self: flex-start;
+    font-size: 0.68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 4px 9px;
+    border-radius: 8px;
+}
+
+.order-meal-tag--dinner {
+    background: #fff7ed;
+    color: #c2410c;
+    border: 1px solid rgba(251, 146, 60, 0.35);
+}
+
+.order-meal-tag--lunch {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid rgba(16, 185, 129, 0.35);
+}
+
 
 .items-title {
     margin: 0;

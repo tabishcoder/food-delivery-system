@@ -1,34 +1,56 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import "./PlaceOrder.css";
 import axios from "axios";
 import { toast } from "sonner";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
-import { clearCart, selectTotalCartAmount } from "../../redux/slices/cartSlice";
+import {
+  clearCart,
+  clearLunchCart,
+  selectTotalCartAmount,
+  selectTotalLunchCartAmount,
+} from "../../redux/slices/cartSlice";
 import UpdateAddressModal from "./UpdateAddressModal";
 import { FaShoppingCart } from "react-icons/fa";
-import { setActiveOrder } from "../../redux/slices/orderSlice";
+import { setActiveOrder, setActiveLunchOrder } from "../../redux/slices/orderSlice";
 
 const PlaceOrder = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
   const location = useLocation();
   const bill = location.state?.bill;
+  const meal = location.state?.meal === "lunch" ? "lunch" : "dinner";
+  const couponCode =
+    typeof location.state?.couponCode === "string"
+      ? location.state.couponCode.trim()
+      : "";
 
-  const totalAmount = useSelector(selectTotalCartAmount);
-  const cartItems = useSelector((state) => state.cart.cartItems);
+  const cartItems = useSelector((state) =>
+    meal === "lunch" ? state.cart.lunchCartItems : state.cart.cartItems
+  );
+  const totalAmount = useSelector(
+    meal === "lunch" ? selectTotalLunchCartAmount : selectTotalCartAmount
+  );
   const food_list = useSelector((state) => state.food.food_list || []);
   const currentDinner = useSelector((state) => state.food.currentDinner || []);
+  const currentLunch = useSelector((state) => state.food.currentLunch || []);
   const dinnerDate = useSelector((state) => state.food.dinnerDate || "");
+  const lunchDate = useSelector((state) => state.food.lunchDate || "");
   const token = useSelector((state) => state.auth.token);
   const url = useSelector((state) => state.auth.backendUrl);
+
+  const deliveryDate = meal === "lunch" ? lunchDate : dinnerDate;
+
+  const currentMealMenu = useMemo(
+    () => (meal === "lunch" ? currentLunch : currentDinner),
+    [meal, currentLunch, currentDinner]
+  );
 
   const [showAddressModal, setShowAddressModal] = useState(false);
   const [user, setUser] = useState(null);
   const [deliveryTime, setDeliveryTime] = useState("");
-  const [placingOrder, setPlacingOrder] = useState(false); // 🔒 LOCK
+  const [placingOrder, setPlacingOrder] = useState(false);
 
-  // ================= DELIVERY TIME =================
   const getDeliveryRange = (timeStr, addMinutes = 60) => {
     if (!timeStr) return "";
     const [time, period] = timeStr.split(" ");
@@ -56,9 +78,12 @@ const PlaceOrder = () => {
 
     const loadDeliveryTime = async () => {
       try {
-        const res = await axios.get(`${url}/api/orders/delivery-time`, {
-          headers: { token },
-        });
+        const res = await axios.get(
+          `${url}/api/orders/delivery-time?meal=${encodeURIComponent(meal)}`,
+          {
+            headers: { token },
+          }
+        );
         if (res.data.success) setDeliveryTime(res.data.deliveryTime || "");
       } catch (err) {
         toast.error("Failed to fetch delivery time");
@@ -66,17 +91,15 @@ const PlaceOrder = () => {
     };
 
     loadDeliveryTime();
-  }, [token, url]);
+  }, [token, url, meal]);
 
-  // ================= BILL SAFETY =================
   useEffect(() => {
     if (!bill) {
       toast.error("Please review cart first");
-      navigate("/cart");
+      navigate(meal === "lunch" ? "/cart?meal=lunch" : "/cart");
     }
-  }, [bill, navigate]);
+  }, [bill, navigate, meal]);
 
-  // ================= LOAD USER =================
   useEffect(() => {
     if (!token) return;
 
@@ -94,18 +117,19 @@ const PlaceOrder = () => {
     loadUser();
   }, [token, url]);
 
-  // ================= PLACE ORDER =================
+  if (!bill) return null;
+
   const placeOrder = async (e) => {
     e.preventDefault();
-    if (placingOrder) return; // 🛑 HARD GUARD
+    if (placingOrder) return;
 
     if (!totalAmount) return toast.error("Cart is empty!");
     if (!user?.address) return toast.info("Please add your address first!");
 
-    const allFoods = [...food_list, ...currentDinner];
+    const allFoods = [...food_list, ...currentMealMenu];
 
     const orderItems = Object.entries(cartItems)
-      .filter(([_, qty]) => qty > 0)
+      .filter(([, qty]) => qty > 0)
       .map(([id, qty]) => {
         const product = allFoods.find((f) => String(f._id) === id);
         return {
@@ -120,8 +144,9 @@ const PlaceOrder = () => {
 
     const orderData = {
       items: orderItems,
-      totalAmount: bill.total,
-      deliveryDate: dinnerDate,
+      deliveryDate,
+      mealType: meal,
+      ...(couponCode ? { couponCode } : {}),
     };
 
     try {
@@ -132,17 +157,19 @@ const PlaceOrder = () => {
       });
 
       if (response.data.success) {
-        toast.success("Order placed successfully!");
-        dispatch(clearCart());
+        toast.success(
+          meal === "lunch"
+            ? "Lunch order placed successfully!"
+            : "Order placed successfully!"
+        );
+        if (meal === "lunch") dispatch(clearLunchCart());
+        else dispatch(clearCart());
 
-        if (dinnerDate) {
-          dispatch(
-            setActiveOrder({
-              orderId: response.data.data._id,
-              items: orderItems,
-              dinnerDate,
-            })
-          );
+        const placed = response.data.data;
+        if (meal === "lunch") {
+          dispatch(setActiveLunchOrder(placed || null));
+        } else {
+          dispatch(setActiveOrder(placed || null));
         }
 
         navigate("/myorders");
@@ -161,7 +188,6 @@ const PlaceOrder = () => {
 
   return (
     <div className="app place-order-container">
-      {/* LEFT SIDE */}
       <div className="user-info">
         <h2 className="title">Delivery Information</h2>
 
@@ -169,6 +195,7 @@ const PlaceOrder = () => {
           <label>Deliver To</label>
           <p>{user?.address || "No address saved"}</p>
           <button
+            type="button"
             onClick={() => setShowAddressModal(true)}
             disabled={placingOrder}
           >
@@ -178,7 +205,7 @@ const PlaceOrder = () => {
 
         {deliveryTime && (
           <p className="delivery-time">
-            Estimated delivery:{" "}
+            Estimated {meal === "lunch" ? "lunch" : "dinner"} delivery:{" "}
             <strong>{getDeliveryRange(deliveryTime)}</strong>
           </p>
         )}
@@ -189,7 +216,6 @@ const PlaceOrder = () => {
         </div>
       </div>
 
-      {/* RIGHT SIDE */}
       <div className="order-summary">
         <div className="payment-card">
           <h3>Payment Method</h3>
@@ -197,13 +223,13 @@ const PlaceOrder = () => {
         </div>
 
         <div className="bill-summary">
-          <h3>Order Summary</h3>
+          <h3>Order Summary {meal === "lunch" ? "(Lunch)" : "(Dinner)"}</h3>
 
           <div className="order-items">
             {Object.entries(cartItems)
-              .filter(([_, qty]) => qty > 0)
+              .filter(([, qty]) => qty > 0)
               .map(([id, qty]) => {
-                const product = [...food_list, ...currentDinner].find(
+                const product = [...food_list, ...currentMealMenu].find(
                   (f) => String(f._id) === id
                 );
                 return (
@@ -216,6 +242,27 @@ const PlaceOrder = () => {
               })}
           </div>
 
+          <div className="summary-item">
+            <span>Subtotal</span>
+            <span>PKR {bill.subtotal}</span>
+          </div>
+          {bill.discounts?.items?.amount > 0 && (
+            <div className="summary-item discount-line">
+              <span>{bill.discounts.items.label}</span>
+              <span>− PKR {bill.discounts.items.amount}</span>
+            </div>
+          )}
+          <div className="summary-item">
+            <span>Delivery</span>
+            <span>PKR {bill.discounts?.delivery?.finalFee ?? 0}</span>
+          </div>
+          {bill.coupon && bill.coupon.amount > 0 && (
+            <div className="summary-item discount-line">
+              <span>{bill.coupon.label}</span>
+              <span>− PKR {bill.coupon.amount}</span>
+            </div>
+          )}
+
           <div className="summary-item total">
             <b>Total Payable</b>
             <b>PKR {bill.total}</b>
@@ -223,6 +270,7 @@ const PlaceOrder = () => {
         </div>
 
         <button
+          type="button"
           className="place-order-btn"
           onClick={placeOrder}
           disabled={placingOrder}

@@ -4,6 +4,8 @@ const initialState = {
   food_list: [],
   currentDinner: [],
   dinnerDate: "",
+  currentLunch: [],
+  lunchDate: "",
 };
 
 const foodSlice = createSlice({
@@ -16,11 +18,23 @@ const foodSlice = createSlice({
     setCurrentDinner: (state, action) => {
       state.currentDinner = action.payload;
     },
-    setDinnerDate:(state, action)=>{
+    setDinnerDate: (state, action) => {
       state.dinnerDate = action.payload;
-    }
+    },
+    setCurrentLunch: (state, action) => {
+      state.currentLunch = action.payload;
+    },
+    setLunchDate: (state, action) => {
+      state.lunchDate = action.payload;
+    },
   },
 });
 
-export const { setFoodList, setCurrentDinner, setDinnerDate } = foodSlice.actions;
+export const {
+  setFoodList,
+  setCurrentDinner,
+  setDinnerDate,
+  setCurrentLunch,
+  setLunchDate,
+} = foodSlice.actions;
 export default foodSlice.reducer;
