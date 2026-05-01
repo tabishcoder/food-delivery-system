@@ -349,7 +349,7 @@ export const listMenu = async (req, res) => {
 // ===== Orders Management =====
 export const listOrders = async (req, res) => {
   try {
-    const { status, areaId, deliveryDate } = req.query;
+    const { status, areaId, deliveryDate, mealType } = req.query;
 
     const filter = {};
     if (!deliveryDate) {
@@ -358,6 +358,16 @@ export const listOrders = async (req, res) => {
     // 1️⃣ Status filter
     if (status) {
       filter.status = status;
+    }
+
+    if (mealType === "lunch") {
+      filter.mealType = "lunch";
+    } else if (mealType === "dinner") {
+      filter.$or = [
+        { mealType: "dinner" },
+        { mealType: { $exists: false } },
+        { mealType: null },
+      ];
     }
 
     // 2️⃣ Delivery date filter (STRING MATCH)
@@ -467,7 +477,13 @@ export const updateOrderStatus = async (req, res) => {
 
 export const bulkUpdateOrderStatus = async (req, res) => {
   try {
-    const { areaId, fromStatus, toStatus, deliveryDate } = req.body;
+    const {
+      areaId,
+      fromStatus,
+      toStatus,
+      deliveryDate,
+      mealType: bulkMealType,
+    } = req.body;
 
     if (!areaId || !fromStatus || !toStatus || !deliveryDate) {
       return res.status(400).json({
@@ -499,14 +515,22 @@ export const bulkUpdateOrderStatus = async (req, res) => {
     const userIds = usersInArea.map((u) => u._id);
 
     // Update all orders at once
-    const result = await orderModel.updateMany(
-      {
-        user: { $in: userIds },
-        status: fromStatus,
-        deliveryDate: { $regex: readableDate },
-      },
-      { status: toStatus },
-    );
+    const query = {
+      user: { $in: userIds },
+      status: fromStatus,
+      deliveryDate: { $regex: readableDate },
+    };
+
+    if (bulkMealType === "lunch") {
+      query.mealType = "lunch";
+    } else if (bulkMealType === "dinner") {
+      query.$or = [
+        { mealType: "dinner" },
+        { mealType: { $exists: false } },
+      ];
+    }
+
+    const result = await orderModel.updateMany(query, { status: toStatus });
 
     res.json({
       success: true,

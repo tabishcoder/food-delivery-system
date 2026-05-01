@@ -24,6 +24,8 @@ const menuSchema = new mongoose.Schema({
   day: { type: String, required: true }, // Monday–Sunday
   meal: { type: String, required: true }, // breakfast/lunch/dinner
   items: [itemSchema], // Array of items
+  /** When false, customer “current lunch” hides this day’s lunch (admin control). Dinner ignores this field. */
+  orderingEnabled: { type: Boolean, default: true },
 });
 
 export default mongoose.model("Menu", menuSchema);

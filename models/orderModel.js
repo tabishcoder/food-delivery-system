@@ -25,12 +25,23 @@ const orderSchema = new mongoose.Schema(
     deliveryTime: { type: String },
     deliveryDate: { type: String, required: true },
 
+    mealType: {
+      type: String,
+      enum: ["lunch", "dinner"],
+      default: "dinner",
+    },
+
     status: {
       type: String,
       enum: ["placed", "approved", "rejected", "delivered"],
       default: "placed",
     },
     rejectionReason: { type: String, default: "" },
+
+    /** Optional marketing coupon (older orders omit these fields). */
+    couponCode: { type: String },
+    discountApplied: { type: Number },
+    finalPriceAfterDiscount: { type: Number },
   },
   { timestamps: true }
 );

@@ -1,14 +1,34 @@
 import orderModel from "../models/orderModel.js";
 import userModel from "../models/userModel.js";
-import menuModel from "../models/menuModel.js";
-import Area from "../models/areaModel.js";
-
 import Menu from "../models/menuModel.js";
 import Config from "../models/configModel.js";
+import {
+  getPakistanWallDate,
+  resolveDinnerSchedule,
+  resolveLunchSchedule,
+  computeServiceDayOffset,
+  computeServiceDeliveryMeta,
+  getPkServiceCalendarParts,
+  pickDinnerScheduleConfig,
+  pickLunchScheduleConfig,
+} from "../utils/mealSchedule.js";
+import { computeUserOrderBill } from "../utils/orderBilling.js";
+import Coupon from "../models/couponModel.js";
+
+const WEEKDAYS_ORDER = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
 
 export const placeOrder = async (req, res) => {
   try {
-    const { items, deliveryDate } = req.body;
+    const { items, deliveryDate, mealType: mealTypeBody, couponCode } = req.body;
+    const mealType = mealTypeBody === "lunch" ? "lunch" : "dinner";
 
     // 1. ================= CHECK IF USER IS BLOCKED =================
     const userData = await userModel.findById(req.user._id);
@@ -35,73 +55,83 @@ export const placeOrder = async (req, res) => {
     }
 
     // 3. ================= CONFIG & PAKISTAN TIME =================
-    let config = await Config.findOne();
-    if (!config) {
-      config = {
-        orderClosingHour: 13,
-        nextDinnerDisplayHour: 15,
-        showCurrDinner: true,
-      };
+    let configDoc = await Config.findOne();
+    if (!configDoc) {
+      configDoc = new Config();
+      await configDoc.save();
     }
+    const config = configDoc.toObject?.() ?? configDoc;
 
-    const pkNow = new Date(
-      new Date().toLocaleString("en-US", { timeZone: "Asia/Karachi" })
-    );
+    const pkNow = getPakistanWallDate();
     const currentHour = pkNow.getHours();
 
-    if (!config.showCurrDinner) {
+    if (mealType === "dinner" && !configDoc.showCurrDinner) {
       return res
         .status(400)
         .json({ success: false, message: "Dinner is currently unavailable" });
     }
-    if (
-      currentHour >= config.orderClosingHour &&
-      currentHour < config.nextDinnerDisplayHour
-    ) {
+    if (mealType === "lunch" && configDoc.showCurrLunch === false) {
       return res
         .status(400)
-        .json({ success: false, message: "Orders are closed for now" });
+        .json({ success: false, message: "Lunch is currently unavailable" });
     }
 
-    // 4. ================= DETERMINE MENU =================
-    let dayOffset = currentHour >= config.nextDinnerDisplayHour ? 1 : 0;
-    const baseDate = new Date(pkNow);
-    baseDate.setHours(0, 0, 0, 0);
-    const dinnerDateObj = new Date(
-      baseDate.getTime() + dayOffset * 24 * 60 * 60 * 1000
+    const sched =
+      mealType === "lunch"
+        ? resolveLunchSchedule(pickLunchScheduleConfig(config))
+        : resolveDinnerSchedule(pickDinnerScheduleConfig(config));
+
+    const serviceWin = computeServiceDayOffset(
+      currentHour,
+      sched.orderClosingHour,
+      sched.nextDisplayHour,
     );
 
-    const days = [
-      "Sunday",
-      "Monday",
-      "Tuesday",
-      "Wednesday",
-      "Thursday",
-      "Friday",
-      "Saturday",
-    ];
-    const dayName = days[dinnerDateObj.getDay()];
+    if (serviceWin.mode === "ORDERS_CLOSED_GAP") {
+      return res.status(400).json({
+        success: false,
+        message:
+          mealType === "lunch"
+            ? "Lunch orders are closed for this service window."
+            : "Dinner orders are closed for this service window.",
+      });
+    }
 
-    const menu = await Menu.findOne({ day: dayName, meal: "dinner" });
+    const dayOffset = serviceWin.dayOffset;
+    const { weekdayIndex } = getPkServiceCalendarParts(pkNow, dayOffset);
+    const dayName = WEEKDAYS_ORDER[weekdayIndex];
+
+    const menu = await Menu.findOne({ day: dayName, meal: mealType });
+    if (menu && menu.orderingEnabled === false) {
+      return res.status(400).json({
+        success: false,
+        message:
+          mealType === "lunch"
+            ? "Lunch ordering is disabled for this day."
+            : "Dinner ordering is disabled for this day.",
+      });
+    }
     if (!menu || !menu.items || menu.items.length === 0) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Dinner is no longer available" });
+      return res.status(400).json({
+        success: false,
+        message:
+          mealType === "lunch"
+            ? "Lunch is no longer available"
+            : "Dinner is no longer available",
+      });
     }
 
     // 5. ================= PROCESS CART =================
-    const dinnerItemMap = new Map(
+    const mealItemMap = new Map(
       menu.items.map((item) => [item._id.toString(), item])
     );
-    let totalAmount = 0;
     const cleanedItems = [];
 
     for (const cartItem of items) {
-      const validItem = dinnerItemMap.get(cartItem._id);
+      const validItem = mealItemMap.get(cartItem._id);
       if (!validItem) continue; // simply skip unavailable items
 
       const quantity = Number(cartItem.quantity) || 1; // default to 1 if invalid
-      totalAmount += validItem.price * quantity;
 
       cleanedItems.push({
         _id: validItem._id,
@@ -118,16 +148,73 @@ export const placeOrder = async (req, res) => {
         .json({ success: false, message: "No valid items to order" });
     }
 
-    // 6. ================= SAVE ORDER =================
-    const order = new orderModel({
-      user: req.user._id,
-      items: cleanedItems,
-      totalAmount,
-      deliveryDate,
-      status: "placed",
+    const cartItems = Object.fromEntries(
+      cleanedItems.map((row) => [row._id.toString(), row.quantity]),
+    );
+
+    const billResult = await computeUserOrderBill({
+      userId: req.user._id,
+      cartItems,
+      mealType,
+      couponCode,
     });
 
+    if (!billResult.ok) {
+      return res.status(billResult.status).json({
+        success: false,
+        message: billResult.message,
+      });
+    }
+
+    const { bill, couponMongoId, couponDiscountAmount } = billResult;
+
+    const { formattedDate: serverDeliveryDate } = computeServiceDeliveryMeta(
+      pkNow,
+      dayOffset,
+      sched.orderClosingHour,
+    );
+    if (
+      typeof deliveryDate === "string" &&
+      deliveryDate.trim() !== serverDeliveryDate.trim()
+    ) {
+      console.warn("placeOrder deliveryDate normalized to server PK label", {
+        client: deliveryDate,
+        server: serverDeliveryDate,
+        mealType,
+      });
+    }
+
+    // 6. ================= SAVE ORDER =================
+    const orderDoc = {
+      user: req.user._id,
+      items: cleanedItems,
+      totalAmount: bill.total,
+      deliveryDate: serverDeliveryDate,
+      mealType,
+      status: "placed",
+    };
+
+    if (bill.coupon && bill.coupon.amount > 0) {
+      orderDoc.couponCode = bill.coupon.code;
+      orderDoc.discountApplied = bill.coupon.amount;
+      orderDoc.finalPriceAfterDiscount = bill.total;
+    }
+
+    const order = new orderModel(orderDoc);
+
     await order.save();
+
+    if (couponMongoId && couponDiscountAmount > 0) {
+      await Coupon.updateOne(
+        { _id: couponMongoId },
+        {
+          $inc: {
+            usageCount: 1,
+            totalDiscountGiven: couponDiscountAmount,
+          },
+        },
+      );
+    }
 
     return res.json({
       success: true,
@@ -160,117 +247,26 @@ export const getUserOrders = async (req, res) => {
 // POST /api/orders/calculate
 export const calculateCartTotal = async (req, res) => {
   try {
-    const { cartItems } = req.body;
+    const { cartItems, mealType: calcMealType, couponCode } = req.body;
 
-    if (!cartItems || Object.keys(cartItems).length === 0) {
-      return res.status(400).json({
+    const meal = calcMealType === "lunch" ? "lunch" : "dinner";
+    const result = await computeUserOrderBill({
+      userId: req.user._id,
+      cartItems,
+      mealType: meal,
+      couponCode,
+    });
+
+    if (!result.ok) {
+      return res.status(result.status).json({
         success: false,
-        message: "Cart is empty",
+        message: result.message,
       });
     }
-
-    const user = await userModel.findById(req.user.id);
-    if (!user) {
-      return res
-        .status(404)
-        .json({ success: false, message: "User not found" });
-    }
-
-    if (!user.areaId) {
-      return res.status(400).json({
-        success: false,
-        message: "Delivery area not set",
-      });
-    }
-
-    const areaConfig = await Area.findById(user.areaId);
-    if (!areaConfig) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Invalid delivery area" });
-    }
-
-    // ✅ Check if area is blocked
-    if (areaConfig.isBlocked) {
-      return res.status(403).json({
-        success: false,
-        message: "Service is not available in your area",
-      });
-    }
-
-    // Check first order
-    const userOrdersCount = await orderModel.countDocuments({ user: user._id });
-    const isFirstOrder = userOrdersCount === 0;
-
-    // Fetch all menu items
-    const menus = await menuModel.find();
-    const itemMap = new Map();
-    for (const menu of menus) {
-      for (const item of menu.items) {
-        itemMap.set(item._id.toString(), item);
-      }
-    }
-
-    // Calculate subtotal
-    let subtotal = 0;
-    for (const [itemId, qty] of Object.entries(cartItems)) {
-      const item = itemMap.get(itemId);
-      if (!item) continue;
-      subtotal += item.price * qty;
-    }
-
-    const itemDiscountPercentage = isFirstOrder
-      ? areaConfig.firstOrderDiscountOnItems
-      : areaConfig.discountOnAllItemsExceptFirstOrder;
-
-    const itemsDiscountAmount = (subtotal * itemDiscountPercentage) / 100;
-
-    // Delivery fee
-    const originalDeliveryFee = areaConfig.deliveryFee;
-    let deliveryDiscountAmount = isFirstOrder
-      ? areaConfig.deliveryDiscountFirstOrder
-      : areaConfig.deliveryDiscountExceptFirstOrder;
-    deliveryDiscountAmount = Math.min(
-      deliveryDiscountAmount,
-      originalDeliveryFee
-    );
-    const finalDeliveryFee = originalDeliveryFee - deliveryDiscountAmount;
-
-    // Final total
-    const total = Math.max(
-      subtotal - itemsDiscountAmount + finalDeliveryFee,
-      0
-    );
 
     return res.json({
       success: true,
-      bill: {
-        subtotal,
-        discounts: {
-          items: {
-            percentage: itemDiscountPercentage,
-            amount: itemsDiscountAmount,
-            label: isFirstOrder
-              ? "First Order Item Discount 🎉"
-              : "Item Discount",
-          },
-          delivery: {
-            originalFee: originalDeliveryFee,
-            discountAmount: deliveryDiscountAmount,
-            finalFee: finalDeliveryFee,
-            label: isFirstOrder
-              ? "First Order Delivery Discount 🚚"
-              : "Delivery Discount",
-          },
-        },
-        total,
-        appliedOffers: isFirstOrder
-          ? [
-              "First Order Item Discount Applied 🎉",
-              "First Order Delivery Discount Applied 🚚",
-            ]
-          : ["Standard Discounts Applied"],
-      },
+      bill: result.bill,
     });
   } catch (error) {
     console.error("calculateCartTotal error:", error);

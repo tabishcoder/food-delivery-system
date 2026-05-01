@@ -3,6 +3,26 @@ import Config from "../models/configModel.js";
 // Load full day menu
 import Menu from "../models/menuModel.js";
 import Category from "../models/categoryModel.js";
+import {
+  getPakistanWallDate,
+  resolveDinnerSchedule,
+  resolveLunchSchedule,
+  computeServiceDayOffset,
+  computeServiceDeliveryMeta,
+  getPkServiceCalendarParts,
+  pickDinnerScheduleConfig,
+  pickLunchScheduleConfig,
+} from "../utils/mealSchedule.js";
+
+const WEEKDAYS_PK = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
 
 export const getConfig = async (req, res) => {
   try {
@@ -12,9 +32,8 @@ export const getConfig = async (req, res) => {
       config = new Config();
       await config.save();
     }
-    const {deliveryTime } = config;
 
-    res.json({ success: true, deliveryTime });
+    res.json({ success: true, config });
   } catch (err) {
     console.error(err);
     res.status(500).json({ success: false, message: "Failed to fetch config" });
@@ -40,7 +59,10 @@ export const getMealItems = async (req, res) => {
     const menu = await Menu.findOne({ day, meal }).populate("items.category");
 
     if (!menu) {
-      return res.json({ success: true, data: { items: [] } });
+      return res.json({
+        success: true,
+        data: { items: [], orderingEnabled: true },
+      });
     }
 
     menu.items.sort((a, b) => (a.order || 0) - (b.order || 0));
@@ -181,36 +203,25 @@ export const deleteMealItem = async (req, res) => {
 // =================== USER-FACING API ===================
 export const getCurrentDinner = async (req, res) => {
   try {
-    /* ---------------- TIME (PAKISTAN) ---------------- */
-    const pkNow = new Date(
-      new Date().toLocaleString("en-US", { timeZone: "Asia/Karachi" }),
-    );
+    const pkNow = getPakistanWallDate();
     const currentHour = pkNow.getHours();
     const currentMinute = pkNow.getMinutes();
     const currentSecond = pkNow.getSeconds();
 
-    /* ---------------- CONFIG ---------------- */
-    let config = await Config.findOne();
-
-    // fallback (safety)
-    if (!config) {
-      config = {
-        orderClosingHour: 13, // 1 PM
-        nextDinnerDisplayHour: 15, // 3 PM
-        showCurrDinner: true,
-      };
+    let raw = await Config.findOne();
+    if (!raw) {
+      raw = new Config();
+      await raw.save();
     }
 
-    const { orderClosingHour, nextDinnerDisplayHour, showCurrDinner } = config;
-
-    /* ---------------- ADMIN DISABLED (HIGHEST PRIORITY) ---------------- */
-    if (!showCurrDinner) {
+    if (!raw.showCurrDinner) {
       return res.json({
         success: true,
         data: [],
         dinnerDate: null,
         status: "HIDDEN_BY_ADMIN",
         message: "Dinner is currently unavailable.",
+        mealType: "dinner",
         serverTime: {
           hour: currentHour,
           minute: currentMinute,
@@ -219,26 +230,27 @@ export const getCurrentDinner = async (req, res) => {
       });
     }
 
-    /* ---------------- DINNER LOGIC ---------------- */
-    let status;
-    let message;
-    let dayOffset = 0;
+    const { orderClosingHour, nextDisplayHour } = resolveDinnerSchedule(
+      pickDinnerScheduleConfig(raw),
+    );
 
-    // 🟢 From 12:00 AM → order closing hour → TODAY
-    if (currentHour < orderClosingHour) {
-      dayOffset = 0;
-      status = "TODAY";
-      message = "Today's dinner is available.";
-    }
+    const win = computeServiceDayOffset(
+      currentHour,
+      orderClosingHour,
+      nextDisplayHour,
+    );
 
-    // 🟡 Orders closed window
-    else if (currentHour < nextDinnerDisplayHour) {
+    if (win.mode === "ORDERS_CLOSED_GAP") {
       return res.json({
         success: true,
         data: [],
         dinnerDate: null,
         status: "ORDERS_CLOSED",
-        message: "Orders are closed for today. Please check back later.",
+        message:
+          "Dinner orders are closed for this window. The next dinner menu opens after the preview time configured for dinner.",
+        mealType: "dinner",
+        orderClosingHour,
+        nextDinnerDisplayHour: nextDisplayHour,
         serverTime: {
           hour: currentHour,
           minute: currentMinute,
@@ -247,60 +259,60 @@ export const getCurrentDinner = async (req, res) => {
       });
     }
 
-    // 🔵 Same-day preview of tomorrow’s dinner (until midnight PK time)
-    else {
-      dayOffset = 1;
-      status = "NEXT_DAY_PREVIEW";
-      message = "Tomorrow's dinner is now available.";
-    }
+    const dayOffset = win.dayOffset;
+    const status = win.dayOffset === 0 ? "TODAY" : "NEXT_DAY_PREVIEW";
+    const message =
+      win.dayOffset === 0
+        ? "Today's dinner is available."
+        : "Tomorrow's dinner is now available.";
 
-    /* ---------------- SAFE DINNER DATE (NO MUTATION) ---------------- */
-    const baseDate = new Date(pkNow);
-    baseDate.setHours(0, 0, 0, 0);
+    const { weekdayIndex } = getPkServiceCalendarParts(pkNow, dayOffset);
+    const dayName = WEEKDAYS_PK[weekdayIndex];
 
-    const dinnerDate = new Date(
-      baseDate.getTime() + dayOffset * 24 * 60 * 60 * 1000,
-    );
-
-    /* ---------------- DAY NAME (WEEKLY MENU) ---------------- */
-    const days = [
-      "Sunday",
-      "Monday",
-      "Tuesday",
-      "Wednesday",
-      "Thursday",
-      "Friday",
-      "Saturday",
-    ];
-
-    const dayName = days[dinnerDate.getDay()];
-
-    /* ---------------- FETCH MENU ---------------- */
     const menu = await Menu.findOne({
       day: dayName,
       meal: "dinner",
     });
 
-    /* ---------------- SORT ITEMS BY ORDER ---------------- */
+    if (menu && menu.orderingEnabled === false) {
+      return res.json({
+        success: true,
+        data: [],
+        dinnerDate: null,
+        status: "DINNER_DISABLED_FOR_DAY",
+        message:
+          "Dinner ordering is turned off for this day. Try another day or check back later.",
+        mealType: "dinner",
+        orderClosingHour,
+        nextDinnerDisplayHour: nextDisplayHour,
+        serverTime: {
+          hour: currentHour,
+          minute: currentMinute,
+          second: currentSecond,
+        },
+      });
+    }
+
     const sortedItems = menu?.items
       ? [...menu.items].sort((a, b) => (a.order || 0) - (b.order || 0))
       : [];
-    /* ---------------- FORMAT DATE (FOR UI ONLY) ---------------- */
-    const formattedDate = dinnerDate.toLocaleDateString("en-US", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric",
-      timeZone: "Asia/Karachi",
-    });
 
-    /* ---------------- RESPONSE (UNCHANGED) + SERVER TIME ---------------- */
+    const { formattedDate, closingAtIso } = computeServiceDeliveryMeta(
+      pkNow,
+      dayOffset,
+      orderClosingHour,
+    );
+
     return res.json({
       success: true,
       data: sortedItems,
       dinnerDate: formattedDate,
       orderClosingHour,
-      nextDinnerDisplayHour,
+      dinnerOrderClosingHour: orderClosingHour,
+      nextDinnerDisplayHour: nextDisplayHour,
+      closingAtIso,
+      dinnerClosingAtIso: closingAtIso,
+      mealType: "dinner",
       status,
       message,
       serverTime: {
@@ -318,6 +330,141 @@ export const getCurrentDinner = async (req, res) => {
   }
 };
 
+/** Lunch uses only lunchOrderClosingHour / nextLunchDisplayHour — independent from dinner. */
+export const getCurrentLunch = async (req, res) => {
+  try {
+    const pkNow = getPakistanWallDate();
+    const currentHour = pkNow.getHours();
+    const currentMinute = pkNow.getMinutes();
+    const currentSecond = pkNow.getSeconds();
+
+    let raw = await Config.findOne();
+    if (!raw) {
+      raw = new Config();
+      await raw.save();
+    }
+
+    const showLunch =
+      raw.showCurrLunch !== undefined ? raw.showCurrLunch : true;
+
+    if (!showLunch) {
+      return res.json({
+        success: true,
+        data: [],
+        dinnerDate: null,
+        lunchDate: null,
+        status: "HIDDEN_BY_ADMIN",
+        message: "Lunch is currently unavailable.",
+        mealType: "lunch",
+        serverTime: {
+          hour: currentHour,
+          minute: currentMinute,
+          second: currentSecond,
+        },
+      });
+    }
+
+    const lunchSched = resolveLunchSchedule(pickLunchScheduleConfig(raw));
+    const lunchCloseHour = lunchSched.orderClosingHour;
+    const lunchNextDisplayHr = lunchSched.nextDisplayHour;
+
+    const win = computeServiceDayOffset(
+      currentHour,
+      lunchCloseHour,
+      lunchNextDisplayHr,
+    );
+
+    if (win.mode === "ORDERS_CLOSED_GAP") {
+      return res.json({
+        success: true,
+        data: [],
+        dinnerDate: null,
+        lunchDate: null,
+        status: "ORDERS_CLOSED",
+        message:
+          "Lunch orders are closed for this window. The next lunch menu opens after the preview time configured for lunch.",
+        mealType: "lunch",
+        lunchOrderClosingHour: lunchCloseHour,
+        nextLunchDisplayHour: lunchNextDisplayHr,
+        lunchNextDisplayHour: lunchNextDisplayHr,
+        serverTime: {
+          hour: currentHour,
+          minute: currentMinute,
+          second: currentSecond,
+        },
+      });
+    }
+
+    const dayOffset = win.dayOffset;
+    const status = win.dayOffset === 0 ? "TODAY" : "NEXT_DAY_PREVIEW";
+    const message =
+      win.dayOffset === 0
+        ? "Today's lunch is available."
+        : "Tomorrow's lunch is now available.";
+
+    const { weekdayIndex } = getPkServiceCalendarParts(pkNow, dayOffset);
+    const dayName = WEEKDAYS_PK[weekdayIndex];
+
+    const menu = await Menu.findOne({
+      day: dayName,
+      meal: "lunch",
+    });
+
+    if (menu && menu.orderingEnabled === false) {
+      return res.json({
+        success: true,
+        data: [],
+        dinnerDate: null,
+        lunchDate: null,
+        status: "LUNCH_DISABLED_FOR_DAY",
+        message:
+          "Lunch ordering is turned off for this day. Try another day or check back later.",
+        mealType: "lunch",
+        lunchOrderClosingHour: lunchCloseHour,
+        nextLunchDisplayHour: lunchNextDisplayHr,
+        lunchNextDisplayHour: lunchNextDisplayHr,
+        serverTime: {
+          hour: currentHour,
+          minute: currentMinute,
+          second: currentSecond,
+        },
+      });
+    }
+
+    const sortedItems = menu?.items
+      ? [...menu.items].sort((a, b) => (a.order || 0) - (b.order || 0))
+      : [];
+
+    const { formattedDate, closingAtIso: lunchClosingAtIso } =
+      computeServiceDeliveryMeta(pkNow, dayOffset, lunchCloseHour);
+
+    return res.json({
+      success: true,
+      data: sortedItems,
+      dinnerDate: formattedDate,
+      lunchDate: formattedDate,
+      lunchOrderClosingHour: lunchCloseHour,
+      nextLunchDisplayHour: lunchNextDisplayHr,
+      lunchNextDisplayHour: lunchNextDisplayHr,
+      lunchClosingAtIso,
+      mealType: "lunch",
+      status,
+      message,
+      serverTime: {
+        hour: currentHour,
+        minute: currentMinute,
+        second: currentSecond,
+      },
+    });
+  } catch (err) {
+    console.error("❌ getCurrentLunch error:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch lunch menu",
+    });
+  }
+};
+
 
 // 2. Get all menus (all days, all meals)
 export const getAllMenus = async (req, res) => {
@@ -326,5 +473,51 @@ export const getAllMenus = async (req, res) => {
     res.json({ success: true, data: menus });
   } catch (err) {
     res.status(500).json({ success: false, message: "Failed to fetch all menus" });
+  }
+};
+
+/** Toggle whether customers can order this day’s lunch or dinner (items stay in DB). */
+export const setMealOrderingEnabled = async (req, res) => {
+  try {
+    const { day, meal } = req.params;
+    const { orderingEnabled } = req.body;
+
+    if (meal !== "lunch" && meal !== "dinner") {
+      return res.status(400).json({
+        success: false,
+        message: "Per-day ordering toggle is only supported for lunch or dinner.",
+      });
+    }
+
+    let menu = await Menu.findOne({ day, meal });
+    const enabled = orderingEnabled !== false;
+
+    if (!menu) {
+      menu = new Menu({
+        day,
+        meal,
+        items: [],
+        orderingEnabled: enabled,
+      });
+    } else {
+      menu.orderingEnabled = enabled;
+    }
+
+    await menu.save();
+
+    const label = meal === "lunch" ? "Lunch" : "Dinner";
+    res.json({
+      success: true,
+      message: enabled
+        ? `${label} ordering enabled for this day`
+        : `${label} ordering disabled for this day`,
+      data: menu,
+    });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({
+      success: false,
+      message: "Failed to update meal ordering",
+    });
   }
 };

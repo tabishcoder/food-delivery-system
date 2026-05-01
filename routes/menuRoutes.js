@@ -8,7 +8,9 @@ import {
   deleteMealItem,
   getAllMenus,
   getCurrentDinner,
+  getCurrentLunch,
   updateMealItemsOrder,
+  setMealOrderingEnabled,
 } from "../controllers/menuController.js";
 
 const router = express.Router();
@@ -16,6 +18,7 @@ const router = express.Router();
 
 // USER-FACING (no auth)
 router.get("/currentDinner", getCurrentDinner);
+router.get("/currentLunch", getCurrentLunch);
 router.get("/allMenus", getAllMenus);
 
 
@@ -28,6 +31,8 @@ router.get("/:day/:meal", adminAuth, getMealItems);
 
 // ADD ITEM
 router.post("/:day/:meal", adminAuth, addMealItem);
+
+router.patch("/:day/:meal/ordering", adminAuth, setMealOrderingEnabled);
 
 //update order of menu items(a common error was here as express was considering this /reorder a diff and /:index was called. so this should be placed first.)
 router.put("/:day/:meal/reorder", adminAuth, updateMealItemsOrder);

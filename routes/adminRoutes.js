@@ -15,6 +15,11 @@ import {
   getDashboardStats,
 } from "../controllers/adminController.js";
 import { updateDinnerConfig } from "../controllers/configController.js";
+import {
+  listCoupons,
+  createCoupon,
+  patchCoupon,
+} from "../controllers/couponAdminController.js";
 
 const adminRouter = express.Router();
 
@@ -41,8 +46,16 @@ adminRouter.post("/orders/bulk-update", adminAuth, bulkUpdateOrderStatus);
 adminRouter.get("/user-history/:userId", adminAuth, getUserOrderHistory);
 
 
-//Config Routes
+/**
+ * Config updates (lunch + dinner timings + visibility).
+ * Prefer PATCH /api/config (see configRoutes) for the admin panel; this route
+ * remains for backward compatibility and accepts the same body as updateDinnerConfig.
+ */
 adminRouter.put("/dinner-config", adminAuth, updateDinnerConfig);
 
+// Coupons (no permanent delete — disable via PATCH)
+adminRouter.get("/coupons", adminAuth, listCoupons);
+adminRouter.post("/coupons", adminAuth, createCoupon);
+adminRouter.patch("/coupons/:id", adminAuth, patchCoupon);
 
 export default adminRouter;

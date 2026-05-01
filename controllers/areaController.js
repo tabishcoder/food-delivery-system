@@ -1,4 +1,5 @@
 import Area from "../models/areaModel.js";
+import { getDeliveryClockForMeal } from "../utils/areaDelivery.js";
 
 // Get all areas (only unblocked)
 export const getAreas = async (req, res) => {
@@ -49,9 +50,13 @@ export const getDeliveryTimeOfArea = async (req, res) => {
       });
     }
 
+    const meal = req.query.meal === "lunch" ? "lunch" : "dinner";
+    const deliveryTime = getDeliveryClockForMeal(area, meal);
+
     res.json({
       success: true,
-      deliveryTime: area.deliveryTime,
+      deliveryTime,
+      mealType: meal,
       area: area.name,
     });
   } catch (error) {
