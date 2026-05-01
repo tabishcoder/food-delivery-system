@@ -280,8 +280,10 @@ export function getPkServiceCalendarParts(instant, dayOffset) {
   const [y0, m0, d0] = ymd0.split("-").map(Number);
   const noonPkUtcMs = Date.UTC(y0, m0 - 1, d0, 7, 0, 0, 0);
   const shifted = new Date(noonPkUtcMs + dayOffset * 86400000);
-  const ymd = shifted.toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" });
-  const [y, mo, d] = ymd.split("-").map(Number);
+  const serviceDateKey = shifted.toLocaleDateString("en-CA", {
+    timeZone: "Asia/Karachi",
+  });
+  const [y, mo, d] = serviceDateKey.split("-").map(Number);
   const weekdayIndex = new Date(Date.UTC(y, mo - 1, d, 12, 0, 0)).getUTCDay();
   const formattedDate = shifted.toLocaleDateString("en-US", {
     weekday: "long",
@@ -290,7 +292,7 @@ export function getPkServiceCalendarParts(instant, dayOffset) {
     year: "numeric",
     timeZone: "Asia/Karachi",
   });
-  return { y, mo, d, weekdayIndex, formattedDate };
+  return { y, mo, d, weekdayIndex, formattedDate, serviceDateKey };
 }
 
 /**
@@ -306,12 +308,16 @@ export function computeServiceDeliveryMeta(
   closingHour,
   closingMinute = 0,
 ) {
-  const { y, mo, d, formattedDate } = getPkServiceCalendarParts(instant, dayOffset);
+  const { y, mo, d, formattedDate, serviceDateKey } = getPkServiceCalendarParts(
+    instant,
+    dayOffset,
+  );
   const ch = clampHour(closingHour);
   const cm = clampMinute(closingMinute);
   const closingAt = instantFromPkWallClock(y, mo, d, ch, cm, 0);
   return {
     formattedDate,
+    serviceDateKey,
     closingAtIso: closingAt.toISOString(),
   };
 }

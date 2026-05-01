@@ -227,12 +227,13 @@ export const placeOrder = async (req, res) => {
 
     const { bill, couponMongoId, couponDiscountAmount } = billResult;
 
-    const { formattedDate: serverDeliveryDate } = computeServiceDeliveryMeta(
-      instant,
-      dayOffset,
-      sched.orderClosingHour,
-      sched.orderClosingMinute,
-    );
+    const { formattedDate: serverDeliveryDate, serviceDateKey } =
+      computeServiceDeliveryMeta(
+        instant,
+        dayOffset,
+        sched.orderClosingHour,
+        sched.orderClosingMinute,
+      );
     if (
       typeof deliveryDate === "string" &&
       deliveryDate.trim() !== serverDeliveryDate.trim()
@@ -260,11 +261,53 @@ export const placeOrder = async (req, res) => {
       orderDoc.finalPriceAfterDiscount = bill.total;
     }
 
-    orderDoc.orderNumber = await allocateOrderNumber();
+    orderDoc.orderNumber = await allocateOrderNumber(serviceDateKey);
 
     const order = new orderModel(orderDoc);
 
+    // #region agent log
+    fetch("http://127.0.0.1:7522/ingest/cde3bf43-46fc-41c1-8ad8-9fdafce003c7", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Debug-Session-Id": "724ba9",
+      },
+      body: JSON.stringify({
+        sessionId: "724ba9",
+        runId: "post-fix",
+        hypothesisId: "H1",
+        location: "orderController.js:placeOrder:beforeSave",
+        message: "about to save order",
+        data: {
+          orderNumber: orderDoc.orderNumber,
+          serviceDateKey,
+          deliveryDateLen: String(serverDeliveryDate || "").length,
+        },
+        timestamp: Date.now(),
+      }),
+    }).catch(() => {});
+    // #endregion
+
     await order.save();
+
+    // #region agent log
+    fetch("http://127.0.0.1:7522/ingest/cde3bf43-46fc-41c1-8ad8-9fdafce003c7", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Debug-Session-Id": "724ba9",
+      },
+      body: JSON.stringify({
+        sessionId: "724ba9",
+        runId: "post-fix",
+        hypothesisId: "H1",
+        location: "orderController.js:placeOrder:afterSave",
+        message: "order saved OK",
+        data: { orderId: String(order._id), orderNumber: order.orderNumber },
+        timestamp: Date.now(),
+      }),
+    }).catch(() => {});
+    // #endregion
 
     if (couponMongoId && couponDiscountAmount > 0) {
       await Coupon.updateOne(

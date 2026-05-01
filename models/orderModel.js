@@ -43,7 +43,7 @@ const orderSchema = new mongoose.Schema(
     },
     rejectionReason: { type: String, default: "" },
 
-    /** Human-readable parcel / support reference (ORD-1, ORD-2, …). */
+    /** Display reference per delivery calendar day (ORD-1, ORD-2, …); may repeat on other dates. */
     orderNumber: { type: String },
 
     /** Optional marketing coupon (older orders omit these fields). */
@@ -54,7 +54,7 @@ const orderSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-orderSchema.index({ orderNumber: 1 }, { unique: true, sparse: true });
+orderSchema.index({ deliveryDate: 1, orderNumber: 1 });
 
 const orderModel =
   mongoose.models.order || mongoose.model("order", orderSchema);
