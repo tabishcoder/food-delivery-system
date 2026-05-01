@@ -27,11 +27,14 @@ function formatCloseTimePk(iso) {
   }).format(d);
 }
 
-function formatPlainPkHour(hour24) {
+function formatPlainPkClock(hour24, minute = 0) {
   if (!Number.isFinite(hour24) || hour24 < 0 || hour24 > 23) return "";
+  const m = Number.isFinite(Number(minute))
+    ? Math.max(0, Math.min(59, Math.floor(Number(minute))))
+    : 0;
   const h12 = hour24 % 12 || 12;
   const ap = hour24 >= 12 ? "PM" : "AM";
-  return `${h12}:00 ${ap}`;
+  return `${h12}:${String(m).padStart(2, "0")} ${ap}`;
 }
 
 const DEFAULT_IMAGE =
@@ -55,7 +58,9 @@ const CurrentLunch = () => {
   const [loading, setLoading] = useState(false);
   const [date, setDate] = useState("");
   const [orderClosingHour, setOrderClosingHour] = useState("");
+  const [orderClosingMinute, setOrderClosingMinute] = useState(0);
   const [nextPreviewHour, setNextPreviewHour] = useState(null);
+  const [nextPreviewMinute, setNextPreviewMinute] = useState(0);
   const [closingAtIso, setClosingAtIso] = useState(null);
   const [timer, setTimer] = useState("");
   const isLocked = activeOrder !== null;
@@ -86,7 +91,9 @@ const CurrentLunch = () => {
         setLunchItems([]);
         setDate("");
         setOrderClosingHour("");
+        setOrderClosingMinute(0);
         setNextPreviewHour(null);
+        setNextPreviewMinute(0);
         setClosingAtIso(null);
         return;
       }
@@ -100,10 +107,16 @@ const CurrentLunch = () => {
       dispatch(setCurrentLunch(items));
       dispatch(setLunchDate(labelDate));
       setOrderClosingHour(Number.isFinite(closingHour) ? closingHour : "");
+      const closingMin = Number(res.data.lunchOrderClosingMinute);
+      setOrderClosingMinute(Number.isFinite(closingMin) ? closingMin : 0);
       const nh = Number(
         res.data.lunchNextDisplayHour ?? res.data.nextLunchDisplayHour,
       );
       setNextPreviewHour(Number.isFinite(nh) ? nh : null);
+      const nm = Number(
+        res.data.lunchNextDisplayMinute ?? res.data.nextLunchDisplayMinute,
+      );
+      setNextPreviewMinute(Number.isFinite(nm) ? nm : 0);
       setClosingAtIso(typeof isoRaw === "string" ? isoRaw : null);
       setPreviewClosesSameDay(res.data.previewClosesSameDay === true);
 
@@ -195,7 +208,7 @@ const CurrentLunch = () => {
         Order close time:{" "}
         {formatCloseTimePk(closingAtIso) ||
           (typeof orderClosingHour === "number"
-            ? `${formatPlainPkHour(orderClosingHour)} (Pakistan)`
+            ? `${formatPlainPkClock(orderClosingHour, orderClosingMinute)} (Pakistan)`
             : "—")}{" "}
         <span className="timer">{timer}</span>
       </h3>
@@ -203,11 +216,12 @@ const CurrentLunch = () => {
       {typeof nextPreviewHour === "number" && (
         <p className="meal-preview-hint">
           After orders close, the next lunch listing usually appears from about{" "}
-          <strong>{formatPlainPkHour(nextPreviewHour)}</strong> Pakistan time.
+          <strong>{formatPlainPkClock(nextPreviewHour, nextPreviewMinute)}</strong>{" "}
+          Pakistan time.
           That value is your admin setting{" "}
-          <strong>next lunch display hour</strong> ({nextPreviewHour}:00 on a
-          24-hour clock)—it is <em>not</em> the same as the order closing time
-          above.
+          <strong>next lunch display time</strong> ({nextPreviewHour}:
+          {String(nextPreviewMinute).padStart(2, "0")} on a 24-hour clock)—it is{" "}
+          <em>not</em> the same as the order closing time above.
         </p>
       )}
 
