@@ -24,13 +24,19 @@ const ConfigSettings = ({ url }) => {
     deliveryTimeDinner: "",
     deliveryTimeLunch: "",
     orderClosingHour: 13,
+    orderClosingMinute: 0,
     nextDinnerDisplayHour: 15,
+    nextDinnerDisplayMinute: 0,
     showCurrDinner: true,
     dinnerPreviewClosesSameDay: false,
+    dinnerPreviewOpensSameDay: true,
     lunchOrderClosingHour: 11,
+    lunchOrderClosingMinute: 0,
     nextLunchDisplayHour: 13,
+    nextLunchDisplayMinute: 0,
     showCurrLunch: true,
     lunchPreviewClosesSameDay: false,
+    lunchPreviewOpensSameDay: true,
     announcementMessage: "", // ✅ NEW
     announcementActive: false, // ✅ NEW
   });
@@ -95,19 +101,31 @@ const ConfigSettings = ({ url }) => {
   const handleSaveArea = async () => {
     if (!areaForm.name.trim()) return toast.error("Area name is required");
     if (!areaForm.deliveryTime) return toast.error("Delivery time is required");
-    if (
-      Number(areaForm.nextDinnerDisplayHour) <= Number(areaForm.orderClosingHour)
-    ) {
-      return toast.error(
-        "Dinner preview hour must be strictly after dinner closing hour"
-      );
+    if (areaForm.dinnerPreviewOpensSameDay !== false) {
+      const dClose =
+        Number(areaForm.orderClosingHour) * 60 +
+        Number(areaForm.orderClosingMinute ?? 0);
+      const dOpen =
+        Number(areaForm.nextDinnerDisplayHour) * 60 +
+        Number(areaForm.nextDinnerDisplayMinute ?? 0);
+      if (dOpen <= dClose) {
+        return toast.error(
+          "Dinner preview open time must be after closing time (same-day open)."
+        );
+      }
     }
-    if (
-      Number(areaForm.nextLunchDisplayHour) <= Number(areaForm.lunchOrderClosingHour)
-    ) {
-      return toast.error(
-        "Lunch preview hour must be strictly after lunch closing hour"
-      );
+    if (areaForm.lunchPreviewOpensSameDay !== false) {
+      const lClose =
+        Number(areaForm.lunchOrderClosingHour) * 60 +
+        Number(areaForm.lunchOrderClosingMinute ?? 0);
+      const lOpen =
+        Number(areaForm.nextLunchDisplayHour) * 60 +
+        Number(areaForm.nextLunchDisplayMinute ?? 0);
+      if (lOpen <= lClose) {
+        return toast.error(
+          "Lunch preview open time must be after closing time (same-day open)."
+        );
+      }
     }
 
     await callApi(async () => {
@@ -125,13 +143,19 @@ const ConfigSettings = ({ url }) => {
         deliveryTimeDinner: areaForm.deliveryTimeDinner,
         deliveryTimeLunch: areaForm.deliveryTimeLunch,
         orderClosingHour: Number(areaForm.orderClosingHour),
+        orderClosingMinute: Number(areaForm.orderClosingMinute ?? 0),
         nextDinnerDisplayHour: Number(areaForm.nextDinnerDisplayHour),
+        nextDinnerDisplayMinute: Number(areaForm.nextDinnerDisplayMinute ?? 0),
         showCurrDinner: Boolean(areaForm.showCurrDinner),
         dinnerPreviewClosesSameDay: Boolean(areaForm.dinnerPreviewClosesSameDay),
+        dinnerPreviewOpensSameDay: Boolean(areaForm.dinnerPreviewOpensSameDay),
         lunchOrderClosingHour: Number(areaForm.lunchOrderClosingHour),
+        lunchOrderClosingMinute: Number(areaForm.lunchOrderClosingMinute ?? 0),
         nextLunchDisplayHour: Number(areaForm.nextLunchDisplayHour),
+        nextLunchDisplayMinute: Number(areaForm.nextLunchDisplayMinute ?? 0),
         showCurrLunch: Boolean(areaForm.showCurrLunch),
         lunchPreviewClosesSameDay: Boolean(areaForm.lunchPreviewClosesSameDay),
+        lunchPreviewOpensSameDay: Boolean(areaForm.lunchPreviewOpensSameDay),
         announcementMessage: areaForm.announcementMessage, // flat field
         announcementActive: areaForm.announcementActive, // flat field
       };
@@ -161,13 +185,19 @@ const ConfigSettings = ({ url }) => {
         deliveryTimeDinner: "",
         deliveryTimeLunch: "",
         orderClosingHour: 13,
+        orderClosingMinute: 0,
         nextDinnerDisplayHour: 15,
+        nextDinnerDisplayMinute: 0,
         showCurrDinner: true,
         dinnerPreviewClosesSameDay: false,
+        dinnerPreviewOpensSameDay: true,
         lunchOrderClosingHour: 11,
+        lunchOrderClosingMinute: 0,
         nextLunchDisplayHour: 13,
+        nextLunchDisplayMinute: 0,
         showCurrLunch: true,
         lunchPreviewClosesSameDay: false,
+        lunchPreviewOpensSameDay: true,
         announcementMessage: "",
         announcementActive: false,
       });
@@ -194,19 +224,35 @@ const ConfigSettings = ({ url }) => {
       orderClosingHour: Number.isFinite(Number(area.orderClosingHour))
         ? Number(area.orderClosingHour)
         : 13,
+      orderClosingMinute: Number.isFinite(Number(area.orderClosingMinute))
+        ? Number(area.orderClosingMinute)
+        : 0,
       nextDinnerDisplayHour: Number.isFinite(Number(area.nextDinnerDisplayHour))
         ? Number(area.nextDinnerDisplayHour)
         : 15,
+      nextDinnerDisplayMinute: Number.isFinite(
+        Number(area.nextDinnerDisplayMinute),
+      )
+        ? Number(area.nextDinnerDisplayMinute)
+        : 0,
       showCurrDinner: area.showCurrDinner !== false,
       dinnerPreviewClosesSameDay: area.dinnerPreviewClosesSameDay === true,
+      dinnerPreviewOpensSameDay: area.dinnerPreviewOpensSameDay !== false,
       lunchOrderClosingHour: Number.isFinite(Number(area.lunchOrderClosingHour))
         ? Number(area.lunchOrderClosingHour)
         : 11,
+      lunchOrderClosingMinute: Number.isFinite(Number(area.lunchOrderClosingMinute))
+        ? Number(area.lunchOrderClosingMinute)
+        : 0,
       nextLunchDisplayHour: Number.isFinite(Number(area.nextLunchDisplayHour))
         ? Number(area.nextLunchDisplayHour)
         : 13,
+      nextLunchDisplayMinute: Number.isFinite(Number(area.nextLunchDisplayMinute))
+        ? Number(area.nextLunchDisplayMinute)
+        : 0,
       showCurrLunch: area.showCurrLunch !== false,
       lunchPreviewClosesSameDay: area.lunchPreviewClosesSameDay === true,
+      lunchPreviewOpensSameDay: area.lunchPreviewOpensSameDay !== false,
       announcementMessage: area.announcementMessage || "", // flat field
       announcementActive: area.announcementActive || false, // flat field
     });
@@ -439,49 +485,74 @@ const ConfigSettings = ({ url }) => {
             />
           </label>
           <label>
-            Dinner order closing hour:
+            Dinner order closing time (Pakistan):
             <DatePicker
-              selected={new Date(
-                `1970-01-01T${String(
-                  Number(areaForm.orderClosingHour) || 13
-                ).padStart(2, "0")}:00`
-              )}
+              selected={(() => {
+                const n = Number(areaForm.orderClosingHour);
+                const hr = Number.isFinite(n) && n >= 0 && n <= 23 ? n : 13;
+                const mn = Number(areaForm.orderClosingMinute);
+                const min =
+                  Number.isFinite(mn) && mn >= 0 && mn <= 59 ? mn : 0;
+                return new Date(1970, 0, 1, hr, min, 0);
+              })()}
               onChange={(date) =>
                 setAreaForm((prev) => ({
                   ...prev,
                   orderClosingHour: date ? date.getHours() : 13,
+                  orderClosingMinute: date ? date.getMinutes() : 0,
                 }))
               }
               showTimeSelect
               showTimeSelectOnly
-              timeIntervals={60}
+              timeIntervals={15}
               timeCaption="Time"
               dateFormat="h:mm aa"
-              placeholderText="Closing hour"
+              placeholderText="Closing time"
             />
           </label>
           <label>
-            Next dinner display / preview hour:
+            Next dinner display / preview time:
             <DatePicker
-              selected={new Date(
-                `1970-01-01T${String(
-                  Number(areaForm.nextDinnerDisplayHour) || 15
-                ).padStart(2, "0")}:00`
-              )}
+              selected={(() => {
+                const n = Number(areaForm.nextDinnerDisplayHour);
+                const hr = Number.isFinite(n) && n >= 0 && n <= 23 ? n : 15;
+                const mn = Number(areaForm.nextDinnerDisplayMinute);
+                const min =
+                  Number.isFinite(mn) && mn >= 0 && mn <= 59 ? mn : 0;
+                return new Date(1970, 0, 1, hr, min, 0);
+              })()}
               onChange={(date) =>
                 setAreaForm((prev) => ({
                   ...prev,
                   nextDinnerDisplayHour: date ? date.getHours() : 15,
+                  nextDinnerDisplayMinute: date ? date.getMinutes() : 0,
                 }))
               }
               showTimeSelect
               showTimeSelectOnly
-              timeIntervals={60}
+              timeIntervals={15}
               timeCaption="Time"
               dateFormat="h:mm aa"
-              placeholderText="Preview hour"
+              placeholderText="Preview opens"
             />
           </label>
+          <label>
+            Preview opens same day (after close, still today in Pakistan):
+            <input
+              type="checkbox"
+              checked={areaForm.dinnerPreviewOpensSameDay !== false}
+              onChange={(e) =>
+                setAreaForm((prev) => ({
+                  ...prev,
+                  dinnerPreviewOpensSameDay: e.target.checked,
+                }))
+              }
+            />
+          </label>
+          <p className="config-hint" style={{ fontSize: "0.9em", marginTop: 4 }}>
+            If unchecked, the preview hour above applies on the <strong>next</strong>{" "}
+            Pakistan calendar day (e.g. close 10 PM, open 3 PM next day).
+          </p>
         </div>
 
         <div className="section" style={{ padding: 0, border: "none" }}>
@@ -513,49 +584,74 @@ const ConfigSettings = ({ url }) => {
             />
           </label>
           <label>
-            Lunch order closing hour:
+            Lunch order closing time (Pakistan):
             <DatePicker
-              selected={new Date(
-                `1970-01-01T${String(
-                  Number(areaForm.lunchOrderClosingHour) || 11
-                ).padStart(2, "0")}:00`
-              )}
+              selected={(() => {
+                const n = Number(areaForm.lunchOrderClosingHour);
+                const hr = Number.isFinite(n) && n >= 0 && n <= 23 ? n : 11;
+                const mn = Number(areaForm.lunchOrderClosingMinute);
+                const min =
+                  Number.isFinite(mn) && mn >= 0 && mn <= 59 ? mn : 0;
+                return new Date(1970, 0, 1, hr, min, 0);
+              })()}
               onChange={(date) =>
                 setAreaForm((prev) => ({
                   ...prev,
                   lunchOrderClosingHour: date ? date.getHours() : 11,
+                  lunchOrderClosingMinute: date ? date.getMinutes() : 0,
                 }))
               }
               showTimeSelect
               showTimeSelectOnly
-              timeIntervals={60}
+              timeIntervals={15}
               timeCaption="Time"
               dateFormat="h:mm aa"
-              placeholderText="Closing hour"
+              placeholderText="Closing time"
             />
           </label>
           <label>
-            Next lunch display / preview hour:
+            Next lunch display / preview time:
             <DatePicker
-              selected={new Date(
-                `1970-01-01T${String(
-                  Number(areaForm.nextLunchDisplayHour) || 13
-                ).padStart(2, "0")}:00`
-              )}
+              selected={(() => {
+                const n = Number(areaForm.nextLunchDisplayHour);
+                const hr = Number.isFinite(n) && n >= 0 && n <= 23 ? n : 13;
+                const mn = Number(areaForm.nextLunchDisplayMinute);
+                const min =
+                  Number.isFinite(mn) && mn >= 0 && mn <= 59 ? mn : 0;
+                return new Date(1970, 0, 1, hr, min, 0);
+              })()}
               onChange={(date) =>
                 setAreaForm((prev) => ({
                   ...prev,
                   nextLunchDisplayHour: date ? date.getHours() : 13,
+                  nextLunchDisplayMinute: date ? date.getMinutes() : 0,
                 }))
               }
               showTimeSelect
               showTimeSelectOnly
-              timeIntervals={60}
+              timeIntervals={15}
               timeCaption="Time"
               dateFormat="h:mm aa"
-              placeholderText="Preview hour"
+              placeholderText="Preview opens"
             />
           </label>
+          <label>
+            Preview opens same day (after close, still today in Pakistan):
+            <input
+              type="checkbox"
+              checked={areaForm.lunchPreviewOpensSameDay !== false}
+              onChange={(e) =>
+                setAreaForm((prev) => ({
+                  ...prev,
+                  lunchPreviewOpensSameDay: e.target.checked,
+                }))
+              }
+            />
+          </label>
+          <p className="config-hint" style={{ fontSize: "0.9em", marginTop: 4 }}>
+            If unchecked, the preview hour above applies on the <strong>next</strong>{" "}
+            Pakistan calendar day.
+          </p>
         </div>
 
         <label>
@@ -641,30 +737,56 @@ const ConfigSettings = ({ url }) => {
               <p>
                 Dinner:{" "}
                 {area.showCurrDinner === false ? "Hidden" : "Shown"} • Close{" "}
-                {Number.isFinite(Number(area.orderClosingHour))
-                  ? Number(area.orderClosingHour)
-                  : 13}
-                :00 • Next{" "}
-                {Number.isFinite(Number(area.nextDinnerDisplayHour))
-                  ? Number(area.nextDinnerDisplayHour)
-                  : 15}
-                :00
+                {(() => {
+                  const h = Number.isFinite(Number(area.orderClosingHour))
+                    ? Number(area.orderClosingHour)
+                    : 13;
+                  const m = Number.isFinite(Number(area.orderClosingMinute))
+                    ? Number(area.orderClosingMinute)
+                    : 0;
+                  return `${h}:${String(m).padStart(2, "0")}`;
+                })()}{" "}
+                • Next{" "}
+                {(() => {
+                  const h = Number.isFinite(Number(area.nextDinnerDisplayHour))
+                    ? Number(area.nextDinnerDisplayHour)
+                    : 15;
+                  const m = Number.isFinite(Number(area.nextDinnerDisplayMinute))
+                    ? Number(area.nextDinnerDisplayMinute)
+                    : 0;
+                  return `${h}:${String(m).padStart(2, "0")}`;
+                })()}
                 {" • PreviewClose "}
                 {area.dinnerPreviewClosesSameDay === true ? "SameDay" : "Tomorrow"}
+                {" • PreviewOpen "}
+                {area.dinnerPreviewOpensSameDay !== false ? "SameDay" : "NextDay"}
               </p>
               <p>
                 Lunch: {area.showCurrLunch === false ? "Hidden" : "Shown"} •
                 Close{" "}
-                {Number.isFinite(Number(area.lunchOrderClosingHour))
-                  ? Number(area.lunchOrderClosingHour)
-                  : 11}
-                :00 • Next{" "}
-                {Number.isFinite(Number(area.nextLunchDisplayHour))
-                  ? Number(area.nextLunchDisplayHour)
-                  : 13}
-                :00
+                {(() => {
+                  const h = Number.isFinite(Number(area.lunchOrderClosingHour))
+                    ? Number(area.lunchOrderClosingHour)
+                    : 11;
+                  const m = Number.isFinite(Number(area.lunchOrderClosingMinute))
+                    ? Number(area.lunchOrderClosingMinute)
+                    : 0;
+                  return `${h}:${String(m).padStart(2, "0")}`;
+                })()}{" "}
+                • Next{" "}
+                {(() => {
+                  const h = Number.isFinite(Number(area.nextLunchDisplayHour))
+                    ? Number(area.nextLunchDisplayHour)
+                    : 13;
+                  const m = Number.isFinite(Number(area.nextLunchDisplayMinute))
+                    ? Number(area.nextLunchDisplayMinute)
+                    : 0;
+                  return `${h}:${String(m).padStart(2, "0")}`;
+                })()}
                 {" • PreviewClose "}
                 {area.lunchPreviewClosesSameDay === true ? "SameDay" : "Tomorrow"}
+                {" • PreviewOpen "}
+                {area.lunchPreviewOpensSameDay !== false ? "SameDay" : "NextDay"}
               </p>
               {area.announcement?.message && (
                 <p>
