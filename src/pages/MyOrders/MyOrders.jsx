@@ -185,7 +185,7 @@ const MyOrders = () => {
   return (
     <div className="my-orders">
       <button
-        onClick={() => navigate(-1)}
+        onClick={() => navigate("/")}
         style={{
           padding: "10px 16px",
           border: "1px solid #cbd5e1",
