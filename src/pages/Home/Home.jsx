@@ -107,7 +107,6 @@ const Home = () => {
           message
         )}`}
         className="whatsapp-float"
-        target="_blank"
         rel="noopener noreferrer"
       >
         <svg viewBox="0 0 32 32" className="whatsapp-icon">

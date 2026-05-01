@@ -34,6 +34,8 @@
 /* Main Container */
 .current-dinner {
     padding: 10px;
+    /* Extra bottom space so sticky “Proceed To Cart” clears the global footer on small screens */
+    padding-bottom: max(5.5rem, calc(5rem + env(safe-area-inset-bottom, 0px)));
     /* Reduced outer spacing */
     max-width: 1000px;
     margin: auto;

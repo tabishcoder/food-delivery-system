@@ -66,7 +66,6 @@ const ModernHero = ({
         {/* WhatsApp Help */}
         <a
           href={getWhatsAppLink(whatsappNumber)}
-          target="_blank"
           rel="noopener noreferrer"
           className="wa-section"
         >

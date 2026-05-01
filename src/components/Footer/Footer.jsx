@@ -17,7 +17,6 @@ const Footer = () => {
               href="https://wa.me/923706027652"
               className="social-icon"
               aria-label="Chat on WhatsApp"
-              target="_blank"
               rel="noopener noreferrer"
             >
               <FaWhatsapp aria-hidden="true" />
