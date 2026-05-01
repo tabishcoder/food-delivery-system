@@ -1,7 +1,7 @@
 import orderModel from "../models/orderModel.js";
 import userModel from "../models/userModel.js";
 import Menu from "../models/menuModel.js";
-import Config from "../models/configModel.js";
+import Area from "../models/areaModel.js";
 import {
   getPakistanWallDate,
   resolveDinnerSchedule,
@@ -14,6 +14,7 @@ import {
 } from "../utils/mealSchedule.js";
 import { computeUserOrderBill } from "../utils/orderBilling.js";
 import Coupon from "../models/couponModel.js";
+import { allocateOrderNumber } from "../utils/allocateOrderNumber.js";
 
 const WEEKDAYS_ORDER = [
   "Sunday",
@@ -43,6 +44,23 @@ export const placeOrder = async (req, res) => {
         message: "Your account is restricted. You cannot place new orders.",
       });
     }
+    if (!userData.areaId) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Delivery area not set" });
+    }
+    const area = await Area.findById(userData.areaId);
+    if (!area) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid delivery area" });
+    }
+    if (area.isBlocked) {
+      return res.status(403).json({
+        success: false,
+        message: "Service is currently unavailable in your area",
+      });
+    }
 
     // 2. ================= BASIC VALIDATION =================
     if (!items || items.length === 0) {
@@ -54,23 +72,16 @@ export const placeOrder = async (req, res) => {
         .json({ success: false, message: "deliveryDate is required" });
     }
 
-    // 3. ================= CONFIG & PAKISTAN TIME =================
-    let configDoc = await Config.findOne();
-    if (!configDoc) {
-      configDoc = new Config();
-      await configDoc.save();
-    }
-    const config = configDoc.toObject?.() ?? configDoc;
-
+    // 3. ================= AREA SCHEDULE & PAKISTAN TIME =================
     const pkNow = getPakistanWallDate();
     const currentHour = pkNow.getHours();
 
-    if (mealType === "dinner" && !configDoc.showCurrDinner) {
+    if (mealType === "dinner" && !area.showCurrDinner) {
       return res
         .status(400)
         .json({ success: false, message: "Dinner is currently unavailable" });
     }
-    if (mealType === "lunch" && configDoc.showCurrLunch === false) {
+    if (mealType === "lunch" && area.showCurrLunch === false) {
       return res
         .status(400)
         .json({ success: false, message: "Lunch is currently unavailable" });
@@ -78,8 +89,8 @@ export const placeOrder = async (req, res) => {
 
     const sched =
       mealType === "lunch"
-        ? resolveLunchSchedule(pickLunchScheduleConfig(config))
-        : resolveDinnerSchedule(pickDinnerScheduleConfig(config));
+        ? resolveLunchSchedule(pickLunchScheduleConfig(area))
+        : resolveDinnerSchedule(pickDinnerScheduleConfig(area));
 
     const serviceWin = computeServiceDayOffset(
       currentHour,
@@ -88,6 +99,22 @@ export const placeOrder = async (req, res) => {
     );
 
     if (serviceWin.mode === "ORDERS_CLOSED_GAP") {
+      return res.status(400).json({
+        success: false,
+        message:
+          mealType === "lunch"
+            ? "Lunch orders are closed for this service window."
+            : "Dinner orders are closed for this service window.",
+      });
+    }
+
+    const previewClosesSameDay =
+      serviceWin.mode === "NEXT_DAY_PREVIEW" &&
+      (mealType === "lunch"
+        ? area.lunchPreviewClosesSameDay === true
+        : area.dinnerPreviewClosesSameDay === true);
+
+    if (previewClosesSameDay && currentHour >= sched.orderClosingHour) {
       return res.status(400).json({
         success: false,
         message:
@@ -127,16 +154,32 @@ export const placeOrder = async (req, res) => {
     );
     const cleanedItems = [];
 
+    const getUnitPrice = (menuItem, size) => {
+      const full = Number(menuItem.priceFull ?? menuItem.price);
+      const half =
+        menuItem.priceHalf === undefined || menuItem.priceHalf === null
+          ? null
+          : Number(menuItem.priceHalf);
+      if (size === "half") {
+        return Number.isFinite(half) && half > 0 ? half : NaN;
+      }
+      return Number.isFinite(full) && full > 0 ? full : NaN;
+    };
+
     for (const cartItem of items) {
       const validItem = mealItemMap.get(cartItem._id);
       if (!validItem) continue; // simply skip unavailable items
 
       const quantity = Number(cartItem.quantity) || 1; // default to 1 if invalid
+      const size = cartItem.size === "half" ? "half" : "full";
+      const unitPrice = getUnitPrice(validItem, size);
+      if (!Number.isFinite(unitPrice)) continue;
 
       cleanedItems.push({
         _id: validItem._id,
         name: validItem.name,
-        price: validItem.price,
+        size,
+        price: unitPrice,
         quantity,
         deal: cartItem.deal || null,
       });
@@ -148,13 +191,15 @@ export const placeOrder = async (req, res) => {
         .json({ success: false, message: "No valid items to order" });
     }
 
-    const cartItems = Object.fromEntries(
-      cleanedItems.map((row) => [row._id.toString(), row.quantity]),
-    );
+    const cartLines = cleanedItems.map((row) => ({
+      itemId: row._id.toString(),
+      size: row.size === "half" ? "half" : "full",
+      qty: Number(row.quantity) || 0,
+    }));
 
     const billResult = await computeUserOrderBill({
       userId: req.user._id,
-      cartItems,
+      cartLines,
       mealType,
       couponCode,
     });
@@ -199,6 +244,8 @@ export const placeOrder = async (req, res) => {
       orderDoc.discountApplied = bill.coupon.amount;
       orderDoc.finalPriceAfterDiscount = bill.total;
     }
+
+    orderDoc.orderNumber = await allocateOrderNumber();
 
     const order = new orderModel(orderDoc);
 
@@ -247,12 +294,13 @@ export const getUserOrders = async (req, res) => {
 // POST /api/orders/calculate
 export const calculateCartTotal = async (req, res) => {
   try {
-    const { cartItems, mealType: calcMealType, couponCode } = req.body;
+    const { cartItems, cartLines, mealType: calcMealType, couponCode } = req.body;
 
     const meal = calcMealType === "lunch" ? "lunch" : "dinner";
     const result = await computeUserOrderBill({
       userId: req.user._id,
       cartItems,
+      cartLines,
       mealType: meal,
       couponCode,
     });

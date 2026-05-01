@@ -15,6 +15,11 @@ const orderSchema = new mongoose.Schema(
           required: true,
         },
         name: { type: String, required: true },
+        size: {
+          type: String,
+          enum: ["half", "full"],
+          default: "full",
+        },
         price: { type: Number, required: true },
         quantity: { type: Number, required: true },
         deal: { type: String, default: null },
@@ -38,6 +43,9 @@ const orderSchema = new mongoose.Schema(
     },
     rejectionReason: { type: String, default: "" },
 
+    /** Human-readable parcel / support reference (ORD-1, ORD-2, …). */
+    orderNumber: { type: String },
+
     /** Optional marketing coupon (older orders omit these fields). */
     couponCode: { type: String },
     discountApplied: { type: Number },
@@ -45,6 +53,8 @@ const orderSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+orderSchema.index({ orderNumber: 1 }, { unique: true, sparse: true });
 
 const orderModel =
   mongoose.models.order || mongoose.model("order", orderSchema);

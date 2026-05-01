@@ -17,6 +17,20 @@ const areaSchema = new mongoose.Schema({
   /** Optional: shown for lunch checkout when set; otherwise falls back to deliveryTime */
   deliveryTimeLunch: { type: String, default: "" },
 
+  /** ─── Dinner ordering window (Pakistan-local hour 0–23) ─── */
+  orderClosingHour: { type: Number, default: 13 },
+  nextDinnerDisplayHour: { type: Number, default: 15 },
+  showCurrDinner: { type: Boolean, default: true },
+  /** When showing tomorrow's dinner preview, close orders today instead of tomorrow. */
+  dinnerPreviewClosesSameDay: { type: Boolean, default: false },
+
+  /** ─── Lunch ordering window — independent from dinner ─── */
+  lunchOrderClosingHour: { type: Number, default: 11 },
+  nextLunchDisplayHour: { type: Number, default: 13 },
+  showCurrLunch: { type: Boolean, default: true },
+  /** When showing tomorrow's lunch preview, close orders today instead of tomorrow. */
+  lunchPreviewClosesSameDay: { type: Boolean, default: false },
+
   isBlocked: { type: Boolean, default: false },
   announcement: {
     message: { type: String, default: "" },

@@ -2,6 +2,8 @@ import Config from "../models/configModel.js";
 // Load full day menu
 import Menu from "../models/menuModel.js";
 import Category from "../models/categoryModel.js";
+import Area from "../models/areaModel.js";
+import mongoose from "mongoose";
 import {
   getPakistanWallDate,
   resolveDinnerSchedule,
@@ -79,7 +81,27 @@ export const getMealItems = async (req, res) => {
 export const addMealItem = async (req, res) => {
   try {
     const { day, meal } = req.params;
-    const { name, price, description, category, imageUrl } = req.body;
+    const { name, price, priceFull, priceHalf, description, category, imageUrl } =
+      req.body;
+
+    const full = Number(priceFull ?? price);
+    const half =
+      priceHalf === undefined || priceHalf === null || priceHalf === ""
+        ? null
+        : Number(priceHalf);
+
+    if (!Number.isFinite(full) || full <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Full price is required and must be a valid number",
+      });
+    }
+    if (half !== null && (!Number.isFinite(half) || half <= 0)) {
+      return res.status(400).json({
+        success: false,
+        message: "Half price must be a valid number",
+      });
+    }
 
     if (category) {
       const exists = await Category.findById(category);
@@ -96,7 +118,16 @@ export const addMealItem = async (req, res) => {
       menu = new Menu({ day, meal, items: [] });
     }
 
-    menu.items.push({ name, price, description, category, imageUrl });
+    menu.items.push({
+      name,
+      // keep legacy field populated for older clients/admin
+      price: full,
+      priceFull: full,
+      priceHalf: half,
+      description,
+      category,
+      imageUrl,
+    });
     await menu.save();
 
     res.json({ success: true, message: "Item added", data: menu });
@@ -110,7 +141,8 @@ export const addMealItem = async (req, res) => {
 export const updateMealItem = async (req, res) => {
   try {
     const { day, meal, id } = req.params; // ⚡ use id
-    const { name, price, description, category, imageUrl } = req.body;
+    const { name, price, priceFull, priceHalf, description, category, imageUrl } =
+      req.body;
 
     const menu = await Menu.findOne({ day, meal });
     if (!menu)
@@ -124,8 +156,31 @@ export const updateMealItem = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Item not found" });
 
+    const full = Number(priceFull ?? price ?? item.priceFull ?? item.price);
+    const half =
+      priceHalf === undefined
+        ? item.priceHalf ?? null
+        : priceHalf === null || priceHalf === ""
+          ? null
+          : Number(priceHalf);
+
+    if (!Number.isFinite(full) || full <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Full price must be a valid number",
+      });
+    }
+    if (half !== null && (!Number.isFinite(half) || half <= 0)) {
+      return res.status(400).json({
+        success: false,
+        message: "Half price must be a valid number",
+      });
+    }
+
     item.name = name;
-    item.price = price;
+    item.price = full;
+    item.priceFull = full;
+    item.priceHalf = half;
     item.description = description || "";
     item.category = category || null;
     item.imageUrl = imageUrl;
@@ -200,18 +255,49 @@ export const deleteMealItem = async (req, res) => {
 // =================== USER-FACING API ===================
 export const getCurrentDinner = async (req, res) => {
   try {
+    const areaId = req.query.areaId;
+    if (!areaId || !mongoose.Types.ObjectId.isValid(areaId)) {
+      return res.json({
+        success: true,
+        data: [],
+        dinnerDate: null,
+        status: "AREA_REQUIRED",
+        message: "Please select a delivery area to view dinner.",
+        mealType: "dinner",
+      });
+    }
+
+    const area = await Area.findById(areaId);
+    if (!area) {
+      return res.json({
+        success: true,
+        data: [],
+        dinnerDate: null,
+        status: "AREA_INVALID",
+        message: "Selected delivery area is invalid.",
+        mealType: "dinner",
+        areaId,
+      });
+    }
+    if (area.isBlocked) {
+      return res.json({
+        success: true,
+        data: [],
+        dinnerDate: null,
+        status: "AREA_BLOCKED",
+        message: "Service is currently unavailable in your area.",
+        mealType: "dinner",
+        areaId,
+        area: area.name,
+      });
+    }
+
     const pkNow = getPakistanWallDate();
     const currentHour = pkNow.getHours();
     const currentMinute = pkNow.getMinutes();
     const currentSecond = pkNow.getSeconds();
 
-    let raw = await Config.findOne();
-    if (!raw) {
-      raw = new Config();
-      await raw.save();
-    }
-
-    if (!raw.showCurrDinner) {
+    if (!area.showCurrDinner) {
       return res.json({
         success: true,
         data: [],
@@ -219,6 +305,8 @@ export const getCurrentDinner = async (req, res) => {
         status: "HIDDEN_BY_ADMIN",
         message: "Dinner is currently unavailable.",
         mealType: "dinner",
+        areaId,
+        area: area.name,
         serverTime: {
           hour: currentHour,
           minute: currentMinute,
@@ -228,7 +316,7 @@ export const getCurrentDinner = async (req, res) => {
     }
 
     const { orderClosingHour, nextDisplayHour } = resolveDinnerSchedule(
-      pickDinnerScheduleConfig(raw),
+      pickDinnerScheduleConfig(area),
     );
 
     const win = computeServiceDayOffset(
@@ -248,6 +336,8 @@ export const getCurrentDinner = async (req, res) => {
         mealType: "dinner",
         orderClosingHour,
         nextDinnerDisplayHour: nextDisplayHour,
+        areaId,
+        area: area.name,
         serverTime: {
           hour: currentHour,
           minute: currentMinute,
@@ -262,6 +352,8 @@ export const getCurrentDinner = async (req, res) => {
       win.dayOffset === 0
         ? "Today's dinner is available."
         : "Tomorrow's dinner is now available.";
+    const previewClosesSameDay =
+      status === "NEXT_DAY_PREVIEW" && area.dinnerPreviewClosesSameDay === true;
 
     const { weekdayIndex } = getPkServiceCalendarParts(pkNow, dayOffset);
     const dayName = WEEKDAYS_PK[weekdayIndex];
@@ -282,6 +374,8 @@ export const getCurrentDinner = async (req, res) => {
         mealType: "dinner",
         orderClosingHour,
         nextDinnerDisplayHour: nextDisplayHour,
+        areaId,
+        area: area.name,
         serverTime: {
           hour: currentHour,
           minute: currentMinute,
@@ -294,9 +388,13 @@ export const getCurrentDinner = async (req, res) => {
       ? [...menu.items].sort((a, b) => (a.order || 0) - (b.order || 0))
       : [];
 
+    const dayOffsetForClose =
+      status === "NEXT_DAY_PREVIEW" && area.dinnerPreviewClosesSameDay === true
+        ? 0
+        : dayOffset;
     const { formattedDate, closingAtIso } = computeServiceDeliveryMeta(
       pkNow,
-      dayOffset,
+      dayOffsetForClose,
       orderClosingHour,
     );
 
@@ -312,6 +410,9 @@ export const getCurrentDinner = async (req, res) => {
       mealType: "dinner",
       status,
       message,
+      previewClosesSameDay,
+      areaId,
+      area: area.name,
       serverTime: {
         hour: currentHour,
         minute: currentMinute,
@@ -330,19 +431,53 @@ export const getCurrentDinner = async (req, res) => {
 /** Lunch uses only lunchOrderClosingHour / nextLunchDisplayHour — independent from dinner. */
 export const getCurrentLunch = async (req, res) => {
   try {
+    const areaId = req.query.areaId;
+    if (!areaId || !mongoose.Types.ObjectId.isValid(areaId)) {
+      return res.json({
+        success: true,
+        data: [],
+        dinnerDate: null,
+        lunchDate: null,
+        status: "AREA_REQUIRED",
+        message: "Please select a delivery area to view lunch.",
+        mealType: "lunch",
+      });
+    }
+
+    const area = await Area.findById(areaId);
+    if (!area) {
+      return res.json({
+        success: true,
+        data: [],
+        dinnerDate: null,
+        lunchDate: null,
+        status: "AREA_INVALID",
+        message: "Selected delivery area is invalid.",
+        mealType: "lunch",
+        areaId,
+      });
+    }
+    if (area.isBlocked) {
+      return res.json({
+        success: true,
+        data: [],
+        dinnerDate: null,
+        lunchDate: null,
+        status: "AREA_BLOCKED",
+        message: "Service is currently unavailable in your area.",
+        mealType: "lunch",
+        areaId,
+        area: area.name,
+      });
+    }
+
     const pkNow = getPakistanWallDate();
     const currentHour = pkNow.getHours();
     const currentMinute = pkNow.getMinutes();
     const currentSecond = pkNow.getSeconds();
 
-    let raw = await Config.findOne();
-    if (!raw) {
-      raw = new Config();
-      await raw.save();
-    }
-
     const showLunch =
-      raw.showCurrLunch !== undefined ? raw.showCurrLunch : true;
+      area.showCurrLunch !== undefined ? area.showCurrLunch : true;
 
     if (!showLunch) {
       return res.json({
@@ -353,6 +488,8 @@ export const getCurrentLunch = async (req, res) => {
         status: "HIDDEN_BY_ADMIN",
         message: "Lunch is currently unavailable.",
         mealType: "lunch",
+        areaId,
+        area: area.name,
         serverTime: {
           hour: currentHour,
           minute: currentMinute,
@@ -361,7 +498,7 @@ export const getCurrentLunch = async (req, res) => {
       });
     }
 
-    const lunchSched = resolveLunchSchedule(pickLunchScheduleConfig(raw));
+    const lunchSched = resolveLunchSchedule(pickLunchScheduleConfig(area));
     const lunchCloseHour = lunchSched.orderClosingHour;
     const lunchNextDisplayHr = lunchSched.nextDisplayHour;
 
@@ -384,6 +521,8 @@ export const getCurrentLunch = async (req, res) => {
         lunchOrderClosingHour: lunchCloseHour,
         nextLunchDisplayHour: lunchNextDisplayHr,
         lunchNextDisplayHour: lunchNextDisplayHr,
+        areaId,
+        area: area.name,
         serverTime: {
           hour: currentHour,
           minute: currentMinute,
@@ -398,6 +537,8 @@ export const getCurrentLunch = async (req, res) => {
       win.dayOffset === 0
         ? "Today's lunch is available."
         : "Tomorrow's lunch is now available.";
+    const previewClosesSameDay =
+      status === "NEXT_DAY_PREVIEW" && area.lunchPreviewClosesSameDay === true;
 
     const { weekdayIndex } = getPkServiceCalendarParts(pkNow, dayOffset);
     const dayName = WEEKDAYS_PK[weekdayIndex];
@@ -420,6 +561,8 @@ export const getCurrentLunch = async (req, res) => {
         lunchOrderClosingHour: lunchCloseHour,
         nextLunchDisplayHour: lunchNextDisplayHr,
         lunchNextDisplayHour: lunchNextDisplayHr,
+        areaId,
+        area: area.name,
         serverTime: {
           hour: currentHour,
           minute: currentMinute,
@@ -432,8 +575,12 @@ export const getCurrentLunch = async (req, res) => {
       ? [...menu.items].sort((a, b) => (a.order || 0) - (b.order || 0))
       : [];
 
+    const dayOffsetForClose =
+      status === "NEXT_DAY_PREVIEW" && area.lunchPreviewClosesSameDay === true
+        ? 0
+        : dayOffset;
     const { formattedDate, closingAtIso: lunchClosingAtIso } =
-      computeServiceDeliveryMeta(pkNow, dayOffset, lunchCloseHour);
+      computeServiceDeliveryMeta(pkNow, dayOffsetForClose, lunchCloseHour);
 
     return res.json({
       success: true,
@@ -447,6 +594,9 @@ export const getCurrentLunch = async (req, res) => {
       mealType: "lunch",
       status,
       message,
+      previewClosesSameDay,
+      areaId,
+      area: area.name,
       serverTime: {
         hour: currentHour,
         minute: currentMinute,

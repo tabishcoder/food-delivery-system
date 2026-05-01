@@ -3,6 +3,24 @@ import Coupon from "../models/couponModel.js";
 import orderModel from "../models/orderModel.js";
 import { normalizeCouponCode } from "../utils/orderBilling.js";
 
+function hasOwn(obj, key) {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
+
+function coerceBool(v) {
+  if (v === true || v === false) return v;
+  if (v === "true") return true;
+  if (v === "false") return false;
+  return Boolean(v);
+}
+
+function deriveFlagsFromLegacyType(type) {
+  return {
+    applyPriceDiscount: type === "price_discount",
+    applyDeliveryDiscount: type === "delivery_discount",
+  };
+}
+
 export const listCoupons = async (req, res) => {
   try {
     const coupons = await Coupon.find().sort({ createdAt: -1 }).lean();
@@ -64,6 +82,9 @@ export const createCoupon = async (req, res) => {
     const {
       code,
       type,
+      applyPriceDiscount,
+      applyDeliveryDiscount,
+      firstOrderOnly,
       valueType = "percent",
       discountValue,
       isActive = true,
@@ -78,9 +99,39 @@ export const createCoupon = async (req, res) => {
         message: "Coupon code must be at least 3 characters",
       });
     }
-    if (type !== "delivery_discount" && type !== "price_discount") {
-      return res.status(400).json({ success: false, message: "Invalid type" });
+    const hasExplicitFlags =
+      hasOwn(req.body, "applyPriceDiscount") || hasOwn(req.body, "applyDeliveryDiscount");
+
+    let flags = {
+      applyPriceDiscount: false,
+      applyDeliveryDiscount: false,
+    };
+
+    if (hasExplicitFlags) {
+      flags.applyPriceDiscount = coerceBool(applyPriceDiscount);
+      flags.applyDeliveryDiscount = coerceBool(applyDeliveryDiscount);
+    } else {
+      if (
+        type !== "delivery_discount" &&
+        type !== "price_discount" &&
+        type !== "mixed"
+      ) {
+        return res.status(400).json({ success: false, message: "Invalid type" });
+      }
+      flags = deriveFlagsFromLegacyType(type);
+      if (type === "mixed") {
+        flags.applyPriceDiscount = true;
+        flags.applyDeliveryDiscount = true;
+      }
     }
+
+    if (!flags.applyPriceDiscount && !flags.applyDeliveryDiscount) {
+      return res.status(400).json({
+        success: false,
+        message: "Select at least one discount target (price and/or delivery)",
+      });
+    }
+
     if (valueType !== "percent" && valueType !== "fixed") {
       return res.status(400).json({ success: false, message: "Invalid valueType" });
     }
@@ -100,7 +151,15 @@ export const createCoupon = async (req, res) => {
 
     const doc = await Coupon.create({
       code: norm,
-      type,
+      type:
+        flags.applyPriceDiscount && flags.applyDeliveryDiscount
+          ? "mixed"
+          : flags.applyDeliveryDiscount
+            ? "delivery_discount"
+            : "price_discount",
+      applyPriceDiscount: flags.applyPriceDiscount,
+      applyDeliveryDiscount: flags.applyDeliveryDiscount,
+      firstOrderOnly: coerceBool(firstOrderOnly),
       valueType,
       discountValue: dv,
       isActive: Boolean(isActive),
@@ -129,7 +188,16 @@ export const patchCoupon = async (req, res) => {
       return res.status(400).json({ success: false, message: "Invalid id" });
     }
 
-    const allowed = ["isActive", "description", "expiresAt", "discountValue", "valueType"];
+    const allowed = [
+      "isActive",
+      "description",
+      "expiresAt",
+      "discountValue",
+      "valueType",
+      "applyPriceDiscount",
+      "applyDeliveryDiscount",
+      "firstOrderOnly",
+    ];
     const patch = {};
     for (const k of allowed) {
       if (k in req.body) patch[k] = req.body[k];
@@ -144,6 +212,16 @@ export const patchCoupon = async (req, res) => {
 
     if ("isActive" in patch) {
       patch.isActive = Boolean(patch.isActive);
+    }
+
+    if ("applyPriceDiscount" in patch) {
+      patch.applyPriceDiscount = coerceBool(patch.applyPriceDiscount);
+    }
+    if ("applyDeliveryDiscount" in patch) {
+      patch.applyDeliveryDiscount = coerceBool(patch.applyDeliveryDiscount);
+    }
+    if ("firstOrderOnly" in patch) {
+      patch.firstOrderOnly = coerceBool(patch.firstOrderOnly);
     }
 
     if ("discountValue" in patch) {
@@ -169,6 +247,47 @@ export const patchCoupon = async (req, res) => {
 
     if ("description" in patch) {
       patch.description = String(patch.description || "").slice(0, 500);
+    }
+
+    const willTouchFlags =
+      "applyPriceDiscount" in patch || "applyDeliveryDiscount" in patch;
+
+    if (willTouchFlags) {
+      const existing = await Coupon.findById(id).select({
+        applyPriceDiscount: 1,
+        applyDeliveryDiscount: 1,
+        type: 1,
+      });
+      if (!existing) {
+        return res.status(404).json({ success: false, message: "Coupon not found" });
+      }
+
+      const nextApplyPrice =
+        "applyPriceDiscount" in patch
+          ? patch.applyPriceDiscount
+          : typeof existing.applyPriceDiscount === "boolean"
+            ? existing.applyPriceDiscount
+            : deriveFlagsFromLegacyType(existing.type).applyPriceDiscount;
+      const nextApplyDelivery =
+        "applyDeliveryDiscount" in patch
+          ? patch.applyDeliveryDiscount
+          : typeof existing.applyDeliveryDiscount === "boolean"
+            ? existing.applyDeliveryDiscount
+            : deriveFlagsFromLegacyType(existing.type).applyDeliveryDiscount;
+
+      if (!nextApplyPrice && !nextApplyDelivery) {
+        return res.status(400).json({
+          success: false,
+          message: "Select at least one discount target (price and/or delivery)",
+        });
+      }
+
+      patch.type =
+        nextApplyPrice && nextApplyDelivery
+          ? "mixed"
+          : nextApplyDelivery
+            ? "delivery_discount"
+            : "price_discount";
     }
 
     const updated = await Coupon.findByIdAndUpdate(

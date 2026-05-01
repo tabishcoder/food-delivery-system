@@ -2,7 +2,11 @@ import mongoose from "mongoose";
 
 const itemSchema = new mongoose.Schema({
   name: { type: String, required: true },
+  /** Legacy single price (treated as Full) */
   price: { type: Number, required: true },
+  /** New sizing prices */
+  priceFull: { type: Number, required: false },
+  priceHalf: { type: Number, required: false },
   description: String,
   category: {
     type: mongoose.Schema.Types.ObjectId,

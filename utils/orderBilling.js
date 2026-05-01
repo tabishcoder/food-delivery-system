@@ -10,6 +10,29 @@ export function normalizeCouponCode(code) {
   return s;
 }
 
+function normalizeCouponForBilling(coupon) {
+  if (!coupon) return coupon;
+
+  const hasPrice = typeof coupon.applyPriceDiscount === "boolean";
+  const hasDelivery = typeof coupon.applyDeliveryDiscount === "boolean";
+
+  let applyPriceDiscount = coupon.applyPriceDiscount;
+  let applyDeliveryDiscount = coupon.applyDeliveryDiscount;
+
+  // Backward compat: older coupons only have `type`.
+  if (!hasPrice && !hasDelivery) {
+    applyPriceDiscount = coupon.type === "price_discount";
+    applyDeliveryDiscount = coupon.type === "delivery_discount";
+  }
+
+  return {
+    ...coupon,
+    applyPriceDiscount: Boolean(applyPriceDiscount),
+    applyDeliveryDiscount: Boolean(applyDeliveryDiscount),
+    firstOrderOnly: Boolean(coupon.firstOrderOnly),
+  };
+}
+
 /**
  * Load and validate a coupon for billing. Does not increment usage (done on place order).
  */
@@ -17,7 +40,8 @@ export async function resolveCouponForBilling(rawCode) {
   const code = normalizeCouponCode(rawCode);
   if (!code) return { ok: true, coupon: null };
 
-  const coupon = await Coupon.findOne({ code });
+  const rawCoupon = await Coupon.findOne({ code }).lean();
+  const coupon = normalizeCouponForBilling(rawCoupon);
   if (!coupon) {
     return { ok: false, message: "Invalid coupon code" };
   }
@@ -36,18 +60,18 @@ export async function resolveCouponForBilling(rawCode) {
     return { ok: false, message: "This coupon is misconfigured" };
   }
 
+  if (!coupon.applyPriceDiscount && !coupon.applyDeliveryDiscount) {
+    return { ok: false, message: "This coupon is misconfigured" };
+  }
+
   return { ok: true, coupon };
 }
 
 function computeCouponAmount({
-  type,
   valueType,
   discountValue,
-  merchandiseNet,
-  finalDeliveryFee,
+  base,
 }) {
-  const base =
-    type === "price_discount" ? merchandiseNet : finalDeliveryFee;
   if (base <= 0) return 0;
 
   let amount =
@@ -61,15 +85,25 @@ function computeCouponAmount({
 
 /**
  * Full bill: area / first-order discounts + optional coupon. Used by calculate + place order.
- * @param {{ userId: import("mongoose").Types.ObjectId|string, cartItems: Record<string, number>, mealType: "lunch"|"dinner", couponCode?: string|null }}
+ * @param {{
+ *  userId: import("mongoose").Types.ObjectId|string,
+ *  cartItems?: Record<string, number>,
+ *  cartLines?: Array<{ itemId: string, size: "half"|"full", qty: number }>,
+ *  mealType: "lunch"|"dinner",
+ *  couponCode?: string|null
+ * }}
  */
 export async function computeUserOrderBill({
   userId,
   cartItems,
+  cartLines,
   mealType,
   couponCode: rawCouponCode,
 }) {
-  if (!cartItems || Object.keys(cartItems).length === 0) {
+  const hasLegacyCart =
+    cartItems && typeof cartItems === "object" && Object.keys(cartItems).length > 0;
+  const hasLines = Array.isArray(cartLines) && cartLines.length > 0;
+  if (!hasLegacyCart && !hasLines) {
     return { ok: false, status: 400, message: "Cart is empty" };
   }
 
@@ -106,10 +140,36 @@ export async function computeUserOrderBill({
   }
 
   let subtotal = 0;
-  for (const [itemId, qty] of Object.entries(cartItems)) {
-    const item = itemMap.get(itemId);
-    if (!item) continue;
-    subtotal += item.price * Number(qty) || 0;
+  const getUnitPrice = (item, size) => {
+    const full = Number(item.priceFull ?? item.price);
+    const half = item.priceHalf === undefined || item.priceHalf === null ? null : Number(item.priceHalf);
+    if (size === "half") {
+      return Number.isFinite(half) && half > 0 ? half : NaN;
+    }
+    return Number.isFinite(full) && full > 0 ? full : NaN;
+  };
+
+  if (hasLines) {
+    for (const row of cartLines) {
+      const itemId = String(row?.itemId || "");
+      const size = row?.size === "half" ? "half" : "full";
+      const qty = Number(row?.qty) || 0;
+      if (!itemId || qty <= 0) continue;
+      const item = itemMap.get(itemId);
+      if (!item) continue;
+      const unit = getUnitPrice(item, size);
+      if (!Number.isFinite(unit)) continue;
+      subtotal += unit * qty;
+    }
+  } else {
+    for (const [itemId, qty] of Object.entries(cartItems)) {
+      const item = itemMap.get(itemId);
+      if (!item) continue;
+      // legacy cart assumes full pricing
+      const unit = getUnitPrice(item, "full");
+      if (!Number.isFinite(unit)) continue;
+      subtotal += unit * (Number(qty) || 0);
+    }
   }
 
   const itemDiscountPercentage = isFirstOrder
@@ -177,13 +237,31 @@ export async function computeUserOrderBill({
 
   if (couponRes.coupon) {
     const c = couponRes.coupon;
-    couponDiscountAmount = computeCouponAmount({
-      type: c.type,
-      valueType: c.valueType,
-      discountValue: Number(c.discountValue),
-      merchandiseNet,
-      finalDeliveryFee,
-    });
+    if (c.firstOrderOnly && !isFirstOrder) {
+      return {
+        ok: false,
+        status: 400,
+        message: "This coupon is only valid on your first order",
+      };
+    }
+
+    const discountValue = Number(c.discountValue);
+    const priceCouponAmount = c.applyPriceDiscount
+      ? computeCouponAmount({
+          valueType: c.valueType,
+          discountValue,
+          base: merchandiseNet,
+        })
+      : 0;
+    const deliveryCouponAmount = c.applyDeliveryDiscount
+      ? computeCouponAmount({
+          valueType: c.valueType,
+          discountValue,
+          base: finalDeliveryFee,
+        })
+      : 0;
+
+    couponDiscountAmount = priceCouponAmount + deliveryCouponAmount;
 
     if (couponDiscountAmount <= 0) {
       return {
@@ -194,26 +272,24 @@ export async function computeUserOrderBill({
       };
     }
 
-    if (c.type === "price_discount") {
-      total = Math.max(
-        0,
-        merchandiseNet - couponDiscountAmount + finalDeliveryFee,
-      );
-    } else {
-      total = Math.max(
-        0,
-        merchandiseNet + (finalDeliveryFee - couponDiscountAmount),
-      );
-    }
+    total = Math.max(
+      0,
+      merchandiseNet -
+        Math.min(priceCouponAmount, merchandiseNet) +
+        (finalDeliveryFee - Math.min(deliveryCouponAmount, finalDeliveryFee)),
+    );
+
+    const appliesTo =
+      c.applyPriceDiscount && c.applyDeliveryDiscount
+        ? "order value + delivery"
+        : c.applyPriceDiscount
+          ? "order value"
+          : "delivery";
 
     const label =
-      c.type === "price_discount"
-        ? c.valueType === "percent"
-          ? `Coupon ${c.code} (${c.discountValue}% off order value)`
-          : `Coupon ${c.code} (Rs ${c.discountValue} off order value)`
-        : c.valueType === "percent"
-          ? `Coupon ${c.code} (${c.discountValue}% off delivery)`
-          : `Coupon ${c.code} (Rs ${c.discountValue} off delivery)`;
+      c.valueType === "percent"
+        ? `Coupon ${c.code} (${c.discountValue}% off ${appliesTo})`
+        : `Coupon ${c.code} (Rs ${c.discountValue} off ${appliesTo})`;
 
     couponBlock = {
       code: c.code,
@@ -222,6 +298,7 @@ export async function computeUserOrderBill({
       amount: couponDiscountAmount,
       valueType: c.valueType,
       discountValue: c.discountValue,
+      firstOrderOnly: Boolean(c.firstOrderOnly),
     };
   }
 

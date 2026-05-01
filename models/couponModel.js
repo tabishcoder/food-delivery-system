@@ -11,9 +11,14 @@ const couponSchema = new mongoose.Schema(
     },
     type: {
       type: String,
-      enum: ["delivery_discount", "price_discount"],
+      enum: ["delivery_discount", "price_discount", "mixed"],
       required: true,
     },
+    /** New model: coupon can apply to items, delivery, or both. */
+    applyPriceDiscount: { type: Boolean, default: false },
+    applyDeliveryDiscount: { type: Boolean, default: false },
+    /** If true, coupon is only valid on the customer's first order. */
+    firstOrderOnly: { type: Boolean, default: false },
     valueType: {
       type: String,
       enum: ["percent", "fixed"],
