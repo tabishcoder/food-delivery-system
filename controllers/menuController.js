@@ -1,4 +1,3 @@
-
 import Config from "../models/configModel.js";
 // Load full day menu
 import Menu from "../models/menuModel.js";
@@ -102,7 +101,7 @@ export const addMealItem = async (req, res) => {
 
     res.json({ success: true, message: "Item added", data: menu });
   } catch (err) {
-    console.log(err)
+    console.log(err);
     res.status(500).json({ success: false, message: "Add failed" });
   }
 };
@@ -167,7 +166,6 @@ export const updateMealItemsOrder = async (req, res) => {
   }
 };
 
-
 // Delete item
 export const deleteMealItem = async (req, res) => {
   try {
@@ -197,7 +195,6 @@ export const deleteMealItem = async (req, res) => {
     res.status(500).json({ success: false, message: "Delete failed" });
   }
 };
-
 
 // =================== USER-FACING API ===================
 // =================== USER-FACING API ===================
@@ -272,7 +269,7 @@ export const getCurrentDinner = async (req, res) => {
     const menu = await Menu.findOne({
       day: dayName,
       meal: "dinner",
-    });
+    }).populate("items.category");
 
     if (menu && menu.orderingEnabled === false) {
       return res.json({
@@ -408,7 +405,7 @@ export const getCurrentLunch = async (req, res) => {
     const menu = await Menu.findOne({
       day: dayName,
       meal: "lunch",
-    });
+    }).populate("items.category");
 
     if (menu && menu.orderingEnabled === false) {
       return res.json({
@@ -465,14 +462,15 @@ export const getCurrentLunch = async (req, res) => {
   }
 };
 
-
 // 2. Get all menus (all days, all meals)
 export const getAllMenus = async (req, res) => {
   try {
     const menus = await Menu.find({});
     res.json({ success: true, data: menus });
   } catch (err) {
-    res.status(500).json({ success: false, message: "Failed to fetch all menus" });
+    res
+      .status(500)
+      .json({ success: false, message: "Failed to fetch all menus" });
   }
 };
 
@@ -485,7 +483,8 @@ export const setMealOrderingEnabled = async (req, res) => {
     if (meal !== "lunch" && meal !== "dinner") {
       return res.status(400).json({
         success: false,
-        message: "Per-day ordering toggle is only supported for lunch or dinner.",
+        message:
+          "Per-day ordering toggle is only supported for lunch or dinner.",
       });
     }
 
