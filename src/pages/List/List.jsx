@@ -7,6 +7,29 @@ import { useNavigate } from "react-router-dom";
 import * as XLSX from "xlsx";
 import { ConfirmDialog } from "../../components/ConfirmDialog/ConfirmDialog";
 
+function OrderCouponLine({ order }) {
+  if (!order?.couponCode) return null;
+  return (
+    <p>
+      <b>Coupon:</b> {order.couponCode}
+      {order.discountApplied != null ? ` (−Rs ${order.discountApplied})` : ""}
+    </p>
+  );
+}
+
+function AdminMealPill({ order }) {
+  const isLunch = order?.mealType === "lunch";
+  return (
+    <span
+      className={`order-meal-pill ${
+        isLunch ? "order-meal-pill--lunch" : "order-meal-pill--dinner"
+      }`}
+    >
+      {isLunch ? "Lunch" : "Dinner"}
+    </span>
+  );
+}
+
 const List = ({ url }) => {
   const navigate = useNavigate();
   const { token, admin } = useContext(StoreContext);
@@ -22,13 +45,15 @@ const List = ({ url }) => {
   const [rejectReason, setRejectReason] = useState("");
   const [completeForId, setCompleteForId] = useState(null);
   const [bulkDeliver, setBulkDeliver] = useState(null);
+  const [mealFilter, setMealFilter] = useState("all");
 
   const fetchOrders = useCallback(async () => {
     if (!token) return;
     try {
       setLoading(true);
+      const mealQ = mealFilter === "all" ? "" : `&mealType=${mealFilter}`;
       const res = await axios.get(
-        `${url}/api/admin/orders?deliveryDate=${selectedDate}`,
+        `${url}/api/admin/orders?deliveryDate=${selectedDate}${mealQ}`,
         { headers: { token } },
       );
 
@@ -40,7 +65,7 @@ const List = ({ url }) => {
     } finally {
       setLoading(false);
     }
-  }, [url, token, selectedDate]);
+  }, [url, token, selectedDate, mealFilter]);
 
   useEffect(() => {
     if (!admin || !token) {
@@ -48,7 +73,7 @@ const List = ({ url }) => {
       return;
     }
     fetchOrders();
-  }, [admin, token, selectedDate, navigate, fetchOrders]);
+  }, [admin, token, selectedDate, mealFilter, navigate, fetchOrders]);
 
   const groupedByArea = orders.reduce((acc, order) => {
     if (!order.user || !order.user.areaId) return acc;
@@ -77,10 +102,13 @@ const List = ({ url }) => {
 
     const data = dataOrders.map((order, idx) => ({
       "#": idx + 1,
+      Meal: order.mealType === "lunch" ? "Lunch" : "Dinner",
       Customer: order.user?.name,
       Phone: order.user?.phone,
       Address: order.user?.address,
       Items: order.items.map((i) => `${i.name} x ${i.quantity}`).join(", "),
+      Coupon: order.couponCode || "",
+      "Coupon discount": order.discountApplied ?? "",
       Total: order.totalAmount,
       Status: order.status.toUpperCase(),
       "Delivery Date": selectedDate,
@@ -165,18 +193,23 @@ const List = ({ url }) => {
 
   const confirmBulkDeliver = async () => {
     if (!bulkDeliver) return;
-    const { areaId } = bulkDeliver;
+    const { areaId, mealType } = bulkDeliver;
     setBulkDeliver(null);
     try {
       setSubmitting(true);
+      const body = {
+        areaId,
+        fromStatus: "placed",
+        toStatus: "delivered",
+        deliveryDate: selectedDate,
+      };
+      if (mealType === "lunch" || mealType === "dinner") {
+        body.mealType = mealType;
+      }
+
       const res = await axios.post(
         `${url}/api/admin/orders/bulk-update`,
-        {
-          areaId,
-          fromStatus: "placed",
-          toStatus: "delivered",
-          deliveryDate: selectedDate,
-        },
+        body,
         { headers: { token } },
       );
 
@@ -262,7 +295,13 @@ const List = ({ url }) => {
         title="Mark area as delivered"
         message={
           bulkDeliver
-            ? `Mark all placed orders in ${bulkDeliver.areaName} for ${selectedDate} as delivered?`
+            ? `Mark all placed orders in ${bulkDeliver.areaName} for ${selectedDate} as delivered?${
+                bulkDeliver.mealType === "lunch"
+                  ? " Only lunch orders in this filter."
+                  : bulkDeliver.mealType === "dinner"
+                    ? " Only dinner orders in this filter."
+                    : ""
+              }`
             : ""
         }
         confirmText="Mark all delivered"
@@ -277,11 +316,24 @@ const List = ({ url }) => {
         <div className="list-heading-block">
           <h2 id="orders-page-title">Order management</h2>
           <p className="list-subtitle">
-            Filter by delivery date, export, and update status.
+            Filter by delivery date and meal type, export, and update status.
           </p>
         </div>
 
         <div className="list-toolbar">
+          <label className="list-date-field">
+            <span className="list-date-label">Meal filter</span>
+            <select
+              className="list-meal-select"
+              aria-label="Filter orders by meal"
+              value={mealFilter}
+              onChange={(e) => setMealFilter(e.target.value)}
+            >
+              <option value="all">All meals</option>
+              <option value="dinner">Dinner only</option>
+              <option value="lunch">Lunch only</option>
+            </select>
+          </label>
           <label className="list-date-field">
             <span className="list-date-label">Delivery date</span>
             <input
@@ -369,6 +421,9 @@ const List = ({ url }) => {
                 <p className="order-status-pill" data-status={order.status}>
                   {order.status}
                 </p>
+                <div className="order-card-head">
+                  <AdminMealPill order={order} />
+                </div>
                 <p>
                   <b>User:</b> {order.user?.name ?? "—"}
                 </p>
@@ -381,6 +436,7 @@ const List = ({ url }) => {
                 <p>
                   <b>Total:</b> Rs {order.totalAmount}
                 </p>
+                <OrderCouponLine order={order} />
                 <div className="order-btns">
                   {order.status === "placed" ? (
                     <>
@@ -437,6 +493,8 @@ const List = ({ url }) => {
                       setBulkDeliver({
                         areaId,
                         areaName: area.areaName,
+                        mealType:
+                          mealFilter === "all" ? undefined : mealFilter,
                       })
                     }
                   >
@@ -473,6 +531,9 @@ const List = ({ url }) => {
                   <p className="order-status-pill" data-status={order.status}>
                     {order.status}
                   </p>
+                  <div className="order-card-head">
+                    <AdminMealPill order={order} />
+                  </div>
                   <p>
                     <b>User:</b> {order.user?.name}
                   </p>
@@ -485,6 +546,7 @@ const List = ({ url }) => {
                   <p>
                     <b>Total:</b> Rs {order.totalAmount}
                   </p>
+                  <OrderCouponLine order={order} />
 
                   <div className="order-btns">
                     {order.status === "placed" ? (

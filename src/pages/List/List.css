@@ -288,6 +288,39 @@
   font-weight: 700;
 }
 
+.list-meal-select {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--admin-border);
+  font-weight: 600;
+  margin-top: 8px;
+  background: white;
+}
+
+.order-card-head {
+  margin: 4px 0 10px;
+}
+
+.order-meal-pill {
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.order-meal-pill--dinner {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.order-meal-pill--lunch {
+  background: #ecfdf5;
+  color: #047857;
+}
+
 .area-actions {
   display: flex;
   flex-wrap: wrap;

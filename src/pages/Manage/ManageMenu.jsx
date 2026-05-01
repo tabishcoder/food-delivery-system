@@ -23,7 +23,7 @@ const days = [
   "Saturday",
   "Sunday",
 ];
-const meals = ["breakfast", "lunch", "dinner"];
+const meals = ["lunch", "dinner"];
 
 const labelMeal = (m) => m.charAt(0).toUpperCase() + m.slice(1);
 
@@ -42,6 +42,8 @@ const ManageMenu = ({ url }) => {
   const [editId, setEditId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deletingItem, setDeletingItem] = useState(false);
+  const [slotOrderingEnabled, setSlotOrderingEnabled] = useState(true);
+  const [mealOrderingSaving, setMealOrderingSaving] = useState(false);
 
   const [newItem, setNewItem] = useState({
     name: "",
@@ -71,7 +73,14 @@ const ManageMenu = ({ url }) => {
         `${url}/api/menu/${selectedDay}/${selectedMeal}`,
         config,
       );
-      setMenuItems(res.data.data.items || []);
+      const payload = res.data.data;
+      const rawItems =
+        payload && Array.isArray(payload.items) ? payload.items : [];
+
+      setMenuItems(rawItems);
+      if (selectedMeal === "lunch" || selectedMeal === "dinner") {
+        setSlotOrderingEnabled(payload?.orderingEnabled !== false);
+      }
     } catch (err) {
       console.error(err);
       toast.error("Could not load menu for this slot");
@@ -110,6 +119,31 @@ const ManageMenu = ({ url }) => {
   useEffect(() => {
     fetchMenu();
   }, [fetchMenu]);
+
+  const saveMealSlotOrdering = async (enabled) => {
+    if (selectedMeal !== "lunch" && selectedMeal !== "dinner") return;
+    try {
+      setMealOrderingSaving(true);
+      await axios.patch(
+        `${url}/api/menu/${selectedDay}/${selectedMeal}/ordering`,
+        { orderingEnabled: enabled },
+        config,
+      );
+      setSlotOrderingEnabled(enabled);
+      const label = labelMeal(selectedMeal);
+      toast.success(
+        enabled
+          ? `Customers can order ${label.toLowerCase()} on ${selectedDay}.`
+          : `${label} ordering is off for ${selectedDay} (menu items kept).`,
+      );
+    } catch (err) {
+      console.error(err);
+      toast.error("Could not update meal ordering");
+      await fetchMenu();
+    } finally {
+      setMealOrderingSaving(false);
+    }
+  };
 
   const handleImageSelect = (e) => {
     const file = e.target.files[0];
@@ -313,6 +347,33 @@ const ManageMenu = ({ url }) => {
           </select>
         </div>
       </section>
+
+      {selectedMeal === "lunch" || selectedMeal === "dinner" ? (
+        <section
+          className="manage-menu__lunch-slot"
+          aria-label={`${labelMeal(selectedMeal)} availability for this weekday`}
+        >
+          <h3 className="manage-menu__lunch-slot-title">
+            {labelMeal(selectedMeal)} for {selectedDay}
+          </h3>
+          <label className="manage-menu__lunch-slot-label">
+            <input
+              type="checkbox"
+              checked={slotOrderingEnabled}
+              disabled={mealOrderingSaving}
+              onChange={(e) => saveMealSlotOrdering(e.target.checked)}
+            />
+            <span>
+              Allow customers to see and order this day&apos;s{" "}
+              {labelMeal(selectedMeal).toLowerCase()} in the app
+            </span>
+          </label>
+          <p className="manage-menu__lunch-slot-hint">
+            When off, this meal slot is hidden for that delivery day without
+            deleting your dishes. The other meal is unchanged.
+          </p>
+        </section>
+      ) : null}
 
       <div className="manage-menu__layout">
         <section

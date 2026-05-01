@@ -32,6 +32,40 @@
   margin-bottom: 20px;
 }
 
+.manage-menu__lunch-slot {
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  background: linear-gradient(135deg, #f0fdf4 0%, #eff6ff 100%);
+}
+
+.manage-menu__lunch-slot-title {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.manage-menu__lunch-slot-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  line-height: 1.35;
+}
+
+.manage-menu__lunch-slot-label input {
+  margin-top: 3px;
+}
+
+.manage-menu__lunch-slot-hint {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: var(--admin-muted);
+  line-height: 1.45;
+}
+
 .manage-menu__field {
   display: flex;
   flex-direction: column;
