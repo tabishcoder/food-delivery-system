@@ -73,6 +73,7 @@ const CurrentLunch = () => {
     try {
       setLoading(true);
       const res = await axios.get(`${url}/api/menu/currentLunch`);
+      console.log(res);
       setBackendMessage(res.data.message || "");
       const items = res.data.data || [];
 
@@ -147,14 +148,20 @@ const CurrentLunch = () => {
   }, [closingAtIso]);
 
   const categories = useMemo(() => {
-    const cats = [...new Set(lunchItems.map((i) => i.category))];
+    const cats = [
+      ...new Set(lunchItems.map((i) => i.category?.name).filter(Boolean)),
+    ];
+
     return ["All", ...cats];
   }, [lunchItems]);
 
   const filteredItems = useMemo(() => {
-    if (activeCategory === "All") return lunchItems;
-    return lunchItems.filter((i) => i.category === activeCategory);
-  }, [lunchItems, activeCategory]);
+  if (activeCategory === "All") return lunchItems;
+
+  return lunchItems.filter(
+    (i) => i.category?.name === activeCategory
+  );
+}, [lunchItems, activeCategory]);
 
   if (loading)
     return (
@@ -171,8 +178,7 @@ const CurrentLunch = () => {
         </div>
       </section>
     );
-  if (!lunchItems.length)
-    return <p className="no-dinner">{backendMessage}</p>;
+  if (!lunchItems.length) return <p className="no-dinner">{backendMessage}</p>;
 
   return (
     <section className="current-dinner">
@@ -192,17 +198,18 @@ const CurrentLunch = () => {
       {typeof nextPreviewHour === "number" && (
         <p className="meal-preview-hint">
           After orders close, the next lunch listing usually appears from about{" "}
-          <strong>{formatPlainPkHour(nextPreviewHour)}</strong> Pakistan time. That
-          value is your admin setting <strong>next lunch display hour</strong> (
-          {nextPreviewHour}:00 on a 24-hour clock)—it is <em>not</em> the same as the
-          order closing time above.
+          <strong>{formatPlainPkHour(nextPreviewHour)}</strong> Pakistan time.
+          That value is your admin setting{" "}
+          <strong>next lunch display hour</strong> ({nextPreviewHour}:00 on a
+          24-hour clock)—it is <em>not</em> the same as the order closing time
+          above.
         </p>
       )}
 
       {isLocked && (
         <div className="locked-banner">
-          🔒 Your lunch order has been successfully placed and will be delivered on
-          time.
+          🔒 Your lunch order has been successfully placed and will be delivered
+          on time.
           <div>
             Need to make changes? Go to <strong>My Orders → Edit</strong>.
           </div>

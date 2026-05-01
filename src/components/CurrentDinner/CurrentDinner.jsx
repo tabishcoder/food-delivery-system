@@ -151,7 +151,13 @@ const CurrentDinner = () => {
 
   // Categories
   const categories = useMemo(() => {
-    const cats = [...new Set(dinnerItems.map((i) => i.category))];
+    const cats = [
+  ...new Set(
+    dinnerItems
+      .map((i) => i.category?.name)
+      .filter(Boolean)
+  ),
+];
     return ["All", ...cats];
   }, [dinnerItems]);
 

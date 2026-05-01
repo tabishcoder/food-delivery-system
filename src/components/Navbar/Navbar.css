@@ -1,372 +1,350 @@
-/* ================= GLOBAL NAVBAR ================= */
+/* =========================
+   ROOT / BASE RESET
+========================= */
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --primary: #fc7702;
+  --text-dark: #1f2937;
+  --white: #ffffff;
+  --background-light: #f8fafc;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-pill: 999px;
+
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.25s ease;
+
+  --z-navbar: 1000;
+}
+
+/* =========================
+   NAVBAR WRAPPER
+========================= */
 .navbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 15px 5%;
-    background-color: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(12px);
-    position: sticky;
-    top: 0;
-    z-index: var(--z-navbar);
-    box-shadow: 0 4px 20px rgba(252, 119, 2, 0.08);
-    font-family: Outfit, system-ui, sans-serif;
-    gap: 16px;
+  position: sticky;
+  top: 0;
+  z-index: var(--z-navbar);
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 12px 5%;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
 }
 
-/* ================= LOGO ================= */
+/* =========================
+   LOGO
+========================= */
 .logo-container {
-    display: flex;
-    align-items: center;
-    text-decoration: none;
-    outline: none;
-    flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  text-decoration: none;
 }
 
-.logo-container .logo {
-    height: 50px;
-    width: auto;
-    border-radius: var(--radius-sm);
-    outline: none;
-    display: block;
-    transition: transform var(--transition-base);
+.logo {
+  height: 42px;
+  width: auto;
+  border-radius: var(--radius-sm);
+  transition: transform var(--transition-base);
 }
 
 .logo-container:hover .logo {
-    transform: scale(1.05);
+  transform: scale(1.05);
 }
 
-/* ================= DESKTOP MENU ================= */
+/* =========================
+   DESKTOP NAV LINKS
+========================= */
 .navbar-menu {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: center;
-    list-style: none;
-    gap: 30px;
-    flex: 1;
-    margin: 0;
-    padding: 0;
-}
+  display: flex;
+  align-items: center;
+  gap: 26px;
 
-.navbar-menu li {
-    list-style: none;
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
 
 .navbar-menu a,
-.navbar-menu .navbar-contact-link {
-    text-decoration: none;
-    color: var(--text-dark);
-    font-weight: 600;
-    font-size: 1rem;
-    cursor: pointer;
-    position: relative;
-    transition: color var(--transition-base);
+.navbar-contact-link {
+  position: relative;
+  text-decoration: none;
+  color: var(--text-dark);
+
+  font-weight: 600;
+  font-size: 0.95rem;
+
+  transition: color var(--transition-base);
 }
 
 .navbar-menu a:hover,
-.navbar-menu .active {
-    color: var(--primary);
+.navbar-menu a.active {
+  color: var(--primary);
 }
 
-.navbar-menu a::after,
-.navbar-menu .active::after {
-    content: "";
-    position: absolute;
-    width: 0;
-    height: 3px;
-    background-color: var(--primary);
-    bottom: -5px;
-    left: 0;
-    border-radius: 10px;
-    transition: width var(--transition-base) ease;
+/* underline effect */
+.navbar-menu a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+
+  height: 2px;
+  width: 0%;
+  background: var(--primary);
+  border-radius: 10px;
+
+  transition: width var(--transition-base);
 }
 
 .navbar-menu a:hover::after,
-.navbar-menu .active::after {
-    width: 100%;
+.navbar-menu a.active::after {
+  width: 100%;
 }
 
-/* ================= HAMBURGER ================= */
-.hamburger {
-    display: none;
-    flex-direction: column;
-    justify-content: center;
-    gap: 5px;
-    background: none;
-    border: none;
-    cursor: pointer;
-    padding: 8px;
-    border-radius: var(--radius-sm);
-}
-
-.hamburger span {
-    display: block;
-    width: 24px;
-    height: 2px;
-    background: var(--text-dark);
-    border-radius: 2px;
-    transition: transform var(--transition-base), opacity var(--transition-fast);
-}
-
-.hamburger.is-open span:nth-child(1) {
-    transform: translateY(7px) rotate(45deg);
-}
-
-.hamburger.is-open span:nth-child(2) {
-    opacity: 0;
-}
-
-.hamburger.is-open span:nth-child(3) {
-    transform: translateY(-7px) rotate(-45deg);
-}
-
-/* ================= MOBILE MENU OVERLAY ================= */
-.navbar-menu-mobile {
-    display: none;
-    position: fixed;
-    left: 0;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    padding-top: 72px;
-    z-index: calc(var(--z-navbar) - 1);
-    pointer-events: none;
-}
-
-.navbar-menu-mobile.open {
-    display: block;
-    pointer-events: auto;
-    animation: navOverlayFade 0.2s ease;
-}
-
-.navbar-menu-mobile-backdrop {
-    position: absolute;
-    inset: 0;
-    top: 72px;
-    border: none;
-    padding: 0;
-    margin: 0;
-    width: 100%;
-    height: calc(100% - 72px);
-    background: rgba(0, 0, 0, 0.35);
-    cursor: pointer;
-}
-
-.navbar-menu-mobile-inner {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 28px;
-    padding: 40px 24px 48px;
-    margin: 0 auto;
-    max-width: 100%;
-    min-height: calc(100vh - 72px);
-    background: rgba(255, 255, 255, 0.98);
-    backdrop-filter: blur(14px);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08);
-}
-
-.navbar-menu-mobile-inner a {
-    font-size: 1.35rem;
-    font-weight: 700;
-    color: var(--text-dark);
-    text-decoration: none;
-    position: relative;
-}
-
-.navbar-menu-mobile-inner a.active {
-    color: var(--primary);
-}
-
-/* ================= RIGHT SECTION ================= */
+/* =========================
+   RIGHT SIDE ACTIONS
+========================= */
 .navbar-right {
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
+/* =========================
+   CART ICONS
+========================= */
 .navbar-cart {
-    position: relative;
-    cursor: pointer;
-}
-
-.navbar-cart a {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: var(--radius-sm);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .navbar-cart img {
-    width: 26px;
-    transition: transform var(--transition-fast);
+  width: 24px;
+  transition: transform var(--transition-fast);
 }
 
-.navbar-cart:hover img,
-.navbar-cart a:focus-visible img {
-    transform: translateY(-3px);
-}
-
-.dot {
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    background-color: #25D366;
-    border-radius: 50%;
-    top: -2px;
-    right: -2px;
-    border: 2px solid var(--white);
+.navbar-cart:hover img {
+  transform: translateY(-2px);
 }
 
 .cart-item-count {
-    position: absolute;
-    top: -8px;
-    right: -8px;
-    background-color: var(--primary);
-    color: white;
-    font-size: 0.7rem;
-    font-weight: 800;
-    min-width: 18px;
-    height: 18px;
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    padding: 2px;
-    border: 2px solid var(--white);
+  position: absolute;
+  top: -6px;
+  right: -6px;
+
+  min-width: 18px;
+  height: 18px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 11px;
+  font-weight: 700;
+
+  background: var(--primary);
+  color: white;
+
+  border-radius: 50%;
+  border: 2px solid white;
 }
 
+/* =========================
+   LOGIN BUTTON
+========================= */
 .login-btn {
-    background-color: transparent;
-    color: var(--primary);
-    border: 2px solid var(--primary);
-    padding: 10px 24px;
-    border-radius: var(--radius-pill);
-    font-weight: 700;
-    cursor: pointer;
-    transition: background var(--transition-base), color var(--transition-base), box-shadow var(--transition-base);
+  padding: 8px 18px;
+  border-radius: var(--radius-pill);
+
+  border: 2px solid var(--primary);
+  background: transparent;
+
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.9rem;
+
+  cursor: pointer;
+  transition: all var(--transition-base);
 }
 
 .login-btn:hover {
-    background-color: var(--primary);
-    color: white;
-    box-shadow: 0 4px 15px rgba(252, 119, 2, 0.3);
+  background: var(--primary);
+  color: white;
 }
 
-/* ================= PROFILE DROPDOWN ================= */
+/* =========================
+   HAMBURGER
+========================= */
+.hamburger {
+  display: none;
+
+  flex-direction: column;
+  gap: 5px;
+
+  border: none;
+  background: transparent;
+  cursor: pointer;
+
+  padding: 6px;
+}
+
+.hamburger span {
+  width: 22px;
+  height: 2px;
+  background: var(--text-dark);
+  border-radius: 2px;
+  transition: 0.2s ease;
+}
+
+.hamburger.is-open span:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+
+.hamburger.is-open span:nth-child(2) {
+  opacity: 0;
+}
+
+.hamburger.is-open span:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+/* =========================
+   PROFILE DROPDOWN
+========================= */
 .navbar-profile {
-    position: relative;
-    cursor: pointer;
-    border-radius: 50%;
-    outline: none;
+  position: relative;
+  cursor: pointer;
 }
 
-.navbar-profile:focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 4px;
-}
-
-.navbar-profile > img {
-    width: 35px;
-    height: 35px;
-    border-radius: 50%;
-    border: 2px solid var(--accent);
-    display: block;
+.navbar-profile img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
 }
 
 .nav-profile-dropdown {
-    position: absolute;
-    display: none;
-    right: 0;
-    top: 45px;
-    background-color: var(--white);
-    list-style: none;
-    padding: 15px;
-    border-radius: 12px;
-    width: 160px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-    border: 1px solid var(--background-light);
+  position: absolute;
+  top: 45px;
+  right: 0;
+
+  width: 170px;
+  padding: 12px;
+
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+
+  display: none;
 }
 
-.navbar-profile:hover .nav-profile-dropdown,
-.navbar-profile:focus-within .nav-profile-dropdown {
-    display: block;
-    animation: navOverlayFade 0.3s ease;
+.navbar-profile:hover .nav-profile-dropdown {
+  display: block;
 }
 
 .nav-profile-dropdown li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 8px;
+  border-radius: 8px;
+
+  cursor: pointer;
+}
+
+.nav-profile-dropdown li:hover {
+  background: var(--background-light);
+}
+
+/* =========================
+   MOBILE MENU
+========================= */
+.navbar-menu-mobile {
+  display: none;
+}
+
+.navbar-menu-mobile.open {
+  display: block;
+}
+
+/* overlay */
+.navbar-menu-mobile-backdrop {
+  position: fixed;
+  inset: 0;
+
+  background: rgba(0,0,0,0.4);
+  border: none;
+}
+
+/* drawer */
+.navbar-menu-mobile-inner {
+  position: fixed;
+  top: 0;
+  right: 0;
+
+  width: 75%;
+  height: 100vh;
+
+  background: white;
+  padding: 90px 24px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+
+  box-shadow: -10px 0 30px rgba(0,0,0,0.12);
+}
+
+.navbar-menu-mobile-inner a {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.navbar-menu-mobile-inner a.active {
+  color: var(--primary);
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+@media (max-width: 900px) {
+  .navbar-menu {
+    display: none;
+  }
+
+  .hamburger {
     display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px;
-    transition: background var(--transition-fast);
-    border-radius: 8px;
+  }
 }
 
-.nav-profile-dropdown li:hover,
-.nav-profile-dropdown li:focus-visible {
-    background-color: var(--background-light);
-    outline: none;
-}
+@media (max-width: 600px) {
+  .navbar {
+    padding: 10px 4%;
+  }
 
-.nav-profile-dropdown li img {
-    width: 20px;
-}
+  .logo {
+    height: 36px;
+  }
 
-.nav-profile-dropdown li p {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--text-dark);
-    margin: 0;
-}
+  .navbar-right {
+    gap: 10px;
+  }
 
-.nav-profile-dropdown hr {
-    border: none;
-    height: 1px;
-    background-color: #eee;
-    margin: 5px 0;
-}
-
-@keyframes navOverlayFade {
-    from {
-        opacity: 0;
-        transform: translateY(10px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-/* ================= MOBILE ================= */
-@media (max-width: 768px) {
-    .navbar {
-        padding: 12px 4%;
-    }
-
-    .navbar-menu {
-        display: none;
-    }
-
-    .hamburger {
-        display: flex;
-    }
-
-    .navbar-right {
-        gap: 12px;
-    }
-
-    .logo-container .logo {
-        height: 40px;
-    }
-
-    .login-btn {
-        padding: 8px 14px;
-        font-size: 0.85rem;
-    }
+  .login-btn {
+    padding: 6px 14px;
+    font-size: 0.8rem;
+  }
 }
