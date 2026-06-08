@@ -1,0 +1,25 @@
+# Dependency directories
+node_modules/
+jspm_packages/
+
+# Local configuration and secrets
+.env
+.env.local
+.env.production
+.env.*
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Uploads (Keep the folder, ignore the actual image files)
+uploads/*
+!uploads/.gitkeep
+
+# Editor and OS files
+.DS_Store
+.vscode/
+dist/
+
+script.js
