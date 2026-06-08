@@ -21,3 +21,5 @@ uploads/*
 .DS_Store
 .vscode/
 dist/
+
+script.js
