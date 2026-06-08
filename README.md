@@ -4,19 +4,31 @@ A full-stack MERN food delivery platform consisting of a customer-facing web app
 
 The platform enables customers to browse menus, place orders, apply coupons, manage profiles, and submit reviews, while administrators can manage menus, orders, users, delivery settings, and business operations through a dedicated dashboard.
 
-## Highlights
+---
+
+## 🎥 Project Demo
+
+> **Watch the complete project walkthrough showcasing customer ordering, authentication, coupon management, admin dashboard, order processing, and delivery management.**
+
+🔗 **Demo Video:**
+https://drive.google.com/drive/folders/1y3r1X4mXD9VurpBAS2xos7lr6FeBgcVY?usp=sharing
+
+---
+
+## 🚀 Highlights
 
 * Full-stack MERN architecture
 * Customer and Admin portals
-* JWT-based authentication
+* JWT-based authentication and authorization
 * OTP verification and password recovery
 * Coupon and billing management
 * Area-based delivery controls
 * Order tracking and management
-* Customer reviews and feedback
+* Customer reviews and feedback system
 * Admin analytics dashboard
+* RESTful API architecture
 
-## Architecture
+## 🏗️ Architecture
 
 ```text
 food-delivery-system/
@@ -25,7 +37,7 @@ food-delivery-system/
 └── admin-frontend/   # Admin Dashboard
 ```
 
-## Features
+## ✨ Features
 
 ### Customer Features
 
@@ -52,7 +64,7 @@ food-delivery-system/
 * Delivery area management
 * Announcement and configuration controls
 
-## Tech Stack
+## 🛠️ Tech Stack
 
 | Layer           | Technologies                                |
 | --------------- | ------------------------------------------- |
@@ -64,7 +76,7 @@ food-delivery-system/
 | Communication   | Nodemailer                                  |
 | API Client      | Axios                                       |
 
-## Getting Started
+## ⚙️ Getting Started
 
 ### Backend
 
@@ -90,7 +102,7 @@ npm install
 npm run dev
 ```
 
-## Environment Variables
+## 🔐 Environment Variables
 
 ### Backend
 
@@ -116,17 +128,7 @@ VITE_CLOUDINARY_CLOUD_NAME=
 VITE_CLOUDINARY_UPLOAD_PRESET=
 ```
 
-## Screenshots
-
-### Customer Application
-
-Add screenshots here.
-
-### Admin Dashboard
-
-Add screenshots here.
-
-## Key Learnings
+## 📚 Key Learnings
 
 * Designing scalable REST APIs
 * JWT authentication and authorization
@@ -136,15 +138,10 @@ Add screenshots here.
 * Order lifecycle management
 * Multi-application MERN architecture
 
-## Future Improvements
+## 🔮 Future Improvements
 
 * Docker support
 * Automated testing
 * API documentation
-* CI/CD pipelines
-* Real-time order tracking
 * Payment gateway integration
 
-## License
-
-This project is provided as-is.
