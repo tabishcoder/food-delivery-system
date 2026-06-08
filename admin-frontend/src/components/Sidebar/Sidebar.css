@@ -1,0 +1,161 @@
+.sidebar {
+  width: 240px;
+  flex-shrink: 0;
+
+  /* FIX: proper height handling */
+  height: calc(100vh - 57px);
+
+  background-color: #ffffff;
+  border-right: 1px solid #e2e8f0;
+
+  padding: 16px 0;
+
+  display: flex;
+  flex-direction: column;
+
+  /* CRITICAL FIX: scrolling */
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  transition: transform 0.25s ease;
+}
+
+/* Optional clean scrollbar */
+.sidebar::-webkit-scrollbar {
+  width: 4px;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 10px;
+}
+
+/* NAV CONTAINER */
+.sidebar-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  padding: 0 12px;
+}
+
+/* NAV ITEM */
+.sidebar-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+
+  padding: 12px 14px;
+  min-height: 48px;
+
+  text-decoration: none;
+
+  color: #475569;
+  font-weight: 600;
+  font-size: 0.95rem;
+
+  border-radius: 10px;
+
+  transition: all 0.15s ease;
+
+  border: 1px solid transparent;
+  box-sizing: border-box;
+}
+
+.sidebar-option img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+
+  filter: grayscale(1);
+  opacity: 0.85;
+
+  transition: all 0.15s ease;
+}
+
+.sidebar-option p {
+  margin: 0;
+}
+
+/* HOVER */
+.sidebar-option:hover {
+  background-color: #f8fafc;
+  color: #fc7702;
+}
+
+/* ACTIVE STATE */
+.sidebar-option.active {
+  background-color: #fff7ed;
+  color: #c2410c;
+  border-color: rgba(252, 119, 2, 0.35);
+}
+
+.sidebar-option.active img {
+  filter: grayscale(0);
+  opacity: 1;
+}
+
+/* BACKDROP (MOBILE) */
+.sidebar-backdrop {
+  display: none;
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+
+/* Medium screens */
+@media (max-width: 1100px) {
+  .sidebar {
+    width: 200px;
+  }
+
+  .sidebar-option {
+    font-size: 0.88rem;
+    padding: 10px 12px;
+  }
+}
+
+/* =========================
+   MOBILE DRAWER FIX
+========================= */
+@media (max-width: 900px) {
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.4);
+    z-index: 1150;
+    cursor: pointer;
+  }
+
+  .sidebar {
+    position: fixed;
+    left: 0;
+    top: 57px;
+    bottom: 0;
+
+    width: min(300px, 88vw);
+
+    height: auto; /* override desktop height */
+
+    transform: translateX(-100%);
+    z-index: 1200;
+
+    box-shadow: 8px 0 32px rgba(0, 0, 0, 0.12);
+
+    padding: 12px 0;
+
+    /* CRITICAL FIX */
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sidebar.sidebar--open {
+    transform: translateX(0);
+  }
+
+  .sidebar-options {
+    padding: 0 12px;
+  }
+}

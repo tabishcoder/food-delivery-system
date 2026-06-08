@@ -1,0 +1,219 @@
+.handle-categories {
+  margin-top: 28px;
+  margin-bottom: max(32px, env(safe-area-inset-bottom, 0px));
+  padding: 20px;
+  background: var(--admin-surface);
+  border: 1px solid var(--admin-border);
+  border-radius: var(--admin-radius);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  max-width: 100%;
+}
+
+.handle-categories__title {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--admin-text);
+}
+
+.handle-categories__lede {
+  margin: 0 0 18px;
+  font-size: 0.9rem;
+  color: var(--admin-muted);
+  line-height: 1.5;
+  max-width: 48ch;
+}
+
+.handle-categories__add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+  align-items: stretch;
+}
+
+.handle-categories__input {
+  flex: 1 1 200px;
+  min-height: var(--admin-touch-min);
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 2px solid var(--admin-border);
+  font-family: inherit;
+  font-size: 0.95rem;
+  background: var(--admin-bg);
+  color: var(--admin-text);
+}
+
+.handle-categories__input:focus {
+  outline: none;
+  border-color: var(--admin-focus);
+  box-shadow: 0 0 0 3px rgba(252, 119, 2, 0.2);
+}
+
+.handle-categories__input:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.handle-categories__btn {
+  min-height: var(--admin-touch-min);
+  padding: 0 18px;
+  border: none;
+  border-radius: 10px;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: filter 0.15s ease, opacity 0.15s ease;
+}
+
+.handle-categories__btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.handle-categories__btn--primary {
+  background: var(--admin-primary);
+  color: #fff;
+}
+
+.handle-categories__btn--primary:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.handle-categories__btn--ghost {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.handle-categories__btn--ghost:hover:not(:disabled) {
+  background: #e2e8f0;
+}
+
+.handle-categories__btn--danger {
+  background: #dc2626;
+  color: #fff;
+}
+
+.handle-categories__btn--danger:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.handle-categories__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.handle-categories__skeleton-row {
+  height: 52px;
+  border-radius: 10px;
+  background: linear-gradient(
+    90deg,
+    #e2e8f0 0%,
+    #f8fafc 50%,
+    #e2e8f0 100%
+  );
+  background-size: 200% 100%;
+  animation: hc-shimmer 1.1s ease-in-out infinite;
+}
+
+@keyframes hc-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.handle-categories__empty {
+  padding: 28px 16px;
+  text-align: center;
+  background: var(--admin-bg);
+  border: 2px dashed var(--admin-border);
+  border-radius: var(--admin-radius);
+}
+
+.handle-categories__empty-title {
+  font-weight: 700;
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.handle-categories__empty-text {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--admin-muted);
+}
+
+.handle-categories__list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.handle-categories__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--admin-bg);
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  font-size: 0.95rem;
+}
+
+.handle-categories__name {
+  font-weight: 600;
+  color: var(--admin-text);
+  word-break: break-word;
+  flex: 1 1 140px;
+}
+
+.handle-categories__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.handle-categories__edit {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.handle-categories__edit .handle-categories__input {
+  width: 100%;
+}
+
+.handle-categories__edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.handle-categories .visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .handle-categories__skeleton-row {
+    animation: none;
+    background: #e2e8f0;
+  }
+}

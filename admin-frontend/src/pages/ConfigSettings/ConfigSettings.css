@@ -1,0 +1,176 @@
+/* ================= CONFIG CONTAINER ================= */
+.config-settings {
+    background-color: #ffffff;
+    padding: 30px;
+    border-radius: 20px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    font-family: 'Inter', sans-serif;
+    color: #2b2b2b;
+}
+
+.config-settings h2 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    margin-bottom: 30px;
+    text-align: center;
+    color: #fc7702;
+    /* Primary Orange */
+}
+
+/* ================= SECTION STYLING ================= */
+.config-settings .section {
+    background-color: #fcfcfc;
+    border: 1px solid #f0f0f0;
+    padding: 25px;
+    border-radius: 16px;
+    margin-bottom: 30px;
+    transition: box-shadow 0.3s ease;
+}
+
+.config-settings .section:hover {
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.03);
+}
+
+.config-settings h3 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #f0f0f0;
+    color: #444;
+}
+
+.section-hint {
+    font-size: 0.88rem;
+    color: #666;
+    line-height: 1.45;
+    margin: -8px 0 16px;
+}
+
+/* ================= FORM CONTROLS ================= */
+.config-settings label {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 15px;
+    color: #555;
+}
+
+.config-settings input[type="text"],
+.config-settings input[type="number"] {
+    width: 100%;
+    margin-top: 8px;
+    padding: 12px 15px;
+    border: 2px solid #eee;
+    border-radius: 10px;
+    font-size: 1rem;
+    transition: all 0.2s ease;
+    box-sizing: border-box;
+}
+
+.config-settings input:focus {
+    border-color: #fc7702;
+    outline: none;
+    background-color: #fff;
+}
+
+/* Checkbox Styling */
+.config-settings input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    margin-left: 10px;
+    vertical-align: middle;
+    cursor: pointer;
+    accent-color: #fc7702;
+}
+
+/* ================= BUTTONS ================= */
+.config-settings button {
+    width: 100%;
+    padding: 14px;
+    background-color: #fc7702;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    margin-top: 10px;
+}
+
+.config-settings button:hover:not(:disabled) {
+    background-color: #2b2b2b;
+    transform: translateY(-2px);
+}
+
+.config-settings button:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+}
+
+/* ================= AREA CARDS ================= */
+.area-card {
+    background-color: white;
+    border: 1px solid #eee;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 15px;
+    position: relative;
+}
+
+.area-card h4 {
+    margin: 0 0 10px 0;
+    color: #fc7702;
+    font-size: 1.1rem;
+}
+
+.area-card p {
+    margin: 5px 0;
+    font-size: 0.85rem;
+    color: #666;
+    display: flex;
+    justify-content: space-between;
+}
+
+.area-card p::after {
+    content: "";
+    flex: 1;
+    border-bottom: 1px dotted #ddd;
+    margin: 0 10px;
+    order: 1;
+}
+
+/* Buttons inside card */
+.area-card button {
+    width: auto;
+    margin-right: 10px;
+    padding: 8px 15px;
+    font-size: 0.85rem;
+    display: inline-block;
+}
+
+.area-card button:last-of-type {
+    background-color: #e74c3c;
+    /* Red for delete */
+}
+
+/* ================= RESPONSIVENESS ================= */
+@media (max-width: 600px) {
+    .config-settings {
+        margin: 10px;
+        padding: 15px;
+    }
+
+    .config-settings .section {
+        padding: 15px;
+    }
+
+    .area-card p {
+        flex-direction: column;
+    }
+
+    .area-card p::after {
+        display: none;
+    }
+}
