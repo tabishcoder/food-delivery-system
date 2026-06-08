@@ -1,0 +1,188 @@
+/* ================= OVERLAY ================= */
+.auth-popup {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.6);
+    /* Darker backdrop for focus */
+    backdrop-filter: blur(8px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+    padding: 20px;
+}
+
+/* ================= MODAL CONTAINER ================= */
+.auth-popup-container {
+    background-color: var(--white);
+    width: 100%;
+    max-width: 450px;
+    padding: 40px;
+    border-radius: 28px;
+    position: relative;
+    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.2);
+    animation: authPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+@keyframes authPop {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ================= CLOSE BUTTON ================= */
+.close-btn {
+    position: absolute;
+    top: 20px;
+    right: 25px;
+    font-size: 28px;
+    color: var(--text-medium);
+    cursor: pointer;
+    line-height: 1;
+    transition: color 0.2s;
+}
+
+.close-btn:hover {
+    color: var(--primary);
+}
+
+/* ================= FORM CONTENT ================= */
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.auth-form h2,
+.auth-form h3 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: var(--text-dark);
+    margin-bottom: 10px;
+    text-align: center;
+}
+
+.auth-form p {
+    text-align: center;
+    color: var(--text-medium);
+    font-size: 0.95rem;
+    margin-bottom: 10px;
+}
+
+/* Inputs & Selects */
+.auth-form input,
+.auth-form select {
+    width: 100%;
+    padding: 14px 18px;
+    border: 2px solid var(--background-light);
+    border-radius: 14px;
+    font-size: 1rem;
+    outline: none;
+    background-color: #fafafa;
+    transition: all 0.3s ease;
+    box-sizing: border-box;
+}
+
+.auth-form input:focus,
+.auth-form select:focus {
+    border-color: var(--primary);
+    background-color: var(--white);
+    box-shadow: 0 0 0 4px rgba(252, 119, 2, 0.1);
+}
+
+/* Buttons */
+.auth-form button {
+    width: 100%;
+    padding: 15px;
+    background-color: var(--primary);
+    color: var(--white);
+    border: none;
+    border-radius: 14px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 10px;
+}
+
+.auth-form button:hover {
+    background-color: var(--primary-dark);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-primary);
+}
+
+.auth-form button.secondary {
+    background-color: transparent;
+    color: var(--text-medium);
+    border: 1px solid #ddd;
+    margin-top: 0;
+}
+
+.auth-form button.secondary:hover {
+    background-color: #f5f5f5;
+    box-shadow: none;
+}
+
+/* ================= LINKS ================= */
+.auth-link {
+    text-align: center;
+    font-size: 0.9rem;
+    color: var(--text-medium);
+    margin-top: 5px;
+}
+
+.auth-link span {
+    color: var(--primary);
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.auth-link span:hover {
+    color: var(--primary-light);
+}
+
+/* ================= MOBILE OPTIMIZATION ================= */
+@media (max-width: 500px) {
+    .auth-popup {
+        padding: 0;
+        align-items: flex-end;
+        /* Pop from bottom on mobile */
+    }
+
+    .auth-popup-container {
+        max-width: 100%;
+        border-radius: 30px 30px 0 0;
+        padding: 30px 20px 40px;
+        animation: slideUp 0.4s ease-out;
+    }
+
+    @keyframes slideUp {
+        from {
+            transform: translateY(100%);
+        }
+
+        to {
+            transform: translateY(0);
+        }
+    }
+
+    .auth-form h2 {
+        font-size: 1.5rem;
+    }
+
+    .auth-form input,
+    .auth-form select {
+        padding: 12px 15px;
+    }
+}

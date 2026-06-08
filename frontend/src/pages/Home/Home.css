@@ -1,0 +1,141 @@
+/* WhatsApp Floating Button */
+.whatsapp-float {
+    position: fixed;
+    width: 60px;
+    height: 60px;
+    bottom: 30px;
+    right: 30px;
+    background-color: #25d366;
+    color: #FFF;
+    border-radius: 50px;
+    text-align: center;
+    font-size: 30px;
+    box-shadow: 2px 2px 10px rgba(0, 0, 0, 0.2);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+    text-decoration: none;
+    animation: pulse 2s infinite;
+}
+
+.whatsapp-icon {
+    width: 35px;
+    height: 35px;
+}
+
+.whatsapp-float:hover {
+    background-color: #128c7e;
+    transform: scale(1.1);
+    box-shadow: 2px 5px 15px rgba(0, 0, 0, 0.3);
+}
+
+/* Tooltip (Optional) */
+.whatsapp-float .tooltip {
+    visibility: hidden;
+    width: 100px;
+    background-color: #333;
+    color: #fff;
+    text-align: center;
+    border-radius: 6px;
+    padding: 5px;
+    position: absolute;
+    z-index: 1;
+    right: 110%;
+    /* Position to the left of the button */
+    font-size: 14px;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.whatsapp-float:hover .tooltip {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* Subtle Pulse Animation */
+@keyframes pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.5);
+    }
+
+    70% {
+        box-shadow: 0 0 0 15px rgba(37, 211, 102, 0);
+    }
+
+    100% {
+        box-shadow: 0 0 0 0 rgba(37, 211, 102, 0);
+    }
+}
+
+/* Hide on very small mobile screens if needed */
+@media screen and (max-width: 480px) {
+    .whatsapp-float {
+        width: 50px;
+        height: 50px;
+        bottom: 20px;
+        right: 20px;
+    }
+
+    .whatsapp-icon {
+        width: 28px;
+        height: 28px;
+    }
+}
+
+/* Lunch / Dinner toggle */
+.home-meal-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 10px 0;
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.home-meal-tab {
+    padding: 14px 22px;
+    border-radius: 14px;
+    border: 2px solid #fc7702;
+    background: #fff;
+    font-weight: 800;
+    cursor: pointer;
+    color: #fc7702;
+    min-width: 180px;
+}
+
+.home-meal-tab.active {
+    background: #fc7702;
+    border-color: #fc7702;
+    color: #fff;
+}
+
+@media (max-width: 540px) {
+    .home-meal-tabs {
+        padding: 12px 12px 0;
+        gap: 10px;
+    }
+
+    .home-meal-tab {
+        flex: 1;
+        min-width: 0;
+        padding: 14px 12px;
+    }
+}
+
+/* Single menu box (Dinner/Lunch swaps inside) */
+.home-menu-box {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 10px 10px 18px;
+}
+
+.meal-pane.is-hidden {
+    display: none;
+}
+
+/* Avoid “full-screen” feel inside the single box */
+.home-menu-box .current-dinner {
+    min-height: auto;
+}

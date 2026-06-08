@@ -1,0 +1,268 @@
+/* =========================================
+   PREMIUM HERO SECTION
+========================================= */
+
+.hero-section {
+    position: relative;
+    overflow: hidden;
+    padding: 100px 20px;
+    background:
+        radial-gradient(circle at top left, rgba(255, 255, 255, 0.35), transparent 35%),
+        radial-gradient(circle at bottom right, rgba(255, 220, 180, 0.35), transparent 30%),
+        linear-gradient(135deg, #fff8f1 0%, #ffd4ad 45%, #fc7702 100%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: "Inter", sans-serif;
+}
+
+/* Floating Decorations */
+.hero-decor-circle,
+.hero-decor-circle2 {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(2px);
+    opacity: 0.25;
+    animation: float 8s ease-in-out infinite;
+}
+
+.hero-decor-circle {
+    width: 260px;
+    height: 260px;
+    top: -80px;
+    left: -80px;
+    background: linear-gradient(135deg, #ffffff, #ffd6b0);
+}
+
+.hero-decor-circle2 {
+    width: 220px;
+    height: 220px;
+    right: -70px;
+    bottom: -70px;
+    background: linear-gradient(135deg, #ffb25b, #fc7702);
+    animation-delay: 2s;
+}
+
+@keyframes float {
+    0%, 100% {
+        transform: translateY(0px) rotate(0deg);
+    }
+    50% {
+        transform: translateY(-18px) rotate(8deg);
+    }
+}
+
+/* Main Card */
+.hero-content {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 720px;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 36px;
+    padding: 60px 50px;
+    box-shadow:
+        0 30px 80px rgba(252, 119, 2, 0.25),
+        0 10px 30px rgba(0, 0, 0, 0.08);
+    animation: fadeInUp 0.9s ease;
+}
+
+/* Welcome Badge */
+.welcome-text {
+    display: inline-block;
+    padding: 10px 22px;
+    background: linear-gradient(135deg, #fff4e8, #ffe3c2);
+    color: #fc7702;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+    margin-bottom: 22px;
+    text-transform: uppercase;
+}
+
+/* Brand Name */
+.brand-name {
+    font-size: clamp(3.4rem, 7vw, 5.6rem);
+    line-height: 1;
+    font-weight: 900;
+    color: #1e1e1e;
+    margin-bottom: 24px;
+    letter-spacing: -2px;
+}
+
+.brand-name span {
+    display: block;
+    background: linear-gradient(135deg, #fc7702, #ff9f43);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Subtitle */
+.hero-subtitle {
+    font-size: 1.25rem;
+    line-height: 1.8;
+    color: #4b5563;
+    max-width: 580px;
+    margin: 0 auto 40px;
+}
+
+.hero-subtitle strong {
+    color: #fc7702;
+    font-weight: 800;
+}
+
+/* Buttons */
+.hero-buttons {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    margin-bottom: 34px;
+}
+
+.btn-primary,
+.btn-outline {
+    width: 100%;
+    padding: 22px 30px;
+    border-radius: 22px;
+    font-size: 1.15rem;
+    font-weight: 800;
+    cursor: pointer;
+    border: none;
+    transition: all 0.35s ease;
+    letter-spacing: 0.3px;
+}
+
+/* Main CTA */
+.btn-primary {
+    background: linear-gradient(135deg, #fc7702, #ff9f43);
+    color: #fff;
+    box-shadow: 0 14px 30px rgba(252, 119, 2, 0.35);
+}
+
+.btn-primary:hover:not(:disabled) {
+    transform: translateY(-4px) scale(1.02);
+    box-shadow: 0 20px 45px rgba(252, 119, 2, 0.45);
+}
+
+/* Secondary Buttons */
+.btn-outline {
+    background: #fff;
+    color: #fc7702;
+    border: 2px solid #ffd0a1;
+    box-shadow: 0 8px 22px rgba(252, 119, 2, 0.08);
+}
+
+.btn-outline:hover:not(:disabled) {
+    background: #fff8f1;
+    border-color: #fc7702;
+    transform: translateY(-3px);
+}
+
+/* Disabled State */
+.hero-buttons button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none !important;
+    box-shadow: none !important;
+}
+
+/* Disabled Message */
+.hero-ordering-hint {
+    margin: -10px auto 28px;
+    padding: 14px 20px;
+    max-width: 520px;
+    background: #fff7ed;
+    color: #c2410c;
+    border: 1px solid #fdba74;
+    border-radius: 16px;
+    font-weight: 600;
+}
+
+/* WhatsApp Card */
+.wa-section {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 14px 24px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #ecfff3, #d8ffe8);
+    border: 1.5px solid rgba(37, 211, 102, 0.25);
+    text-decoration: none;
+    transition: all 0.3s ease;
+    max-width: 420px;
+    margin: 0 auto;
+}
+
+.wa-section:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 15px 35px rgba(37, 211, 102, 0.22);
+}
+
+.wa-text {
+    font-size: 0.82rem;
+    color: #166534;
+    font-weight: 700;
+}
+
+.wa-number {
+    font-size: 1rem;
+    font-weight: 900;
+    color: #128c7e;
+    letter-spacing: 0.4px;
+}
+
+/* Animation */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(35px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Tablet */
+@media (min-width: 768px) {
+    .hero-buttons {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+    .hero-content {
+        padding: 45px 28px;
+        border-radius: 28px;
+    }
+
+    .hero-subtitle {
+        font-size: 1.05rem;
+    }
+
+    .btn-primary,
+    .btn-outline {
+        padding: 18px 22px;
+        font-size: 1rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .hero-section {
+        padding: 70px 16px;
+    }
+
+    .brand-name {
+        font-size: 3rem;
+    }
+
+    .wa-number {
+        font-size: 0.95rem;
+    }
+}

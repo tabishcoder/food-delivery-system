@@ -1,0 +1,126 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap');
+
+* {
+  padding: 0;
+  margin: 0;
+  box-sizing: border-box;
+  font-family: Outfit, system-ui, sans-serif;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100vh;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+@keyframes fadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Design tokens — single source of truth */
+:root {
+  /* Brand */
+  --primary: #FC7702;
+  --primary-light: #FFB85F;
+  --primary-dark: #e06600;
+  --primary-mid: #ff8a1a;
+  --accent: #FFD9A6;
+  --star-rating: #ffc107;
+
+  /* Semantic */
+  --success: #128C7E;
+  --success-bright: #10b981;
+  --danger: #E53E3E;
+  --error: #ef4444;
+  --warning: #FF9800;
+  --info: #2563EB;
+
+  /* Text */
+  --text-dark: #2B2B2B;
+  --text-medium: #5f5f5f;
+  --text-muted: #9ca3af;
+  --muted: #6b7280;
+
+  /* Surfaces */
+  --background-light: #FFF7F0;
+  --white: #FFFFFF;
+  --bg-page: #FFF7F0;
+  --bg-card: #ffffff;
+  --bg-input: #fafafa;
+  --card-bg: #ffffff;
+  --surface: #f8fafc;
+
+  /* MyOrders / shared */
+  --bg: var(--bg-page);
+  --card: var(--bg-card);
+  --accent-600: var(--primary-mid);
+  --glass: rgba(255, 255, 255, 0.75);
+  --shadow: 0 8px 30px rgba(2, 6, 23, 0.06);
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 8px 30px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.12);
+  --shadow-primary: 0 8px 24px rgba(252, 119, 2, 0.25);
+  --shadow-card: rgba(0, 0, 0, 0.08);
+
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-pill: 999px;
+  --radius: 14px;
+  --gap: 18px;
+
+  /* Footer (on dark bg) */
+  --bg-dark: #1a1a1a;
+  --text-main: #ffffff;
+  --on-dark-muted: #bbbbbb;
+  --transition: all 0.3s ease;
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-base: 250ms ease;
+  --transition-slow: 400ms ease;
+
+  /* Borders */
+  --border-light: rgba(252, 119, 2, 0.12);
+
+  /* Z-index */
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-navbar: 1000;
+  --z-modal: 2000;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,485 @@
+/* =========================
+   ROOT / BASE RESET
+========================= */
+* {
+  box-sizing: border-box;
+}
+
+:root {
+  --primary: #fc7702;
+  --text-dark: #1f2937;
+  --white: #ffffff;
+  --background-light: #f8fafc;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-pill: 999px;
+
+  --transition-fast: 0.15s ease;
+  --transition-base: 0.25s ease;
+
+  --z-navbar: 1000;
+}
+
+/* =========================
+   NAVBAR WRAPPER
+========================= */
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-navbar);
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 12px 5%;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+}
+
+/* =========================
+   LOGO
+========================= */
+.logo-container {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  text-decoration: none;
+}
+
+.logo {
+  height: 42px;
+  width: auto;
+  border-radius: var(--radius-sm);
+  transition: transform var(--transition-base);
+}
+
+.logo-container:hover .logo {
+  transform: scale(1.05);
+}
+
+/* =========================
+   DESKTOP NAV LINKS
+========================= */
+.navbar-menu {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.navbar-menu a,
+.navbar-contact-link {
+  position: relative;
+  text-decoration: none;
+  color: var(--text-dark);
+
+  font-weight: 600;
+  font-size: 0.95rem;
+
+  transition: color var(--transition-base);
+}
+
+.navbar-menu a:hover,
+.navbar-menu a.active {
+  color: var(--primary);
+}
+
+/* underline effect */
+.navbar-menu a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+
+  height: 2px;
+  width: 0%;
+  background: var(--primary);
+  border-radius: 10px;
+
+  transition: width var(--transition-base);
+}
+
+.navbar-menu a:hover::after,
+.navbar-menu a.active::after {
+  width: 100%;
+}
+
+/* =========================
+   RIGHT SIDE ACTIONS
+========================= */
+.navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* =========================
+   CART ICONS
+========================= */
+.navbar-cart {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.navbar-cart img {
+  width: 24px;
+  transition: transform var(--transition-fast);
+}
+
+.navbar-cart:hover img {
+  transform: translateY(-2px);
+}
+
+.cart-item-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+
+  min-width: 18px;
+  height: 18px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  font-size: 11px;
+  font-weight: 700;
+
+  background: var(--primary);
+  color: white;
+
+  border-radius: 50%;
+  border: 2px solid white;
+}
+
+/* =========================
+   LOGIN BUTTON
+========================= */
+.login-btn {
+  padding: 8px 18px;
+  border-radius: var(--radius-pill);
+
+  border: 2px solid var(--primary);
+  background: transparent;
+
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 0.9rem;
+
+  cursor: pointer;
+  transition: all var(--transition-base);
+}
+
+.login-btn:hover {
+  background: var(--primary);
+  color: white;
+}
+
+/* =========================
+   HAMBURGER
+========================= */
+.hamburger {
+  display: none;
+
+  flex-direction: column;
+  gap: 5px;
+
+  border: none;
+  background: transparent;
+  cursor: pointer;
+
+  padding: 6px;
+}
+
+.hamburger span {
+  width: 22px;
+  height: 2px;
+  background: var(--text-dark);
+  border-radius: 2px;
+  transition: 0.2s ease;
+}
+
+.hamburger.is-open span:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+
+.hamburger.is-open span:nth-child(2) {
+  opacity: 0;
+}
+
+.hamburger.is-open span:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+/* =========================
+   PROFILE DROPDOWN
+========================= */
+.navbar-profile {
+  position: relative;
+  cursor: pointer;
+}
+
+.navbar-profile img {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+
+.nav-profile-dropdown {
+  position: absolute;
+  top: 45px;
+  right: 0;
+
+  width: 170px;
+  padding: 12px;
+
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+
+  display: none;
+}
+
+.navbar-profile:hover .nav-profile-dropdown {
+  display: block;
+}
+
+.nav-profile-dropdown li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  padding: 8px;
+  border-radius: 8px;
+
+  cursor: pointer;
+}
+
+.nav-profile-dropdown li:hover {
+  background: var(--background-light);
+}
+
+/* =========================
+   MOBILE MENU
+========================= */
+.navbar-menu-mobile {
+  display: none;
+}
+
+.navbar-menu-mobile.open {
+  display: block;
+}
+
+/* overlay */
+.navbar-menu-mobile-backdrop {
+  position: fixed;
+  inset: 0;
+
+  background: rgba(0,0,0,0.4);
+  border: none;
+}
+
+/* drawer */
+.navbar-menu-mobile-inner {
+  position: fixed;
+  top: 0;
+  right: 0;
+
+  width: 75%;
+  height: 100vh;
+
+  background: white;
+  padding: 90px 24px;
+
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+
+  box-shadow: -10px 0 30px rgba(0,0,0,0.12);
+}
+
+.navbar-menu-mobile-inner a {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text-dark);
+}
+
+.navbar-menu-mobile-inner a.active {
+  color: var(--primary);
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+@media (max-width: 900px) {
+  .navbar-menu {
+    display: none;
+  }
+
+  .hamburger {
+    display: flex;
+  }
+}
+
+@media (max-width: 600px) {
+  .navbar {
+    padding: 10px 4%;
+  }
+
+  .logo {
+    height: 36px;
+  }
+
+  .navbar-right {
+    gap: 10px;
+  }
+
+  .login-btn {
+    padding: 6px 14px;
+    font-size: 0.8rem;
+  }
+}
+
+/* ==========================================
+   NAVBAR ICONS WITH LABELS
+========================================== */
+
+.navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.navbar-icon-item,
+.navbar-profile {
+  position: relative;
+}
+
+.navbar-icon-item a,
+.navbar-profile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.navbar-icon-item img,
+.navbar-profile > img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  transition: transform 0.3s ease;
+}
+
+.navbar-icon-item:hover img,
+.navbar-profile:hover > img {
+  transform: translateY(-3px) scale(1.08);
+}
+
+.navbar-icon-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #4b5563;
+  line-height: 1;
+  transition: color 0.3s ease;
+  user-select: none;
+}
+
+.navbar-icon-item:hover .navbar-icon-label,
+.navbar-profile:hover .navbar-icon-label {
+  color: var(--primary);
+}
+
+/* ==========================================
+ CART BADGE
+========================================== */
+
+.navbar-cart {
+  position: relative;
+}
+
+.cart-item-count {
+  position: absolute;
+  top: -6px;
+  right: 6px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(239, 68, 68, 0.35);
+  z-index: 10;
+}
+
+/* ==========================================
+ PROFILE DROPDOWN FIX
+========================================== */
+
+.navbar-profile {
+  position: relative;
+}
+
+.nav-profile-dropdown {
+  position: absolute;
+  top: calc(100% + 14px);
+  right: 0;
+  z-index: 1000;
+}
+
+/* ==========================================
+ MOBILE RESPONSIVE
+========================================== */
+
+@media (max-width: 768px) {
+  .navbar-right {
+      gap: 16px;
+  }
+
+  .navbar-icon-item img,
+  .navbar-profile > img {
+      width: 24px;
+      height: 24px;
+  }
+
+  .navbar-icon-label {
+      font-size: 0.65rem;
+  }
+
+  .cart-item-count {
+      top: -5px;
+      right: 4px;
+      min-width: 18px;
+      height: 18px;
+      font-size: 0.65rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .navbar-right {
+      gap: 12px;
+  }
+
+  .navbar-icon-label {
+      font-size: 0.6rem;
+  }
+}
+

@@ -1,0 +1,206 @@
+/* ================= FOOTER MAIN ================= */
+.footer {
+  background-color: var(--bg-dark);
+  color: var(--text-main);
+  padding: 60px 5% 20px;
+  margin-top: 50px;
+  font-family: 'Inter', sans-serif;
+}
+
+.footer-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 40px;
+}
+
+/* ================= LEFT SECTION ================= */
+.footer-logo {
+  color: var(--primary);
+  font-size: 1.8rem;
+  font-weight: 800;
+  margin-bottom: 15px;
+}
+
+.footer-description {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--on-dark-muted);
+  max-width: 350px;
+}
+
+.footer-social {
+  display: flex;
+  gap: 14px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.social-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-dark-muted);
+  font-size: 1.15rem;
+  transition: background var(--transition-base), color var(--transition-base),
+    transform var(--transition-fast);
+  text-decoration: none;
+}
+
+.social-icon:hover {
+  background: var(--primary);
+  color: white;
+  transform: translateY(-2px);
+}
+
+.social-icon:focus-visible {
+  outline-offset: 3px;
+}
+
+/* ================= HEADINGS ================= */
+.footer-center h3,
+.footer-right h3 {
+  color: var(--text-main);
+  font-size: 1.2rem;
+  margin-bottom: 20px;
+  position: relative;
+}
+
+/* Underline decoration for headings */
+.footer-center h3::after,
+.footer-right h3::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -5px;
+  width: 30px;
+  height: 2px;
+  background: var(--primary);
+}
+
+/* ================= LINKS & LISTS ================= */
+.footer ul {
+  list-style: none;
+  padding: 0;
+}
+
+.footer ul li {
+  margin-bottom: 12px;
+}
+
+.footer a {
+  text-decoration: none;
+  color: var(--on-dark-muted);
+  transition: var(--transition);
+  font-size: 0.95rem;
+}
+
+.footer-center a:hover {
+  color: var(--primary-light);
+  padding-left: 8px;
+  /* Smooth slide in effect */
+}
+
+/* ================= CONTACT INFO ================= */
+.footer-right ul li {
+  color: var(--on-dark-muted);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.95rem;
+}
+
+/* ================= SEPARATOR ================= */
+.footer-separator {
+  border: none;
+  height: 1px;
+  background: linear-gradient(to right, transparent, #444, transparent);
+  margin: 40px 0 20px;
+}
+
+/* ================= BOTTOM BAR (RESPONSIVE) ================= */
+.footer-bottom {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  /* Allows wrapping on small screens */
+  gap: 15px;
+  padding-bottom: 10px;
+}
+
+.footer-copy,
+.footer-developer {
+  color: #888;
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.dev-link {
+  color: #fff !important;
+  /* Forces your name to stay white */
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: var(--transition);
+}
+
+.dev-link:hover {
+  color: var(--primary-light) !important;
+  border-bottom: 1px solid var(--primary-light);
+}
+
+/* ================= MEDIA QUERIES ================= */
+
+/* Tablet - Switch to 2 columns */
+@media (max-width: 900px) {
+  .footer-container {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .footer-left {
+    grid-column: span 2;
+    text-align: center;
+  }
+
+  .footer-description {
+    max-width: 100%;
+  }
+}
+
+/* Mobile - Stack Everything */
+@media (max-width: 600px) {
+  .footer {
+    padding: 40px 5% 20px;
+    text-align: center;
+  }
+
+  .footer-container {
+    grid-template-columns: 1fr;
+    gap: 30px;
+  }
+
+  .footer-center h3::after,
+  .footer-right h3::after {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .footer-right ul li {
+    justify-content: center;
+  }
+
+  /* Bottom bar stacks on mobile */
+  .footer-bottom {
+    flex-direction: column;
+    text-align: center;
+    gap: 10px;
+  }
+}
